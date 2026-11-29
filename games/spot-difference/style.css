@@ -225,19 +225,14 @@
   color: var(--neon-magenta);
 }
 
-/* Desktop: the stacked-layout view switch has no meaning on the dual-board grid */
-@media (min-width: 900px) {
-  .game-spot-difference .sd-view-tabs {
-    display: none;
-  }
+/* === Dual Canvas Arena === */
+.game-spot-difference:not(.setup) {
+  min-height: 0;
 }
 
-/* === Dual Canvas Arena === */
-@media (min-width: 900px) {
+@media (max-width: 899px) and (orientation: landscape) {
   .game-spot-difference:not(.setup) {
     height: 100%;
-    max-height: 100%;
-    overflow: hidden;
   }
 }
 
@@ -247,16 +242,17 @@
   min-width: 0;
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;
+  container-type: size;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  align-content: center;
+  place-items: center;
   gap: clamp(16px, 2.4vw, 34px);
 }
 
 .game-spot-difference .sd-board-card {
   position: relative;
+  /* Reserve the header and border before sizing the image to the available height. */
+  width: min(100%, calc(max(0px, 100cqh - 38px) * 1200 / 896 + 2px));
   min-width: 0;
   max-width: 100%;
   display: flex;
@@ -327,7 +323,6 @@
   width: 100%;
   min-width: 0;
   aspect-ratio: 1200 / 896;
-  max-height: calc(100dvh - var(--hud-height) - 168px);
   background: #e9edf4;
   overflow: hidden;
   display: flex;
@@ -340,8 +335,6 @@
   width: 100%;
   max-width: 100%;
   height: auto;
-  max-height: 100%;
-  object-fit: contain;
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='rgba(236,106,160,0.34)' stroke='%23ffffff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23172033' stroke-width='1' stroke-opacity='0.55'/%3E%3C/svg%3E") 16 16, pointer;
   touch-action: manipulation;
   outline-offset: -3px;
@@ -435,11 +428,9 @@
   white-space: nowrap;
 }
 
-/* === Responsive (< 900px Stacked & Mobile Tabs) === */
-@media (max-width: 899px) {
-  .game-spot-difference.sd-picker {
-    justify-content: flex-start;
-    height: auto;
+/* === Stacked images with tabs on narrow portrait screens === */
+@media (max-width: 899px) and (orientation: portrait) {
+  .game-spot-difference:not(.setup) {
     min-height: 100%;
   }
 
@@ -455,13 +446,14 @@
   }
 
   .game-spot-difference .sd-arena {
+    flex: 0 0 auto;
+    container-type: normal;
     grid-template-columns: minmax(0, 1fr);
-    align-content: start;
     gap: 10px;
   }
 
-  .game-spot-difference .sd-canvas-wrap {
-    max-height: none;
+  .game-spot-difference .sd-board-card {
+    width: 100%;
   }
 
   .game-spot-difference .sd-arena[data-mobile-view='orig'] .sd-board-card--mod {
@@ -577,28 +569,45 @@
   cursor: pointer;
 }
 
+.game-spot-difference .sd-party-skip-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .game-spot-difference .sd-arena[data-party-phase='memorize'],
 .game-spot-difference .sd-arena[data-party-phase='find'] {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  justify-items: center;
-  align-items: center;
-}
-
-.game-spot-difference .sd-arena[data-party-phase] .sd-board-card {
-  width: auto;
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.game-spot-difference .sd-arena[data-party-phase] .sd-canvas-wrap {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: calc(100dvh - var(--hud-height) - 260px);
 }
 
 .game-spot-difference .sd-arena[data-party-phase='memorize'] .sd-board-card--mod,
 .game-spot-difference .sd-arena[data-party-phase='find'] .sd-board-card--orig {
   display: none;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .game-spot-difference:not(.setup) {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .game-spot-difference :is(.sd-toolbar, .sd-party-banner, .sd-footer) {
+    padding: 6px 8px;
+    gap: 6px 8px;
+  }
+
+  .game-spot-difference .sd-toolbar__left {
+    gap: 6px;
+  }
+
+  .game-spot-difference :is(.sd-stage-badge__sub, .sd-dots, .sd-shortcuts) {
+    display: none;
+  }
+
+  .game-spot-difference .sd-party-banner__info {
+    flex: 1 1 230px;
+  }
+
+  .game-spot-difference .sd-arena {
+    min-height: 160px;
+  }
 }

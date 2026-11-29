@@ -4,6 +4,8 @@
    ========================================================================== */
 .game-view {
   --hud-height: 56px;
+  --hud-top-gap: 0px;
+  --stage-gap: clamp(6px, 1.4vh, 18px);
   position: relative;
   z-index: var(--z-content);
   height: 100dvh;
@@ -21,10 +23,6 @@
 }
 
 .game-hud {
-  display: none;
-}
-
-.game-hud {
   position: relative;
   flex-shrink: 0;
   z-index: var(--z-hud);
@@ -36,6 +34,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.game-hud:has(.hud-menu:not([hidden])) {
+  z-index: calc(var(--z-pause-curtain) + 1);
 }
 
 .game-hud__left,
@@ -91,11 +93,14 @@
 
 .game-hud__mode,
 .game-hud__seed {
+  min-width: 0;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
   font-size: var(--text-micro);
   font-weight: 700;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .game-hud__mode {
@@ -174,7 +179,7 @@
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  padding: clamp(6px, 1.4vh, 18px);
+  padding: var(--stage-gap);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -193,14 +198,18 @@
  */
 @media (min-width: 900px) {
   .game-view {
+    --hud-top-gap: var(--stage-gap);
     --stage-w: min(
-      calc(100vw - 2 * clamp(6px, 1.4vh, 18px)),
-      calc((100dvh - var(--hud-height) - 2 * clamp(6px, 1.4vh, 18px)) * 16 / 9)
+      calc(100vw - 2 * var(--stage-gap)),
+      calc((100dvh - var(--hud-height) - var(--hud-top-gap) - 2 * var(--stage-gap)) * 16 / 9)
     );
+  }
+  .game-view[data-layout='hidden'] {
+    --hud-top-gap: 0px;
   }
   .game-view:not([data-layout='hidden']) .game-hud {
     width: var(--stage-w);
-    margin: clamp(6px, 1.4vh, 18px) auto 0;
+    margin: var(--hud-top-gap) auto 0;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
   }
@@ -218,7 +227,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-height: 520px) {
   .game-hud__actions .hud-btn__label {
     display: none;
   }
@@ -256,6 +265,9 @@
   .game-view {
     --hud-height: 48px;
   }
+  .game-hud__back-label {
+    display: none;
+  }
   .hud-btn,
   .hud-btn--icon,
   .game-hud__actions .hud-btn {
@@ -270,7 +282,7 @@
 /* === Start countdown (3 · 2 · 1) === */
 .stage-countdown {
   position: fixed;
-  inset: var(--hud-height) 0 0 0;
+  inset: calc(var(--hud-height) + var(--hud-top-gap)) 0 0 0;
   z-index: var(--z-countdown);
   display: flex;
   flex-direction: column;
@@ -359,7 +371,7 @@
 /* === Pause / Anti-Cheat Curtain === */
 .pause-curtain {
   position: fixed;
-  top: var(--hud-height);
+  top: calc(var(--hud-height) + var(--hud-top-gap));
   left: 0;
   right: 0;
   bottom: 0;

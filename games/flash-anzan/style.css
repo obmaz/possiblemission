@@ -245,6 +245,52 @@
   }
 }
 
+@media (max-height: 520px) {
+  .game-flash-anzan:not(.setup) {
+    justify-content: safe center;
+    gap: 8px;
+    padding: 44px 12px 10px;
+  }
+
+  .game-flash-anzan .fa-header {
+    top: 8px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .game-flash-anzan .fa-stage,
+  .game-flash-anzan .fa-answer,
+  .game-flash-anzan .fa-keypad {
+    gap: 6px;
+  }
+
+  .game-flash-anzan .fa-number {
+    font-size: clamp(3.75rem, min(16vw, 26dvh), 7rem);
+  }
+
+  .game-flash-anzan :is(.fa-answer__input, .fa-key, .fa-answer__ok) {
+    height: 44px;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 520px) {
+  .game-flash-anzan .fa-answer {
+    width: min(100%, 560px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-template-areas:
+      'title keypad'
+      'input keypad'
+      'submit keypad';
+    column-gap: 16px;
+    align-items: center;
+  }
+
+  .game-flash-anzan .fa-answer__title { grid-area: title; }
+  .game-flash-anzan .fa-answer__input { grid-area: input; }
+  .game-flash-anzan .fa-keypad { grid-area: keypad; }
+  .game-flash-anzan .fa-answer__ok { grid-area: submit; }
+}
+
 @keyframes fa-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

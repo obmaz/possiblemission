@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 18px;
   overflow-y: auto;
 }
@@ -210,11 +210,14 @@
     height: auto;
     min-height: 100%;
   }
-  .setup__body {
-    grid-template-columns: 1fr;
-  }
   .setup-presets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) and (orientation: portrait) {
+  .setup__body {
+    grid-template-columns: 1fr;
   }
   .setup-playmode {
     grid-template-columns: 1fr;
