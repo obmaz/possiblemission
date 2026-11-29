@@ -7,7 +7,7 @@ export default {
   accent: 'magenta',
   tag: '매의 눈',
   players: 'both',
-  timeHint: '75~90초',
+  timeHint: '90~120초',
   summary: '카페 20장 조합·캠프 2종',
   defaultMode: SPOT_PICK_MODE,
   modeLabel: spotModeLabel,

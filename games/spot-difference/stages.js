@@ -23,8 +23,8 @@ export const SPOT_STAGES = [
 
 export const SPOT_DIFFICULTIES = [
   { id: 'easy', label: 'EASY', ko: '쉬움', count: 5, timeSec: 90, memorizeSec: 60 },
-  { id: 'medium', label: 'MEDIUM', ko: '보통', count: 7, timeSec: 80, memorizeSec: 60 },
-  { id: 'hard', label: 'HARD', ko: '어려움', count: 9, timeSec: 75, memorizeSec: 60 },
+  { id: 'medium', label: 'MEDIUM', ko: '보통', count: 7, timeSec: 105, memorizeSec: 60 },
+  { id: 'hard', label: 'HARD', ko: '어려움', count: 9, timeSec: 120, memorizeSec: 60 },
 ];
 
 export const SPOT_DEFAULT_PRESET = 'medium';
@@ -33,7 +33,7 @@ export const SPOT_FIELDS = [
   { key: 'play', label: '플레이 방식', unit: '', options: [0, 1], valueLabels: ['혼자 (좌우 비교)', '다같이 (기억해서 찾기)'] },
   { key: 'stageIdx', label: '그림', unit: '', options: [0, 1, 2], valueLabels: ['랜덤 (시드)', '카페', '캠프'] },
   { key: 'count', label: '찾을 개수', unit: '곳', options: [5, 7, 9] },
-  { key: 'timeSec', label: '제한 시간', unit: '초', options: [60, 75, 80, 90, 120] },
+  { key: 'timeSec', label: '제한 시간', unit: '초', options: [60, 75, 80, 90, 105, 120] },
   { key: 'memorizeSec', label: '외우는 시간', unit: '초', options: SPOT_MEMORIZE_OPTIONS },
 ];
 
@@ -65,12 +65,10 @@ export function parseSpotMode(mode) {
   if (!raw || raw === SPOT_PICK_MODE || raw === 'pick') return null;
 
   if (raw.startsWith('custom-')) {
+    if (!/^custom(?:-\d+){5}$/.test(raw)) return null;
     const parts = raw.slice(7).split('-').map(Number);
-    if (parts.length !== 5 || parts.some((n) => !Number.isFinite(n))) return null;
+    if (!SPOT_FIELDS.every((field, index) => field.options.includes(parts[index]))) return null;
     const [play, stageIdx, count, timeSec, memorizeSec] = parts;
-    if (![0, 1].includes(play) || stageIdx < 0 || stageIdx > 2) return null;
-    if (!SPOT_FIELDS[2].options.includes(count) || !SPOT_FIELDS[3].options.includes(timeSec)) return null;
-    if (!SPOT_MEMORIZE_OPTIONS.includes(memorizeSec)) return null;
     const stage = stageIdx === 0 ? null : SPOT_STAGES[stageIdx - 1];
     return {
       play,

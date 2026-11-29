@@ -7,7 +7,7 @@ export default {
   accent: 'emerald',
   tag: '순발력·파티',
   players: 'both',
-  timeHint: '45~60초',
+  timeHint: '1~3분',
   summary: '글자 색깔과 뜻 함정',
   defaultMode: COLOR_TRAP_SETUP_MODE,
   modeLabel: colorTrapModeLabel,

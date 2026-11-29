@@ -332,6 +332,57 @@
   .game-hide-seek .df-help { display: none; }
 }
 
+@media (max-width: 720px) and (orientation: portrait) {
+  .game-hide-seek.df-play[data-dense] {
+    min-height: calc(clamp(462px, 133vw, 552px) + 124px);
+  }
+
+  .game-hide-seek.df-play[data-dense] .df-console {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 640px) {
+  .game-hide-seek.df-play {
+    grid-template-columns: 122px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .game-hide-seek.df-play .df-console {
+    align-content: center;
+    padding: 8px 5px 16px;
+  }
+
+  .game-hide-seek.df-play .df-stats,
+  .game-hide-seek.df-play .df-targets {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .game-hide-seek.df-play .df-target {
+    gap: 6px;
+    padding: 3px 5px 3px 8px;
+  }
+
+  .game-hide-seek.df-play .df-target__num {
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+
+  .game-hide-seek.df-play .df-target__box {
+    width: 32px;
+    height: 32px;
+    font-size: 1.05rem;
+  }
+
+  .game-hide-seek.df-play .df-help { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-hide-seek .df-target,
   .game-hide-seek .df-target.is-wrong,

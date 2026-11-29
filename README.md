@@ -14,10 +14,10 @@
 
 | 폴더 | 게임 | 방식 | 한 줄 설명 |
 | --- | --- | --- | --- |
-| `games/spot-difference` | 틀린그림찾기 | 혼자 | 좌우 그림의 다른 곳을 찾기(카페 20장 조합·캠프, 쉬움 5곳 ~ 어려움 9곳) |
+| `games/spot-difference` | 틀린그림찾기 | 혼자 / 다같이 | 그림의 다른 곳을 찾기(카페 20장 조합·캠프, 쉬움 5곳 ~ 어려움 9곳) |
 | `games/dobble` | 도블 스피드 매치 | 혼자 | 두 원형 카드에서 딱 하나 겹치는 그림 찾기(카드당 6~17개) |
 | `games/flash-anzan` | 플래시 암산 | 혼자 / 다같이 | 번쩍이는 숫자를 머릿속으로 더해 합계 맞히기 |
-| `games/memory-match` | 메모리 매치 | 혼자 | 2초 암기 후 같은 짝 찾기(6·8·12쌍) |
+| `games/memory-match` | 메모리 매치 | 혼자 | 3~5초 암기 후 같은 짝 찾기(6·8·12쌍) |
 | `games/hide-seek` | 숫자 숨바꼭질 | 혼자 | 타일 뒤에 숨은 숫자를 찾아 그 타일의 글자 입력 |
 | `games/color-trap` | 컬러 트랩 | 혼자 / 다같이 | 글자의 색깔과 뜻의 함정 피하기 |
 | `games/pixel-reveal` | 모자이크 줌아웃 | 혼자 / 다같이 | 서서히 선명해지는 그림의 정체 맞히기(100장) |
@@ -94,7 +94,7 @@ python3 -m http.server 8080
 ```bash
 cd tools/e2e && npm install
 npm run verify:spot      # 틀린그림찾기 이미지·영역·쌍별 차이 전수 검증
-npm test                 # verify:spot + 전체 플레이 E2E (모든 게임 완주, 공통 화면 도구, 레지스트리, 단독 페이지)
+npm test                 # 난이도·시드 검증 + verify:spot + 전체 플레이 E2E
 ```
 
 설치된 Chromium을 쓰려면 `CHROMIUM_PATH`를 지정합니다.

@@ -15,13 +15,13 @@ export const MEMORY_GRIDS = [
 export const MEMORY_FIELDS = [
   { key: 'grid', label: '보드 크기', unit: '', options: [0, 1, 2], valueLabels: ['4×3 (6쌍)', '4×4 (8쌍)', '6×4 (12쌍)'] },
   { key: 'timeSec', label: '제한 시간', unit: '초', options: [45, 60, 80, 100] },
-  { key: 'previewSec', label: '미리보기', unit: '초', options: [1, 2, 3, 5] },
+  { key: 'previewSec', label: '미리보기', unit: '초', options: [1, 2, 3, 4, 5] },
 ];
 
 export const MEMORY_PRESETS = [
-  { id: 'easy', label: 'EASY', ko: '쉬움', grid: 0, timeSec: 45, previewSec: 2 },
-  { id: 'medium', label: 'MEDIUM', ko: '보통', grid: 1, timeSec: 60, previewSec: 2 },
-  { id: 'hard', label: 'HARD', ko: '어려움', grid: 2, timeSec: 80, previewSec: 2 },
+  { id: 'easy', label: 'EASY', ko: '쉬움', grid: 0, timeSec: 60, previewSec: 3 },
+  { id: 'medium', label: 'MEDIUM', ko: '보통', grid: 1, timeSec: 80, previewSec: 4 },
+  { id: 'hard', label: 'HARD', ko: '어려움', grid: 2, timeSec: 100, previewSec: 5 },
 ];
 
 export const MEMORY_DEFAULT_PRESET = 'medium';

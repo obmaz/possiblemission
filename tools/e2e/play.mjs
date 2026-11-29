@@ -461,7 +461,8 @@ out.hideSeekWaveInvariant = await page.evaluate(async () => {
   };
   const mob = await checkViewport(375, 580, 'hide-seek', '.setup__title');
   const land = await checkViewport(667, 375, 'flash-anzan', '.setup__title');
-  out.mobileHudNoOverlap = { ok: mob.ok && land.ok, mob, land };
+  const shortDesktop = await checkViewport(932, 430, 'hide-seek', '.setup__title');
+  out.mobileHudNoOverlap = { ok: mob.ok && land.ok && shortDesktop.ok, mob, land, shortDesktop };
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
@@ -481,6 +482,12 @@ const ctAnswers = await page.evaluate(async ({ seed, mode }) => {
   return generateColorTrapRun(createRng(`${seed}::color-trap::${mode}`), parseColorTrapMode(mode)).map((q) => q.answerId);
 }, { seed: SEED, mode: ctMode });
 for (const ans of ctAnswers) {
+  if (ans === 'orange' && !out.colorTrapOrange) {
+    out.colorTrapOrange = await page.evaluate(() => ({
+      word: getComputedStyle(document.querySelector('.ct-word')).color,
+      swatch: getComputedStyle(document.querySelector('[data-choice="orange"] .ct-choice__swatch')).backgroundColor,
+    }));
+  }
   await page.click(`[data-choice="${ans}"]`);
   await page.waitForTimeout(30);
 }
@@ -497,6 +504,33 @@ await page.waitForSelector('.ct-party-controls');
 await afterCountdown();
 await page.click('[data-mc-reveal]');
 out.colorTrapParty = await page.evaluate(() => Boolean(document.querySelector('.ct-reveal-pill') && !document.querySelector('.party-team-btn')));
+out.colorTrapYellow = await page.evaluate(() => {
+  const word = getComputedStyle(document.querySelector('.ct-word'));
+  const answer = getComputedStyle(document.querySelector('.ct-reveal-pill'));
+  return {
+    word: word.color,
+    outlined: parseFloat(word.webkitTextStrokeWidth) > 0,
+    answer: answer.backgroundColor,
+  };
+});
+
+await page.setViewportSize({ width: 667, height: 375 });
+await page.goto(`${base}/?seed=${SEED}&game=color-trap&mode=god-party`);
+await page.waitForSelector('.ct-word');
+await afterCountdown();
+await page.focus('[data-mc-reveal]');
+await page.keyboard.press('Enter');
+out.colorTrapFocusedReveal = await page.locator('.ct-reveal-pill').isVisible();
+await page.click('[data-mc-next]');
+out.colorTrapGod = await page.locator('.ct-stage').evaluate((stage) => {
+  const tiles = [...stage.querySelectorAll('.ct-grid-tile')];
+  const frame = stage.getBoundingClientRect();
+  return tiles.length === 16 && tiles.every((tile) => {
+    const rect = tile.getBoundingClientRect();
+    return rect.top >= frame.top - 1 && rect.bottom <= frame.bottom + 1;
+  });
+});
+await page.setViewportSize({ width: 1440, height: 900 });
 
 /* ---------- 플래시 암산 다같이(한 화면) 모드 ---------- */
 await page.goto(`${base}/?seed=${SEED}&game=flash-anzan&mode=easy-party`);
@@ -542,9 +576,20 @@ const prAnswers = await page.evaluate(async ({ seed, mode }) => {
   const { parsePixelRevealMode } = await import('/games/pixel-reveal/settings.js');
   return generatePixelRevealRun(createRng(`${seed}::pixel-reveal::${mode}`), parsePixelRevealMode(mode)).map((r) => r.item.label);
 }, { seed: SEED, mode: prMode });
-for (const label of prAnswers) {
-  await page.waitForSelector(`[data-choice="${label}"]:not([disabled])`, { timeout: 5000 });
-  await page.click(`[data-choice="${label}"]`);
+await page.waitForFunction(() => parseFloat(document.querySelector('[data-pr-meter]').style.width) >= 100);
+out.pixelRevealAnswerWindow = await page.locator('.pr-choice:not([disabled])').count() === 4;
+for (const [round, label] of prAnswers.entries()) {
+  const correct = page.locator(`[data-choice="${label}"]:not([disabled])`);
+  await correct.waitFor({ timeout: 5000 });
+  if (round === 1) {
+    const key = await correct.locator('.pr-choice__key').textContent();
+    await page.locator(`.pr-choice:not([data-choice="${label}"])`).first().click();
+    await page.waitForTimeout(500);
+    await page.keyboard.press(key.trim());
+    await page.locator('.pr-answer-banner[data-tone="success"]').waitFor({ timeout: 3000 });
+  } else {
+    await correct.click();
+  }
 }
 await page.waitForSelector('.arcade-modal', { timeout: 5000 }).catch(() => {});
 out.pixelRevealSolo = `${await resultStatus()} · ${prAnswers.length}q`;
@@ -571,6 +616,20 @@ for (const cnt of fcAnswers) {
 }
 await page.waitForSelector('.arcade-modal', { timeout: 5000 }).catch(() => {});
 out.flashCountSolo = `${await resultStatus()} · ${fcAnswers.length}q`;
+
+await page.setViewportSize({ width: 844, height: 390 });
+await page.goto(`${base}/?seed=${SEED}&game=flash-count&mode=god-party`);
+await page.waitForSelector('.fc-arena');
+await afterCountdown();
+await page.keyboard.press('Enter');
+await page.waitForSelector('.fc-icon-grid');
+out.flashCountGod = await page.evaluate(() => {
+  const boxes = [...document.querySelectorAll('.fc-icon svg')].map((icon) => icon.getBoundingClientRect());
+  const overlaps = boxes.some((box, i) => boxes.slice(i + 1).some((other) =>
+    box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom));
+  return boxes.length === 26 && !overlaps && document.querySelector('[data-fc-round]').textContent === '1 / 10';
+});
+await page.setViewportSize({ width: 1440, height: 900 });
 
 /* ---------- Shared chrome: no timer/score in the top bar, fullscreen toggle, hide / show layout ---------- */
 await page.goto(`${base}/?seed=${SEED}&game=dobble&mode=easy`);
@@ -678,12 +737,21 @@ if (!/^custom-60-40-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push
 if (out.hideSeekWaveInvariant !== 'ok') failures.push(`hide & seek wave invariant: ${out.hideSeekWaveInvariant}`);
 if (!out.hideSeekRemembersLast) failures.push('hide & seek setup does not remember the last settings');
 if (!cleared(out.colorTrapSolo) || !out.colorTrapParty) failures.push(`color-trap: ${out.colorTrapSolo} / party=${out.colorTrapParty}`);
+const brightYellow = 'rgb(255, 229, 0)';
+if (out.colorTrapYellow.word !== brightYellow || !out.colorTrapYellow.outlined || out.colorTrapYellow.answer !== brightYellow) {
+  failures.push(`color-trap yellow: ${JSON.stringify(out.colorTrapYellow)}`);
+}
+const orange = 'rgb(224, 106, 0)';
+if (out.colorTrapOrange?.word !== orange || out.colorTrapOrange?.swatch !== orange) failures.push('color-trap orange');
+if (!out.colorTrapFocusedReveal || !out.colorTrapGod) failures.push('color-trap keyboard reveal or GOD board');
 if (!out.anzanParty) failures.push('flash-anzan party mode');
 if (!out.pixelRevealNoOverlap || !cleared(out.pixelRevealSolo)) failures.push(`pixel-reveal: overlapOk=${out.pixelRevealNoOverlap} / ${out.pixelRevealSolo}`);
+if (!out.pixelRevealAnswerWindow) failures.push('pixel-reveal: choices unavailable when picture becomes clear');
 if (out.pixelRevealPool?.count !== 100 || out.pixelRevealPool?.uniqueIds !== 100 || out.pixelRevealPool?.uniqueLabels !== 100 || !out.pixelRevealPool?.allOk) {
   failures.push(`pixel-reveal pool: ${JSON.stringify(out.pixelRevealPool)}`);
 }
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);
+if (!out.flashCountGod) failures.push('flash-count GOD: icons overlap or Enter skipped the prompt');
 if (!out.chrome?.hudMatchesStageWidth || !out.chrome?.noSharedTimerOrScore || !out.chrome?.gameOwnsTimer) failures.push(`game owns timer/score or width mismatch: ${JSON.stringify(out.chrome)}`);
 if (!out.chrome?.fullscreenButton || !out.chrome?.layoutButtonNextToFullscreen) failures.push(`fullscreen / layout buttons: ${JSON.stringify(out.chrome)}`);
 if (out.chrome?.fullscreenEntered === false || out.chrome?.fullscreenExited === false) failures.push(`fullscreen toggle: ${JSON.stringify(out.chrome)}`);

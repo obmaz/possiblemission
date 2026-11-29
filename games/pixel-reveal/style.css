@@ -112,7 +112,10 @@
   color: #ffffff;
   font-size: 1rem;
   font-weight: 800;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .game-pixel-reveal .pr-answer-banner[data-tone='success'] { background: rgba(22, 147, 106, 0.94); }
@@ -214,6 +217,12 @@
 
 @media (max-width: 899px) {
   .game-pixel-reveal { height: auto; min-height: 100%; }
+}
+
+@media (max-width: 520px) {
+  .game-pixel-reveal .pr-header { flex-wrap: wrap; gap: 6px; }
+
+  .game-pixel-reveal .pr-status { flex-basis: 100%; }
 
   .game-pixel-reveal .pr-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

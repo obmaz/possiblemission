@@ -118,7 +118,7 @@ export function mount(container, ctx) {
       <div class="mm-head__text">
         <p class="mm-cue" data-mm-cue>
           <span class="mm-cue__title">${cfg.previewSec}초 안에 카드를 외우세요</span>
-          <span class="mm-cue__count" data-mm-count data-active="${cfg.previewSec}" aria-hidden="true"><b data-step="${cfg.previewSec}">${cfg.previewSec}</b></span>
+          <span class="mm-cue__count" data-mm-count aria-hidden="true">${cfg.previewSec}</span>
         </p>
         <p class="mm-hint" data-mm-hint hidden>카드를 뒤집어 같은 그림 짝을 찾으세요</p>
       </div>
@@ -271,7 +271,7 @@ export function mount(container, ctx) {
         lastTopbarCueKey = cueKey;
         cueEl.hidden = false;
         hintEl.hidden = true;
-        cueCountEl.dataset.active = String(countDigit);
+        cueCountEl.textContent = String(countDigit);
       }
       if (lastTopbarMeterHidden !== false) {
         lastTopbarMeterHidden = false;
@@ -384,8 +384,8 @@ export function mount(container, ctx) {
         details: [
           { value: `🃏 ${matchedPairs}/${totalPairs}쌍` },
           { value: `⏱ ${(finalTimeMs / 1000).toFixed(1)}초` },
-          { value: `🔁 ${moves}번 뒤집기` },
-          { value: `🔥 최대 ${Math.max(1, maxCombo)}연속` },
+          { value: `🔁 짝 맞추기 ${moves}회 시도` },
+          { value: `🔥 최대 ${maxCombo}연속` },
         ],
       });
     };

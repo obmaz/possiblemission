@@ -8,6 +8,7 @@
  *   Next (`Enter`/`→`).
  */
 import { bindClock, bindScore } from '../../js/core/clock.js';
+import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
@@ -25,6 +26,7 @@ export { REVEAL_ITEMS };
 
 const LAST_MODE_PREF = 'pixelRevealLastMode';
 const FEEDBACK_MS = 1050;
+const ANSWER_WINDOW_SEC = 3;
 const CANVAS_W = 800;
 const CANVAS_H = 600;
 
@@ -45,7 +47,8 @@ export function generatePixelRevealRun(rng, settings) {
 
 function describe(s) {
   const playTxt = s.play === 1 ? '다같이 한 화면 진행' : '혼자 선택지 도전';
-  return `${playTxt} · ${s.rounds}문제 · ${s.revealSec}초간 선명해짐 (${s.startGrid}칸 시작)`;
+  const answerWindow = s.play === 0 ? ` · 선명해진 뒤 ${ANSWER_WINDOW_SEC}초까지 선택 가능` : '';
+  return `${playTxt} · ${s.rounds}문제 · ${s.revealSec}초간 선명해짐 (${s.startGrid}칸 시작)${answerWindow}`;
 }
 
 export function mount(container, ctx) {
@@ -76,6 +79,7 @@ function mountSetup(container, ctx) {
  * ========================================================================== */
 function mountGame(container, ctx, settings) {
   const isParty = settings.play === 1;
+  const roundLimitSec = settings.revealSec + (isParty ? 0 : ANSWER_WINDOW_SEC);
   const rounds = generatePixelRevealRun(ctx.rng, settings);
   const totalRounds = rounds.length;
   const modeLabel =
@@ -93,7 +97,8 @@ function mountGame(container, ctx, settings) {
   let streak = 0;
   let maxStreak = 0;
   let cooldownUntilMs = 0;
-  let roundState = 'revealing'; // revealing | feedback | ended
+  let roundState = 'loading'; // loading | revealing | feedback | ended
+  let renderedGridWidth = 0;
   let feedbackElapsedMs = 0;
   let shakeTimerId = 0;
   let partyFrozen = false;
@@ -118,7 +123,7 @@ function mountGame(container, ctx, settings) {
     <div class="pr-header">
       <div class="pr-status" data-pr-status>서서히 선명해지는 그림의 정체를 맞히세요!</div>
       <div class="pr-badges">
-        <span class="pr-bonus-pill" data-pr-bonus>+350점</span>
+        <span class="pr-bonus-pill" data-pr-bonus ${isParty ? 'hidden' : ''}></span>
         <span class="pr-round-pill" data-pr-round>1 / ${totalRounds}</span>
         ${isParty ? '' : '<span class="pm-score" data-pm-score></span><span class="pm-timer" data-pm-timer></span>'}
       </div>
@@ -161,10 +166,14 @@ function mountGame(container, ctx, settings) {
     return score;
   }
 
-  /** Solo shows the time left to reveal this picture; party rounds have no clock or score. */
+  /** The solo timer includes time to answer once the picture is sharp. */
   function syncStatus() {
-    setTimer(Math.max(0, settings.revealSec - roundElapsedSec));
+    setTimer(roundLimitSec - roundElapsedSec);
     setScore(score);
+    if (!isParty) {
+      const bonus = `⚡ +${currentSpeedBonus()}점`;
+      if (bonusEl.textContent !== bonus) bonusEl.textContent = bonus;
+    }
   }
 
   function drawCurrentFrame() {
@@ -177,26 +186,22 @@ function mountGame(container, ctx, settings) {
       return;
     }
 
-    const full = roundState === 'feedback' || partyRevealed || (!isParty && roundElapsedSec >= settings.revealSec);
+    const full = roundState === 'feedback' || partyRevealed || roundElapsedSec >= settings.revealSec;
+    const p = Math.max(0, Math.min(1, roundElapsedSec / settings.revealSec));
+    // Exponential sharpening so early stages remain challenging and final seconds become crisp
+    const gridW = full ? CANVAS_W : Math.round(settings.startGrid * (180 / settings.startGrid) ** (p * p * 0.65 + p * 0.35));
+    if (gridW === renderedGridWidth) return;
+    renderedGridWidth = gridW;
     if (full) {
       ctx2d.imageSmoothingEnabled = true;
-      ctx2d.clearRect(0, 0, CANVAS_W, CANVAS_H);
       ctx2d.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
       return;
     }
-
-    const p = Math.max(0, Math.min(1, roundElapsedSec / settings.revealSec));
-    // Exponential sharpening so early stages remain challenging and final seconds become crisp
-    const gridW = Math.max(
-      settings.startGrid,
-      Math.round(settings.startGrid * Math.pow(180 / settings.startGrid, p * p * 0.65 + p * 0.35))
-    );
     const gridH = Math.max(3, Math.round((gridW * CANVAS_H) / CANVAS_W));
 
     offscreen.width = gridW;
     offscreen.height = gridH;
     offCtx.imageSmoothingEnabled = true;
-    offCtx.clearRect(0, 0, gridW, gridH);
     offCtx.drawImage(img, 0, 0, gridW, gridH);
 
     ctx2d.imageSmoothingEnabled = false;
@@ -237,13 +242,13 @@ function mountGame(container, ctx, settings) {
           }
         </div>
         <div class="pr-party-actions">
-          <button type="button" class="pr-mc-btn" data-mc-freeze ${partyRevealed ? 'disabled' : ''}>
+          <button type="button" class="pr-mc-btn" data-mc-freeze ${partyRevealed || roundState !== 'revealing' ? 'disabled' : ''}>
             ${partyFrozen ? '▶ 재개 (F)' : '⏸ 멈춤 (F)'}
           </button>
-          <button type="button" class="pr-mc-btn pr-mc-btn--reveal" data-mc-reveal ${partyRevealed ? 'disabled' : ''}>
+          <button type="button" class="pr-mc-btn pr-mc-btn--reveal" data-mc-reveal ${partyRevealed || roundState !== 'revealing' ? 'disabled' : ''}>
             ${partyRevealed ? '정답 공개됨' : '👁️ 정답 공개 (Space)'}
           </button>
-          <button type="button" class="pr-mc-btn pr-mc-btn--next" data-mc-next>
+          <button type="button" class="pr-mc-btn pr-mc-btn--next" data-mc-next ${roundState !== 'revealing' ? 'disabled' : ''}>
             ${roundIndex + 1 >= totalRounds ? '🏁 결과 (Enter)' : '다음 → (Enter)'}
           </button>
         </div>
@@ -254,7 +259,8 @@ function mountGame(container, ctx, settings) {
   function startRound() {
     roundElapsedSec = 0;
     feedbackElapsedMs = 0;
-    roundState = 'revealing';
+    renderedGridWidth = 0;
+    roundState = 'loading';
     partyFrozen = false;
     partyRevealed = false;
     if (bannerEl) {
@@ -263,10 +269,24 @@ function mountGame(container, ctx, settings) {
       bannerEl.dataset.tone = '';
     }
     if (roundPillEl) roundPillEl.textContent = `${roundIndex + 1} / ${totalRounds}`;
-    if (statusEl) statusEl.textContent = '서서히 선명해지는 그림의 정체를 맞히세요!';
+    statusEl.textContent = '그림을 불러오는 중…';
+    meterEl.style.width = '0%';
     drawCurrentFrame();
     renderBottom();
     syncStatus();
+  }
+
+  function startWhenImageIsReady() {
+    const img = imageCache.get(rounds[roundIndex].item.id);
+    if (!img.complete) return;
+    if (!img.naturalWidth) {
+      enterFeedback(false, '그림을 불러오지 못했습니다.');
+      return;
+    }
+    roundState = 'revealing';
+    statusEl.textContent = '서서히 선명해지는 그림의 정체를 맞히세요!';
+    drawCurrentFrame();
+    renderBottom();
   }
 
   function finishGame() {
@@ -329,7 +349,7 @@ function mountGame(container, ctx, settings) {
     wrongTaps += 1;
     streak = 0;
     cooldownUntilMs = now + WRONG_INPUT_COOLDOWN_MS;
-    roundElapsedSec = Math.min(settings.revealSec, roundElapsedSec + 1.5);
+    roundElapsedSec = Math.min(roundLimitSec, roundElapsedSec + 1.5);
     ctx.audio.playError();
     wrapEl?.classList.remove('is-shaking');
     void wrapEl?.offsetWidth;
@@ -340,14 +360,14 @@ function mountGame(container, ctx, settings) {
   }
 
   function togglePartyFreeze() {
-    if (!isParty || partyRevealed) return;
+    if (!isParty || partyRevealed || roundState !== 'revealing') return;
     partyFrozen = !partyFrozen;
     ctx.audio.playClick();
     renderBottom();
   }
 
   function revealPartyAnswer() {
-    if (!isParty || partyRevealed) return;
+    if (!isParty || partyRevealed || roundState !== 'revealing') return;
     partyRevealed = true;
     partyFrozen = true;
     ctx.audio.playHint();
@@ -356,7 +376,7 @@ function mountGame(container, ctx, settings) {
   }
 
   function advancePartyRound() {
-    if (!isParty) return;
+    if (!isParty || roundState !== 'revealing') return;
     ctx.audio.playClick();
     roundIndex += 1;
     if (roundIndex >= totalRounds) finishGame();
@@ -377,7 +397,7 @@ function mountGame(container, ctx, settings) {
   };
 
   const onKeyDown = (e) => {
-    if (isPaused || finished) return;
+    if (isPaused || finished || roundState !== 'revealing' || !isGameShortcut(e)) return;
     if (isParty) {
       if (e.code === 'Space') {
         e.preventDefault();
@@ -392,7 +412,7 @@ function mountGame(container, ctx, settings) {
       return;
     }
     const idx = ['1', '2', '3', '4'].indexOf(e.key);
-    if (idx !== -1 && roundState === 'revealing') {
+    if (idx !== -1) {
       const choice = rounds[roundIndex]?.choices[idx];
       if (choice) {
         e.preventDefault();
@@ -410,24 +430,22 @@ function mountGame(container, ctx, settings) {
   });
 
   function frame(nowMs) {
-    if (unmounted) return;
+    if (unmounted || finished) return;
     const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
     lastFrameMs = nowMs;
 
-    if (!isPaused && !finished) {
-      activePlayMs += dtMs;
-      if (roundState === 'revealing' && !(isParty && partyFrozen) && !partyRevealed) {
-        roundElapsedSec = Math.min(settings.revealSec, roundElapsedSec + dtMs / 1000);
+    if (!isPaused) {
+      if (roundState !== 'loading') activePlayMs += dtMs;
+      if (roundState === 'loading') {
+        startWhenImageIsReady();
+      } else if (roundState === 'revealing' && !partyFrozen) {
+        roundElapsedSec = Math.min(roundLimitSec, roundElapsedSec + dtMs / 1000);
         const pct = Math.min(100, (roundElapsedSec / settings.revealSec) * 100);
-        if (meterEl) meterEl.style.width = `${pct.toFixed(1)}%`;
-        if (bonusEl) {
-          bonusEl.hidden = isParty;
-          if (!isParty) bonusEl.textContent = `⚡ +${currentSpeedBonus()}점`;
-        }
+        meterEl.style.width = `${pct.toFixed(1)}%`;
         drawCurrentFrame();
         syncStatus();
 
-        if (!isParty && roundElapsedSec >= settings.revealSec) {
+        if (!isParty && roundElapsedSec >= roundLimitSec) {
           streak = 0;
           ctx.audio.playError();
           enterFeedback(false);
@@ -439,15 +457,12 @@ function mountGame(container, ctx, settings) {
           if (roundIndex >= totalRounds) finishGame();
           else startRound();
         }
-      } else {
-        drawCurrentFrame();
       }
     }
     rafId = requestAnimationFrame(frame);
   }
 
   startRound();
-  syncStatus();
   rafId = requestAnimationFrame(frame);
 
   return {

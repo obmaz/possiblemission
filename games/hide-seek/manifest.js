@@ -7,7 +7,7 @@ export default {
   accent: 'crimson',
   tag: '순간 포착',
   players: 'solo',
-  timeHint: '약 90초',
+  timeHint: '60~120초',
   summary: '타일 뒤 숨은 숫자 순간 포착',
   defaultMode: HIDE_SEEK_SETUP_MODE,
   modeLabel: hideSeekModeLabel,

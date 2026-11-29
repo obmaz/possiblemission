@@ -7,7 +7,7 @@ export default {
   accent: 'cyan',
   tag: '순간기억',
   players: 'both',
-  timeHint: '45~60초',
+  timeHint: '30초~2분',
   summary: '잠깐 뜬 아이콘 개수 기억',
   defaultMode: FLASH_COUNT_SETUP_MODE,
   modeLabel: flashCountModeLabel,

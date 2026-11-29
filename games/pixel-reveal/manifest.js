@@ -7,7 +7,7 @@ export default {
   accent: 'violet',
   tag: '눈치·스피드',
   players: 'both',
-  timeHint: '60초',
+  timeHint: '1~3분',
   summary: '모자이크 그림 정체 맞히기',
   defaultMode: PIXEL_REVEAL_SETUP_MODE,
   modeLabel: pixelRevealModeLabel,

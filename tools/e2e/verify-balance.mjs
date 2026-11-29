@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { createRng } from '../../js/core/seed.js';
+import { generateColorTrapRun } from '../../games/color-trap/index.js';
+import { COLOR_TRAP_PRESETS, parseColorTrapMode } from '../../games/color-trap/settings.js';
+import { ANZAN_PRESETS, parseAnzanMode } from '../../games/flash-anzan/settings.js';
+import { generateFlashCountRun } from '../../games/flash-count/index.js';
+import { FLASH_COUNT_PRESETS, parseFlashCountMode } from '../../games/flash-count/settings.js';
+import { generateHideSeekRun, tilePeekAt } from '../../games/hide-seek/index.js';
+import { HIDE_SEEK_PRESETS, parseHideSeekMode } from '../../games/hide-seek/settings.js';
+import { PIXEL_REVEAL_PRESETS, parsePixelRevealMode } from '../../games/pixel-reveal/settings.js';
+import { parseSpotMode, SPOT_DIFFICULTIES } from '../../games/spot-difference/stages.js';
+
+for (const preset of COLOR_TRAP_PRESETS) {
+  const { id, rounds, modeMix, timeSec } = preset;
+  const { gridSize, gridEvery } = [
+    { gridSize: 0, gridEvery: 0 }, { gridSize: 0, gridEvery: 0 },
+    { gridSize: 3, gridEvery: 3 }, { gridSize: 3, gridEvery: 2 },
+    { gridSize: 4, gridEvery: 3 }, { gridSize: 4, gridEvery: 2 },
+  ][modeMix];
+  const run = generateColorTrapRun(createRng(`BALANCE::color-trap::${id}`), parseColorTrapMode(id));
+  const grids = run.filter((question) => question.kind === 'grid');
+  assert.equal(grids.length, gridEvery ? Math.floor(rounds / gridEvery) : 0, `${id} grid frequency`);
+  assert.ok(timeSec >= (rounds - grids.length) * 4 + grids.length * gridSize * 3, `${id} Color Trap time budget`);
+  for (const grid of grids) {
+    assert.equal(grid.tiles.length, gridSize ** 2);
+    const matches = grid.tiles.filter((tile) => tile[grid.askByInk ? 'ink' : 'word'].id === grid.targetColor.id);
+    assert.equal(String(matches.length), grid.answerId);
+    assert.equal(grid.choices.length, 4);
+  }
+}
+
+assert.deepEqual(COLOR_TRAP_PRESETS.map((preset) => preset.modeMix), [0, 1, 2, 3, 4, 5]);
+assert.ok(ANZAN_PRESETS.every(({ digits, intervalSec }) => intervalSec >= (digits === 3 ? 2 : 1.2)));
+assert.ok(FLASH_COUNT_PRESETS.every(({ totalIcons, flashSec }) => flashSec >= totalIcons / 7));
+assert.ok(PIXEL_REVEAL_PRESETS.every(({ startGrid }, i, presets) => i === 0 || startGrid < presets[i - 1].startGrid));
+assert.equal(parsePixelRevealMode('god').revealSec, parsePixelRevealMode('insane').revealSec);
+assert.ok(SPOT_DIFFICULTIES.every(({ timeSec }, i, presets) => i === 0 || timeSec >= presets[i - 1].timeSec));
+
+for (const { id, totalIcons } of FLASH_COUNT_PRESETS) {
+  const run = generateFlashCountRun(createRng(`BALANCE::flash-count::${id}`), parseFlashCountMode(id));
+  for (const { nodes, targetCount, columns, rows, choices } of run) {
+    assert.equal(nodes.length, totalIcons);
+    assert.equal(nodes.filter((node) => node.isTarget).length, targetCount);
+    assert.equal(new Set(nodes.map((node) => node.slot)).size, totalIcons);
+    assert.ok(nodes.every(({ slot }) => slot >= 0 && slot < columns * rows));
+    assert.equal(new Set(choices.map(({ count }) => count)).size, 4);
+  }
+}
+
+for (const { id } of HIDE_SEEK_PRESETS) {
+  const settings = parseHideSeekMode(id);
+  const wall = generateHideSeekRun(createRng(`BALANCE::hide-seek::${id}`), settings);
+  let visibleRun = 0;
+  let longestVisibleRun = 0;
+  for (let time = settings.revealSec + 0.1; time <= settings.revealSec + 12; time += 0.05) {
+    const hidden = wall.tiles.filter((tile) => tilePeekAt(wall, settings, tile, time) < 1).length;
+    assert.ok(hidden <= settings.hideBatch, `${id} hide batch cap`);
+    visibleRun = hidden === 0 ? visibleRun + 0.05 : 0;
+    longestVisibleRun = Math.max(visibleRun, longestVisibleRun);
+  }
+  assert.ok(longestVisibleRun >= settings.peekSec - 0.05, `${id} full-wall peek window`);
+}
+
+assert.equal(parseColorTrapMode('custom-0-20-45-2').timeSec, 45);
+assert.equal(parseAnzanMode('custom-0-3-15-3-5').intervalSec, 0.3);
+assert.equal(parseFlashCountMode('custom-0-10-10-26-5').flashSec, 1);
+assert.equal(parsePixelRevealMode('custom-0-8-8-6').revealSec, 8);
+assert.equal(parseSpotMode('custom-0-1-9-75-60').timeSec, 75);
+assert.equal(parseSpotMode('custom-0-1.5-9-75-60'), null);
+
+console.log('Game balance checks passed.');

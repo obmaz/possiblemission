@@ -23,7 +23,6 @@ import {
   hideSeekModeId,
   matchHideSeekPreset,
   hideSeekModeLabel,
-  maxHideBatchForTiles,
   parseHideSeekMode,
 } from './settings.js';
 
@@ -60,7 +59,7 @@ const FX = {
 
 // Spinning spiral background (INSANE / GOD or the custom toggle)
 const SPIRAL_SPACING = 110; // distance between two white bands, logical px
-const SPIRAL_SPEED = 1.8; // rad/s; bands flow toward the centre
+const SPIRAL_SPEED = 0.65; // rad/s
 
 // Logical wall size: the short side is fixed and the long side follows the screen's
 // aspect ratio, so the wall always fills the display. Portrait screens swap the grid.
@@ -69,7 +68,7 @@ const PORTRAIT_ASPECT = 0.87;
 const WALL_PAD = 46;
 const TILE_HALF_FACTOR = 0.235;
 const NUM_RISE_FACTOR = 1.55;
-const NUM_SIZE_FACTOR = 0.175;
+const NUM_SIZE_FACTOR = 0.27;
 
 /** Points per found number grow with tile density, shorter reveal, and hidden ratio. */
 function basePoints(settings) {
@@ -89,7 +88,7 @@ function basePoints(settings) {
 export function generateHideSeekRun(rng, settings) {
   const [cols, rows] = TILE_GRID[settings.tiles];
   const count = cols * rows;
-  const hideBatch = Math.min(settings.hideBatch, maxHideBatchForTiles(count));
+  const { hideBatch } = settings;
   const symbols = settings.hangul ? [...LETTERS, ...HANGUL] : LETTERS;
   // Every symbol owns exactly one number, so duplicate letters hide the same number
   const numberPool = shuffleSeeded(
@@ -123,22 +122,22 @@ export function generateHideSeekRun(rng, settings) {
 
 /**
  * Returns 0 (hidden behind tile) … 1 (fully visible) at time `t`.
- * Tiles hide in a staggered rolling cadence so they never disappear all at once
- * when `revealSec` ends, and at most `wall.hideBatch` tiles are hidden simultaneously.
+ * Each wave staggers its tiles, then leaves the whole wall visible for `peekSec`.
  */
 export function tilePeekAt(wall, settings, tile, t) {
   if (t < PEEK_EASE_SEC) return Math.max(0, Math.min(1, t / PEEK_EASE_SEC));
   if (t < settings.revealSec) return 1;
 
-  const hideSec = settings.hideSec;
-  const n = wall.tiles.length;
-  const b = Math.min(wall.hideBatch, Math.max(1, n - 1));
-  const step = b === 1 ? hideSec + settings.peekSec : (hideSec + settings.peekSec * 0.5) / b;
-  const cycle = n * step;
+  const { hideSec, peekSec } = settings;
+  const { hideBatch, count } = wall;
+  const stagger = Math.min(0.16, hideSec / (2 * hideBatch));
+  const waveDuration = hideSec + (hideBatch - 1) * stagger + peekSec;
+  const cycle = Math.ceil(count / hideBatch) * waveDuration;
   const elapsed = t - settings.revealSec;
 
   // Before a tile's first scheduled turn, keep it visible (never hide all `b` on start)
-  const firstStart = tile.hideRank * step;
+  const firstStart = Math.floor(tile.hideRank / hideBatch) * waveDuration
+    + (tile.hideRank % hideBatch) * stagger;
   if (elapsed <= firstStart) return 1;
 
   const localT = (elapsed - firstStart) % cycle;
@@ -198,7 +197,7 @@ function roundedRect(g, x, y, w, h, r) {
 /** One-line plain-language summary of a set of values. */
 function describe(s) {
   const extras = [s.hangul ? '한글 포함' : '', s.spiral ? '회오리 배경' : ''].filter(Boolean).join(' · ');
-  return `타일 ${s.tiles}개 · 처음 ${s.revealSec}초 뒤 순차로 최대 ${s.hideBatch}개까지 ${s.hideSec}초씩 숨음 · 제한 ${s.timeSec}초${extras ? ` · ${extras}` : ''}`;
+  return `타일 ${s.tiles}개 · 처음 ${s.revealSec}초 공개 · 최대 ${s.hideBatch}개가 ${s.hideSec}초씩 숨음 · 매번 ${s.peekSec}초 동안 모두 공개 · 제한 ${s.timeSec}초${extras ? ` · ${extras}` : ''}`;
 }
 
 /**
@@ -212,7 +211,6 @@ export function mount(container, ctx) {
 }
 
 function mountSetup(container, ctx) {
-  const hideBatchOptions = HIDE_SEEK_FIELDS.find((f) => f.key === 'hideBatch').options;
   return mountSetupScreen(container, ctx, {
     gameId: 'hide-seek',
     title: '숫자 숨바꼭질 · 난이도',
@@ -226,17 +224,6 @@ function mountSetup(container, ctx) {
     modeId: hideSeekModeId,
     matchPreset: matchHideSeekPreset,
     prefKey: LAST_MODE_PREF,
-    // Fewer tiles allow fewer simultaneous hidden numbers
-    normalize: (values) => {
-      const max = maxHideBatchForTiles(values.tiles);
-      if (values.hideBatch <= max) return values;
-      return { ...values, hideBatch: hideBatchOptions.filter((n) => n <= max).pop() ?? hideBatchOptions[0] };
-    },
-    canStep: (field, step, values) => {
-      if (field.key !== 'hideBatch' || step < 0) return true;
-      const next = field.options[field.options.indexOf(values.hideBatch) + 1];
-      return next === undefined || next <= maxHideBatchForTiles(values.tiles);
-    },
   });
 }
 
@@ -249,7 +236,8 @@ function mountGame(container, ctx, settings) {
   const pts = basePoints(settings);
 
   const root = document.createElement('div');
-  root.className = 'game-root game-hide-seek';
+  root.className = 'game-root game-hide-seek df-play';
+  root.toggleAttribute('data-dense', wall.count >= 72);
   root.innerHTML = `
     <header class="df-console">
       <div class="df-stats">
@@ -475,7 +463,7 @@ function mountGame(container, ctx, settings) {
     const remaining = remainingSec();
     timebarEl.style.setProperty('--df-time', (remaining / settings.timeSec).toFixed(4));
     timebarEl.dataset.state = remaining <= DANGER_TIME_SEC ? 'danger' : 'normal';
-    if (phase === 'play') setTimer(remaining);
+    setTimer(remaining);
     setScore(score);
   }
 
@@ -802,7 +790,7 @@ function mountGame(container, ctx, settings) {
       const size = Math.round(p.cell * NUM_SIZE_FACTOR);
       g.save();
       g.globalAlpha = Math.min(1, peek * 1.4);
-      g.font = `600 ${size}px "Space Grotesk", "Pretendard Variable", sans-serif`;
+      g.font = `700 ${size}px "Space Grotesk", "Pretendard Variable", sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'alphabetic';
       if (settings.spiral) {
@@ -813,7 +801,7 @@ function mountGame(container, ctx, settings) {
         g.fill();
       }
       g.shadowColor = color.numberGlow;
-      g.shadowBlur = size * 0.5;
+      g.shadowBlur = size * 0.24;
       g.fillStyle = color.number;
       g.fillText(tile.number, p.x, p.y - rise);
       g.restore();
@@ -947,7 +935,7 @@ function mountGame(container, ctx, settings) {
 
     if (running) {
       activeMs += dt * 1000;
-      spin += dt * SPIRAL_SPEED;
+      if (settings.spiral && !reduceMotion) spin += dt * SPIRAL_SPEED;
       for (let i = 0; i < hoverMix.length; i += 1) {
         const goal = i === hoverTile ? 1 : 0;
         if (hoverMix[i] !== goal) {
@@ -977,7 +965,9 @@ function mountGame(container, ctx, settings) {
     const lx = (clientX - rect.left - view.ox) / view.scale;
     const ly = (clientY - rect.top - view.oy) / view.scale;
     const slop = isTouch ? TOUCH_HIT_SLOP * Math.min(logical.w, logical.h) : 0;
-    // Topmost first: tiles are drawn in index order
+    let nearest = -1;
+    let nearestDistance = slop;
+    // Prefer a direct hit before considering any nearby touch targets.
     for (let i = geometry.length - 1; i >= 0; i -= 1) {
       const p = geometry[i];
       const dx = lx - p.x;
@@ -986,15 +976,21 @@ function mountGame(container, ctx, settings) {
       const sin = Math.sin(-p.angleRad);
       const ux = dx * cos - dy * sin;
       const uy = dx * sin + dy * cos;
-      if (Math.abs(ux) <= p.half + slop && Math.abs(uy) <= p.half + slop) return i;
+      if (Math.abs(ux) <= p.half && Math.abs(uy) <= p.half) return i;
+      if (isTouch) {
+        const distance = Math.hypot(Math.max(0, Math.abs(ux) - p.half), Math.max(0, Math.abs(uy) - p.half));
+        if (distance < nearestDistance) {
+          nearest = i;
+          nearestDistance = distance;
+        }
+      }
     }
-    return -1;
+    return nearest;
   }
 
-  const onPointerDown = (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (phase !== 'play') return;
-    const idx = tileAt(e.clientX, e.clientY, e.pointerType === 'touch');
+  const onWallClick = (e) => {
+    if (isPaused || phase !== 'play') return;
+    const idx = tileAt(e.clientX, e.clientY, e.pointerType === 'touch' || (!e.pointerType && !finePointer));
     if (idx < 0) return;
     press = { tile: idx, t0: activeMs };
     if (targets[activeBox]?.solved) activeBox = firstOpenBox();
@@ -1045,7 +1041,7 @@ function mountGame(container, ctx, settings) {
   const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(wrapEl);
   window.addEventListener('resize', resize);
-  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('click', onWallClick);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', onPointerLeave);
   for (const box of boxes) {
@@ -1067,7 +1063,7 @@ function mountGame(container, ctx, settings) {
       resizeObserver?.disconnect();
       window.removeEventListener('resize', resize);
       offPause();
-      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('click', onWallClick);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       for (const box of boxes) {

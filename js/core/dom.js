@@ -9,3 +9,13 @@ export function escapeHtml(value) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/** Leave native keyboard controls and OS shortcuts to the browser. */
+export function isGameShortcut(event) {
+  if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return false;
+  const target = event.target;
+  if (!(target instanceof Element)) return true;
+  if (target.closest('input, select, textarea, [contenteditable]')) return false;
+  const activatesControl = event.key === 'Enter' || event.key === ' ' || event.code === 'Space';
+  return !(activatesControl && target.closest('button, a[href], summary'));
+}

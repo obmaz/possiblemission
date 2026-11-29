@@ -7,7 +7,7 @@ export default {
   accent: 'cyan',
   tag: '암산',
   players: 'both',
-  timeHint: '약 60초',
+  timeHint: '1~3분',
   summary: '번쩍이는 숫자 연속 암산',
   defaultMode: ANZAN_SETUP_MODE,
   modeLabel: anzanModeLabel,

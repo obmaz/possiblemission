@@ -4,9 +4,10 @@
  * Dual-mode party & solo Stroop challenge:
  * - Solo (`play: 0`): 4-choice buttons (+ keys 1-4), timer, streak combo, wrong cooldown.
  * - Party (`play: 1`): Large projector-ready prompt for 5~100 people shouting together,
- *   spoiler-free until MC hits Reveal (`Space`), plus next (`Enter`/`→`) & team +1 bar.
+ *   spoiler-free until the host reveals the answer (`Space`) or advances (`Enter`/`→`).
  */
 import { bindClock, bindScore } from '../../js/core/clock.js';
+import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
@@ -14,6 +15,7 @@ import {
   COLOR_TRAP_DEFAULT_PRESET,
   COLOR_TRAP_FIELDS,
   COLOR_TRAP_PRESETS,
+  COLOR_TRAP_RULES,
   colorTrapModeId,
   matchColorTrapPreset,
   parseColorTrapMode,
@@ -23,29 +25,30 @@ const LAST_MODE_PREF = 'colorTrapLastMode';
 const WRONG_PENALTY_SEC = 2.0;
 
 const TRAP_COLORS = [
-  { id: 'red', label: '빨강', hex: '#e11d48', soft: 'rgba(225, 29, 72, 0.12)' },
+  { id: 'red', label: '빨강', hex: '#dc2626', soft: 'rgba(220, 38, 38, 0.12)' },
   { id: 'blue', label: '파랑', hex: '#2563eb', soft: 'rgba(37, 99, 235, 0.12)' },
   { id: 'green', label: '초록', hex: '#16a34a', soft: 'rgba(22, 163, 74, 0.12)' },
-  { id: 'yellow', label: '노랑', hex: '#ca8a04', soft: 'rgba(202, 138, 4, 0.14)' },
+  { id: 'yellow', label: '노랑', hex: '#ffe500', soft: 'rgba(255, 229, 0, 0.14)' },
   { id: 'purple', label: '보라', hex: '#9333ea', soft: 'rgba(147, 51, 234, 0.12)' },
-  { id: 'orange', label: '주황', hex: '#ea580c', soft: 'rgba(234, 88, 12, 0.12)' },
+  { id: 'orange', label: '주황', hex: '#e06a00', soft: 'rgba(224, 106, 0, 0.12)' },
 ];
 
 const COLOR_MAP = new Map(TRAP_COLORS.map((c) => [c.id, c]));
 
-/** Generates deterministic Stroop & 3x3 grid-count questions for a run. */
+/** Generates deterministic Stroop and grid-count questions for a run. */
 export function generateColorTrapRun(rng, settings) {
+  const { gridSize, gridEvery } = COLOR_TRAP_RULES[settings.modeMix];
   const questions = [];
   for (let i = 0; i < settings.rounds; i += 1) {
-    const useGrid = settings.modeMix === 2 && i >= 2 && i % 3 === 2;
+    const useGrid = gridEvery > 0 && (i + 1) % gridEvery === 0;
     if (useGrid) {
       const targetColor = TRAP_COLORS[Math.floor(rng() * TRAP_COLORS.length)];
       const askByInk = rng() < 0.65;
-      const targetCount = 2 + Math.floor(rng() * 3); // 2, 3, or 4 matching tiles
+      const targetCount = gridSize - 1 + Math.floor(rng() * 3);
       const others = TRAP_COLORS.filter((c) => c.id !== targetColor.id);
 
       const tiles = [];
-      for (let t = 0; t < 9; t += 1) {
+      for (let t = 0; t < gridSize ** 2; t += 1) {
         const isTarget = t < targetCount;
         if (askByInk) {
           const ink = isTarget ? targetColor : others[Math.floor(rng() * others.length)];
@@ -64,7 +67,7 @@ export function generateColorTrapRun(rng, settings) {
       for (const delta of shuffleSeeded(rng, [-1, 1, 2, -2, 3])) {
         if (countSet.size >= 4) break;
         const cand = targetCount + delta;
-        if (cand >= 1 && cand <= 6) countSet.add(cand);
+        if (cand >= 1 && cand <= gridSize * 2) countSet.add(cand);
       }
       const choices = shuffleSeeded(
         rng,
@@ -77,6 +80,7 @@ export function generateColorTrapRun(rng, settings) {
       );
       questions.push({
         kind: 'grid',
+        gridSize,
         askByInk,
         targetColor,
         answerId: String(targetCount),
@@ -121,7 +125,7 @@ export function generateColorTrapRun(rng, settings) {
 
 function describe(s) {
   const playTxt = s.play === 1 ? '다같이 한 화면 진행' : '혼자 선택지 도전';
-  const mixTxt = COLOR_TRAP_FIELDS[3].valueLabels[s.modeMix];
+  const mixTxt = COLOR_TRAP_RULES[s.modeMix].label;
   return `${playTxt} · ${s.rounds}문제 · ${mixTxt}${s.play === 0 ? ` · ${s.timeSec}초` : ''}`;
 }
 
@@ -138,7 +142,7 @@ function mountSetup(container, ctx) {
     fields: COLOR_TRAP_FIELDS,
     presets: COLOR_TRAP_PRESETS,
     defaultPreset: COLOR_TRAP_DEFAULT_PRESET,
-    presetMeta: (p) => `${p.rounds}문제 · ${COLOR_TRAP_FIELDS[3].valueLabels[p.modeMix]}`,
+    presetMeta: (p) => `${p.rounds}문제 · ${COLOR_TRAP_RULES[p.modeMix].label}`,
     describe,
     parseMode: parseColorTrapMode,
     modeId: colorTrapModeId,
@@ -148,6 +152,10 @@ function mountSetup(container, ctx) {
     // Party rounds are paced by the host, so the time limit does not apply
     disabledText: (field, values) => (field.key === 'timeSec' && values.play === 1 ? '사용 안 함' : null),
   });
+}
+
+function colorAttributes({ id, hex, soft }) {
+  return `data-color="${id}" style="--ct-color:${hex};--ct-color-soft:${soft};"`;
 }
 
 /* ============================================================================
@@ -239,16 +247,16 @@ function mountGame(container, ctx, settings) {
     }
 
     if (q.kind === 'grid') {
-      const targetHtml = `<span class="ct-target-chip" style="color:${q.targetColor.hex};background:${q.targetColor.soft};">${q.targetColor.label}</span>`;
+      const targetHtml = `<span class="ct-target-chip" ${colorAttributes(q.targetColor)}>${q.targetColor.label}</span>`;
       directiveEl.innerHTML = q.askByInk
         ? `${targetHtml} <span>색깔로 칠해진 글자는 몇 개?</span>`
         : `<span>글자 뜻이</span> ${targetHtml}<span>인 타일은 몇 개?</span>`;
       stageEl.innerHTML = `
-        <div class="ct-grid-board" role="img" aria-label="3x3 컬러 트랩 타일">
+        <div class="ct-grid-board" style="--ct-grid-size:${q.gridSize};" role="img" aria-label="${q.gridSize}×${q.gridSize} 컬러 트랩 타일">
           ${q.tiles
             .map(
               (t) => `
-              <div class="ct-grid-tile" style="color:${t.ink.hex};">${t.word.label}</div>`
+              <div class="ct-grid-tile" ${colorAttributes(t.ink)}>${t.word.label}</div>`
             )
             .join('')}
         </div>
@@ -259,7 +267,7 @@ function mountGame(container, ctx, settings) {
         : '<span class="ct-rule-badge is-word">📝 글자의 단어 뜻</span>을 말하세요!';
       stageEl.innerHTML = `
         <div class="ct-word-card">
-          <span class="ct-word" style="color:${q.ink.hex};">${q.word.label}</span>
+          <span class="ct-word" ${colorAttributes(q.ink)}>${q.word.label}</span>
         </div>
       `;
     }
@@ -275,9 +283,9 @@ function mountGame(container, ctx, settings) {
           ${q.choices
             .map(
               (c, idx) => `
-              <button type="button" class="ct-choice" data-choice="${c.id}" style="${c.hex ? `--choice-color:${c.hex};--choice-soft:${c.soft};` : ''}">
+              <button type="button" class="ct-choice" data-choice="${c.id}" ${c.hex ? colorAttributes(c) : ''}>
                 <span class="ct-choice__key">${idx + 1}</span>
-                ${c.hex ? `<span class="ct-choice__swatch" style="background:${c.hex};"></span>` : ''}
+                ${c.hex ? '<span class="ct-choice__swatch"></span>' : ''}
                 <span class="ct-choice__label">${c.label}</span>
               </button>`
             )
@@ -290,7 +298,7 @@ function mountGame(container, ctx, settings) {
 
     const ansColor = COLOR_MAP.get(q.answerId);
     const ansBadge = ansColor
-      ? `<span class="ct-reveal-pill" style="color:${ansColor.hex};background:${ansColor.soft};border-color:${ansColor.hex};">${ansColor.label}</span>`
+      ? `<span class="ct-reveal-pill" ${colorAttributes(ansColor)}>${ansColor.label}</span>`
       : `<span class="ct-reveal-pill">${q.answerLabel}</span>`;
 
     bottomEl.innerHTML = `
@@ -400,7 +408,7 @@ function mountGame(container, ctx, settings) {
   };
 
   const onKeyDown = (e) => {
-    if (isPaused || finished) return;
+    if (isPaused || finished || !isGameShortcut(e)) return;
     if (isParty) {
       if (e.code === 'Space') {
         e.preventDefault();
@@ -431,10 +439,10 @@ function mountGame(container, ctx, settings) {
   });
 
   function frame(nowMs) {
-    if (unmounted) return;
+    if (unmounted || finished) return;
     const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
     lastFrameMs = nowMs;
-    if (!isPaused && !finished) {
+    if (!isPaused) {
       activePlayMs += dtMs;
       if (!isParty) {
         remainingSec = Math.max(0, remainingSec - dtMs / 1000);

@@ -73,27 +73,12 @@
 }
 
 .game-memory-match .mm-cue__count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   flex-shrink: 0;
+  color: var(--neon-violet);
   font-family: var(--font-mono);
   font-size: var(--text-caption);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.game-memory-match .mm-cue__count b {
-  font-weight: 800;
-  color: var(--text-muted);
-  opacity: 0.45;
-  transition: opacity var(--dur-fast), color var(--dur-fast);
-}
-
-.game-memory-match .mm-cue__count[data-active='2'] [data-step='2'],
-.game-memory-match .mm-cue__count[data-active='1'] [data-step='1'] {
-  color: var(--neon-violet);
-  opacity: 1;
 }
 
 .game-memory-match .mm-cue__arrow {

@@ -5,11 +5,11 @@
  * Players recall how many of the target icon appeared:
  * - Solo (`play: 0`): 4 numeric choices (+ keys 1-4), instant visual verification.
  * - Party (`play: 1`): Giant projector prompt + MC Reveal (`Space`) showing highlighted
- *   targets + Next (`Enter`/`→`) + team +1 scoreboard.
+ *   targets + Next (`Enter`/`→`).
  */
 import { bindScore } from '../../js/core/clock.js';
+import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
-import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 import {
   FLASH_COUNT_DEFAULT_PRESET,
@@ -63,42 +63,12 @@ const COUNT_SYMBOLS = [
   },
 ];
 
-/** Rejection-sampled non-overlapping normalized positions in [10..90] x [14..86]. */
-function placeIcons(rng, count) {
-  const pts = [];
-  const minDist = count >= 22 ? 10.5 : count >= 16 ? 12 : 14;
-  for (let i = 0; i < count; i += 1) {
-    let best = null;
-    let bestClearance = -1;
-    for (let attempt = 0; attempt < 60; attempt += 1) {
-      const x = 10 + rng() * 80;
-      const y = 14 + rng() * 72;
-      let minSeen = Infinity;
-      for (const p of pts) {
-        const d = Math.hypot((x - p.x) * 1.15, y - p.y);
-        if (d < minSeen) minSeen = d;
-      }
-      if (minSeen >= minDist) {
-        best = { x, y };
-        break;
-      }
-      if (minSeen > bestClearance) {
-        bestClearance = minSeen;
-        best = { x, y };
-      }
-    }
-    pts.push({
-      x: best.x,
-      y: best.y,
-      rot: Math.round((rng() - 0.5) * 28),
-    });
-  }
-  return pts;
-}
-
 /** Deterministic Flash Count problem sequence for a given seed + settings. */
 export function generateFlashCountRun(rng, settings) {
   const problems = [];
+  const columns = Math.ceil(Math.sqrt(settings.totalIcons));
+  const rows = Math.ceil(settings.totalIcons / columns);
+  const slots = Array.from({ length: columns * rows }, (_, i) => i);
   for (let i = 0; i < settings.rounds; i += 1) {
     const active = pickSeeded(rng, COUNT_SYMBOLS, settings.kinds);
     const target = active[0];
@@ -123,12 +93,10 @@ export function generateFlashCountRun(rng, settings) {
     }
 
     const shuffledIcons = shuffleSeeded(rng, icons);
-    const positions = placeIcons(rng, shuffledIcons.length);
+    const shuffledSlots = shuffleSeeded(rng, slots);
     const nodes = shuffledIcons.map((sym, idx) => ({
       symbol: sym,
-      x: positions[idx].x,
-      y: positions[idx].y,
-      rot: positions[idx].rot,
+      slot: shuffledSlots[idx],
       isTarget: sym.id === target.id,
     }));
 
@@ -138,22 +106,22 @@ export function generateFlashCountRun(rng, settings) {
       const cand = targetCount + delta;
       if (cand >= 1 && cand <= settings.totalIcons) choiceSet.add(cand);
     }
-    while (choiceSet.size < 4) {
-      choiceSet.add(1 + Math.floor(rng() * settings.totalIcons));
-    }
     const choices = shuffleSeeded(
       rng,
       [...choiceSet].map((count) => ({ count, isCorrect: count === targetCount }))
     );
 
-    problems.push({ target, targetCount, nodes, choices });
+    problems.push({ target, targetCount, columns, rows, nodes, choices });
   }
   return problems;
 }
 
+const previewsTarget = (settings) => settings.kinds <= 3;
+
 function describe(s) {
   const playTxt = s.play === 1 ? '다같이 한 화면 진행' : '혼자 선택지 도전';
-  return `${playTxt} · ${s.rounds}문제 · ${s.totalIcons}개 (${s.kinds}종류) · ${s.flashSec}초 노출`;
+  const cue = previewsTarget(s) ? '목표 먼저 공개' : '목표 나중에 공개';
+  return `${playTxt} · ${s.rounds}문제 · ${s.totalIcons}개 (${s.kinds}종류) · ${s.flashSec}초 노출 · ${cue}`;
 }
 
 export function mount(container, ctx) {
@@ -184,6 +152,7 @@ function mountSetup(container, ctx) {
  * ========================================================================== */
 function mountGame(container, ctx, settings) {
   const isParty = settings.play === 1;
+  const showTarget = previewsTarget(settings);
   const problems = generateFlashCountRun(ctx.rng, settings);
   const totalRounds = problems.length;
   const modeLabel =
@@ -203,7 +172,6 @@ function mountGame(container, ctx, settings) {
   let score = 0;
   let streak = 0;
   let maxStreak = 0;
-  let cooldownUntilMs = 0;
   let partyRevealed = false;
   let lastFrameMs = performance.now();
   let rafId = 0;
@@ -251,23 +219,11 @@ function mountGame(container, ctx, settings) {
   function renderArena() {
     const p = problems[roundIndex];
     if (!p) return;
+    const cue = showTarget ? `「${p.target.label}」 아이콘의 개수를 세세요!` : '어떤 아이콘이 몇 개 나오는지 기억하세요!';
 
     if (phase === 'ready') {
-      if (statusEl) statusEl.textContent = '눈 크게 뜨고 준비! 곧 그림이 나타납니다.';
+      statusEl.textContent = cue;
       arenaEl.innerHTML = `<div class="fc-ready-card"><span>문제 ${roundIndex + 1} / ${totalRounds}</span><strong>집중!</strong></div>`;
-      return;
-    }
-
-    if (phase === 'flash') {
-      if (statusEl) statusEl.textContent = '👀 아이콘의 개수를 눈에 담으세요!';
-      arenaEl.innerHTML = p.nodes
-        .map(
-          (n) => `
-          <div class="fc-icon" style="left:${n.x.toFixed(1)}%;top:${n.y.toFixed(1)}%;transform:translate(-50%,-50%) rotate(${n.rot}deg);">
-            <svg viewBox="0 0 64 64" aria-hidden="true">${n.symbol.svg}</svg>
-          </div>`
-        )
-        .join('');
       return;
     }
 
@@ -284,18 +240,19 @@ function mountGame(container, ctx, settings) {
       return;
     }
 
-    // feedback or party revealed: show exact nodes with targets highlighted
-    if (statusEl) statusEl.textContent = `정답: 「${p.target.label}」 ${p.targetCount}개!`;
+    const showingAnswer = phase !== 'flash';
+    statusEl.textContent = showingAnswer ? `정답: 「${p.target.label}」 ${p.targetCount}개!` : cue;
     arenaEl.innerHTML = `
-      ${p.nodes
-        .map(
-          (n) => `
-          <div class="fc-icon ${n.isTarget ? 'is-target' : 'is-dim'}" style="left:${n.x.toFixed(1)}%;top:${n.y.toFixed(1)}%;transform:translate(-50%,-50%) rotate(${n.rot}deg);">
-            <svg viewBox="0 0 64 64" aria-hidden="true">${n.symbol.svg}</svg>
-          </div>`
-        )
-        .join('')}
-      <div class="fc-answer-pill">${p.target.label} ${p.targetCount}개</div>
+      <div class="fc-icon-grid" style="--fc-columns:${p.columns};--fc-rows:${p.rows};" aria-hidden="true">
+        ${p.nodes.map((node) => {
+          const row = Math.floor(node.slot / p.columns) + 1;
+          const column = node.slot % p.columns + 1;
+          const highlight = showingAnswer ? (node.isTarget ? 'is-target' : 'is-dim') : '';
+          return `<div class="fc-icon ${highlight}" style="grid-area:${row}/${column};">
+            <svg viewBox="0 0 64 64">${node.symbol.svg}</svg>
+          </div>`;
+        }).join('')}
+      </div>
     `;
   }
 
@@ -339,7 +296,7 @@ function mountGame(container, ctx, settings) {
           <button type="button" class="fc-mc-btn" data-mc-reveal ${phase !== 'ask' || partyRevealed ? 'disabled' : ''}>
             👁️ 정답 공개 (Space)
           </button>
-          <button type="button" class="fc-mc-btn fc-mc-btn--next" data-mc-next>
+          <button type="button" class="fc-mc-btn fc-mc-btn--next" data-mc-next ${phase !== 'ask' ? 'disabled' : ''}>
             ${roundIndex + 1 >= totalRounds ? '🏁 결과 (Enter)' : '다음 → (Enter)'}
           </button>
         </div>
@@ -396,8 +353,6 @@ function mountGame(container, ctx, settings) {
 
   function handleSoloAnswer(pickedCount) {
     if (isPaused || finished || isParty || phase !== 'ask') return;
-    const now = performance.now();
-    if (now < cooldownUntilMs) return;
     const p = problems[roundIndex];
     if (!p) return;
 
@@ -412,7 +367,6 @@ function mountGame(container, ctx, settings) {
     } else {
       wrongTaps += 1;
       streak = 0;
-      cooldownUntilMs = now + WRONG_INPUT_COOLDOWN_MS;
       ctx.audio.playError();
     }
 
@@ -428,7 +382,7 @@ function mountGame(container, ctx, settings) {
   }
 
   function advancePartyRound() {
-    if (!isParty) return;
+    if (!isParty || phase !== 'ask') return;
     ctx.audio.playClick();
     roundIndex += 1;
     if (roundIndex >= totalRounds) finishGame();
@@ -448,7 +402,7 @@ function mountGame(container, ctx, settings) {
   };
 
   const onKeyDown = (e) => {
-    if (isPaused || finished) return;
+    if (isPaused || finished || phase !== 'ask' || !isGameShortcut(e)) return;
     if (isParty) {
       if (e.code === 'Space') {
         e.preventDefault();
@@ -460,7 +414,7 @@ function mountGame(container, ctx, settings) {
       return;
     }
     const idx = ['1', '2', '3', '4'].indexOf(e.key);
-    if (idx !== -1 && phase === 'ask') {
+    if (idx !== -1) {
       const choice = problems[roundIndex]?.choices[idx];
       if (choice) {
         e.preventDefault();
@@ -478,11 +432,11 @@ function mountGame(container, ctx, settings) {
   });
 
   function frame(nowMs) {
-    if (unmounted) return;
+    if (unmounted || finished) return;
     const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
     lastFrameMs = nowMs;
 
-    if (!isPaused && !finished) {
+    if (!isPaused) {
       activePlayMs += dtMs;
       phaseClock += dtMs / 1000;
       if (phase === 'ready' && phaseClock >= READY_SEC) {

@@ -7,7 +7,7 @@ export default {
   accent: 'gold',
   tag: '순발력',
   players: 'solo',
-  timeHint: '45~75초',
+  timeHint: '75~110초',
   summary: '공통 그림 1개 찾기',
   defaultMode: DOBBLE_SETUP_MODE,
   modeLabel: dobbleModeLabel,

@@ -6,11 +6,12 @@
  * reads as two flashes. Same room seed + same settings → same numbers for everyone.
  *
  * Modes: `setup` (in-game settings screen), a preset id, or `custom-…`
- * (see ./flash-anzan-settings.js). All timing runs on the game clock, so the
+ * (see ./settings.js). All timing runs on the game clock, so the
  * shell's pause (and its start countdown) freezes everything.
  */
 import { ANZAN_DEFAULT_PRESET, ANZAN_FIELDS, ANZAN_PRESETS, anzanModeId, matchAnzanPreset, parseAnzanMode } from './settings.js';
 import { bindScore } from '../../js/core/clock.js';
+import { isGameShortcut } from '../../js/core/dom.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 
 const READY_SEC = 1.1; // "문제 2 / 5" card before each problem
@@ -273,11 +274,11 @@ function mountGame(container, ctx, settings) {
   }
 
   function step(now) {
-    if (unmounted) return;
+    if (unmounted || finished) return;
     rafId = requestAnimationFrame(step);
     const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
     lastTs = now;
-    if (isPaused || finished) return;
+    if (isPaused) return;
     activeMs += dt * 1000;
     phaseClock += dt;
 
@@ -311,7 +312,7 @@ function mountGame(container, ctx, settings) {
   };
   const onKeypad = (e) => {
     const key = e.target.closest('[data-key]')?.dataset.key;
-    if (!key || phase !== 'answer') return;
+    if (!key || phase !== 'answer' || isPaused || finished) return;
     ctx.audio.playClick();
     if (key === '⌫') answerInput.value = answerInput.value.slice(0, -1);
     else if (key === 'C') answerInput.value = '';
@@ -332,11 +333,11 @@ function mountGame(container, ctx, settings) {
     else if (e.target.closest('[data-mc-next]')) advancePartyProblem();
   };
   const onPartyKey = (e) => {
-    if (!isParty || isPaused || finished) return;
+    if (!isParty || isPaused || finished || phase !== 'answer' || !isGameShortcut(e)) return;
     if (e.code === 'Space') {
       e.preventDefault();
-      if (phase === 'answer' && !partyRevealed) revealPartyAnswer();
-    } else if (phase === 'answer' && (e.key === 'Enter' || e.key === 'ArrowRight')) {
+      revealPartyAnswer();
+    } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
       e.preventDefault();
       advancePartyProblem();
     }
