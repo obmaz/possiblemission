@@ -23,6 +23,23 @@ export const PHOTO_STAGES = {
   camp: CAMP_STAGE,
 };
 
+/** Prefer the painted photo region. Overlapping touch margins favor an unfound target. */
+export function hitTestSpot(spots, x, y, aspect, minRadius, slop) {
+  const region = spots.find(({ box }) => box && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]);
+  if (region) return region;
+  let nearest = null;
+  let bestDistance = Infinity;
+  for (const spot of spots) {
+    const distance = Math.hypot(x - spot.x, (y - spot.y) * aspect);
+    if (distance > Math.max(spot.r, minRadius) + slop) continue;
+    if (!nearest || (nearest.found && !spot.found) || (nearest.found === spot.found && distance < bestDistance)) {
+      nearest = spot;
+      bestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
 /**
  * Parses `ctx.mode` into picture, difficulty, target count and time limit.
  * Returns null for the picker mode (or an unknown id).

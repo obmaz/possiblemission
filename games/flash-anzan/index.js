@@ -10,7 +10,7 @@
  * shell's pause (and its start countdown) freezes everything.
  */
 import { ANZAN_DEFAULT_PRESET, ANZAN_FIELDS, ANZAN_PRESETS, anzanModeId, matchAnzanPreset, parseAnzanMode } from './settings.js';
-import { bindScore } from '../../js/core/clock.js';
+import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 
@@ -276,7 +276,7 @@ function mountGame(container, ctx, settings) {
   function step(now) {
     if (unmounted || finished) return;
     rafId = requestAnimationFrame(step);
-    const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+    const dt = frameDeltaMs(now, lastTs) / 1000;
     lastTs = now;
     if (isPaused) return;
     activeMs += dt * 1000;

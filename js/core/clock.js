@@ -6,6 +6,11 @@
 const WARN_SEC = 15;
 const DANGER_SEC = 7;
 
+/** Paused games reset their timestamp on resume. Cap unusually long foreground frames. */
+export function frameDeltaMs(now, previous) {
+  return Math.min(120, Math.max(0, now - previous));
+}
+
 /**
  * Formats the time left: `01:05`, or one decimal below ten seconds (`7.3s`).
  * @param {number} seconds

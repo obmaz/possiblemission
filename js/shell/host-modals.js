@@ -118,6 +118,10 @@ export function openBannerTitleModal({ current, defaults, onSave, onReset }) {
     ui.showToast('기본 배너 타이틀로 복원했습니다.', 'info', 1600);
   });
 
-  ui.openModal({ title: '배너 타이틀 설정', subtitle: 'HERO BANNER TITLE', contentEl: form });
-  form.querySelector('#banner-title-lead-input')?.focus();
+  ui.openModal({
+    title: '배너 타이틀 설정',
+    subtitle: 'HERO BANNER TITLE',
+    contentEl: form,
+    initialFocus: form.querySelector('#banner-title-lead-input'),
+  });
 }

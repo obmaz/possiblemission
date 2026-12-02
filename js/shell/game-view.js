@@ -64,7 +64,7 @@ export function createGameView({ view, runner, onExit, onRestart, onToggleMute }
   /** Leaving mid-run asks first (the run is not saved); finished runs and choosers just leave. */
   function requestExit({ force = false } = {}) {
     const active = runner.active;
-    if (force || !active || active.finished || active.idle) {
+    if (force || !active?.instance || active.finished || active.idle) {
       onExit();
       return;
     }
@@ -147,7 +147,7 @@ export function createGameView({ view, runner, onExit, onRestart, onToggleMute }
       els.title.textContent = title;
       els.mode.textContent = modeLabel;
       els.seed.textContent = `#${seed}`;
-      els.pause.hidden = false;
+      els.pause.hidden = true;
       setPauseIcon(false);
     },
     leave() {
@@ -155,6 +155,9 @@ export function createGameView({ view, runner, onExit, onRestart, onToggleMute }
       closeMenu();
     },
     setPaused: setPauseIcon,
+    showPause() {
+      els.pause.hidden = false;
+    },
     hidePause() {
       els.pause.hidden = true;
     },

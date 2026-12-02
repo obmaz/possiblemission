@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+
+async function checkMemoryAndNavigation(page, base) {
+  await page.goto(`${base}/games/dobble/index.html?seed=REVIEW42&mode=unknown`);
+  await page.locator('.setup').waitFor();
+  const standaloneUrl = page.url();
+  assert.equal(new URL(standaloneUrl).searchParams.get('mode'), 'setup');
+  await page.click('.game-hud a');
+  await page.locator('.game-card').first().waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('seed'), 'REVIEW42');
+
+  await page.click('[data-game-id="memory-match"] [data-launch-game]');
+  await page.focus('[data-preset="medium"]');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.getAttribute('[data-preset="easy"]', 'aria-checked'), 'true');
+  await page.click('[data-start]');
+  await page.locator('.mm-grid').waitFor();
+  const historyLength = await page.evaluate(() => history.length);
+  await page.reload();
+  await page.locator('.mm-grid').waitFor();
+  assert.equal(await page.evaluate(() => history.length), historyLength);
+  await page.waitForFunction(() => !document.getElementById('game-stage').inert);
+  await page.focus('#hud-pause-btn');
+  await page.keyboard.press('Space');
+  await page.locator('#pause-curtain').waitFor();
+  assert.equal(await page.getAttribute('#game-stage', 'inert'), '');
+  assert.equal(await page.locator('.mm-card.is-preview').count(), 12);
+  const pairs = await page.locator('.mm-card').evaluateAll((cards) => {
+    const groups = new Map();
+    for (const card of cards) {
+      const label = card.getAttribute('aria-label').split(': ')[1];
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(card.dataset.index);
+    }
+    return [...groups.values()];
+  });
+  assert.equal(pairs.length, 6);
+  assert.ok(pairs.every((pair) => pair.length === 2));
+  await page.click('[data-resume]');
+  await page.click('[data-mm-preview-skip]');
+  const card = (index) => page.locator(`.mm-card[data-index="${index}"]`);
+  await card(pairs[0][0]).click();
+  await card(pairs[1][0]).click();
+  await page.locator('.mm-card.is-mismatch').first().waitFor({ state: 'hidden' });
+  for (const [a, b] of pairs) {
+    await card(a).click();
+    await card(b).click();
+  }
+  const best = await page.evaluate(() => JSON.parse(localStorage.getItem('pm_arcade_v1_pb'))?.['memory-match']?.easy);
+  assert.ok(best?.score > 0, 'the final match commits the record before the celebration ends');
+  await page.locator('#result-lobby-btn').waitFor();
+  assert.equal(await page.locator('.result-hero__status').textContent(), '성공');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'result-lobby-btn');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'result-retry-btn');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'result-lobby-btn');
+  await page.keyboard.press('Enter');
+  await page.locator('#lobby-view').waitFor();
+  await page.goBack();
+  await page.locator('.setup').waitFor();
+  assert.equal(page.url(), standaloneUrl);
+}
+
+async function checkImageRecovery(page, base) {
+  const images = '**/games/pixel-reveal/assets/*.jpg';
+  await page.route(images, (route) => route.abort());
+  await page.goto(`${base}/?game=pixel-reveal&mode=easy-party&seed=REVIEW42`);
+  await page.locator('[data-retry-image]').waitFor();
+  const round = page.locator('[data-pr-round]');
+  assert.equal(await round.textContent(), '1 / 4');
+  await page.waitForTimeout(1200);
+  assert.equal(await round.textContent(), '1 / 4');
+  assert.equal(await page.locator('#result-lobby-btn').count(), 0);
+  await page.unroute(images);
+  await page.click('[data-retry-image]');
+  await page.locator('[data-mc-reveal]:enabled').waitFor();
+  await page.click('[data-mc-reveal]');
+  assert.equal(await round.textContent(), '1 / 4');
+  assert.equal(await page.locator('.pr-reveal-word').textContent(), '잠수함');
+
+  const spotImages = '**/games/spot-difference/assets/cafe/*.jpg';
+  await page.route(spotImages, (route) => route.abort());
+  await page.goto(`${base}/?game=spot-difference&mode=cafe-hard&seed=REVIEW42`);
+  const retry = page.locator('[data-sd-loading] button').first();
+  await retry.waitFor();
+  await page.unroute(spotImages);
+  await retry.click();
+  await page.locator('[data-sd-loading]').first().waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.getElementById('game-stage').inert);
+  // This visible patch of the vase is inside the composited photo box and outside its old circle.
+  const canvas = page.locator('[data-sd-canvas="mod"]');
+  const rect = await canvas.boundingBox();
+  const x = rect.x + rect.width * 0.035;
+  const y = rect.y + rect.height * 0.501116;
+  await page.mouse.click(x, y);
+  assert.equal(await page.locator('[data-sd-count]').textContent(), '1 / 9');
+  await page.mouse.click(x, y);
+  assert.equal(await page.locator('[data-sd-count]').textContent(), '1 / 9');
+  await page.keyboard.press('h');
+  await page.click('#hud-pause-btn');
+  await page.waitForTimeout(3700);
+  assert.equal(await page.locator('.sd-dot.is-hinted').count(), 1);
+  await page.click('[data-resume]');
+  await page.locator('.sd-dot.is-hinted').waitFor({ state: 'detached', timeout: 5500 });
+}
+
+async function checkPendingLaunch(page, base) {
+  let release;
+  const hold = new Promise((resolve) => { release = resolve; });
+  await page.route('**/games/dobble/index.js', async (route) => {
+    await hold;
+    await route.abort();
+  });
+  await page.goto(`${base}/?seed=REVIEW42`);
+  const pending = page.waitForRequest('**/games/dobble/index.js');
+  await page.click('[data-game-id="dobble"] [data-launch-game]');
+  await pending;
+  try {
+    await page.click('#hud-exit-btn');
+    await page.click('[data-game-id="color-trap"] [data-launch-game]');
+    await page.locator('.game-color-trap.setup').waitFor();
+  } finally {
+    release();
+  }
+  await page.click('[data-start]');
+  await page.locator('.game-color-trap [data-ct-stage]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('game'), 'color-trap');
+}
+
+async function checkStorage(page) {
+  const values = await page.evaluate(async () => {
+    const storage = await import('/js/core/storage.js');
+    storage.saveProfile({ nickname: 'before' });
+    const write = Storage.prototype.setItem;
+    let during;
+    try {
+      Storage.prototype.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); };
+      storage.saveProfile({ nickname: 'after' });
+      during = storage.getProfile().nickname;
+    } finally {
+      Storage.prototype.setItem = write;
+    }
+    storage.saveProfile({ team: 'A' });
+    const persisted = JSON.parse(localStorage.getItem('pm_arcade_v1_profile'));
+    localStorage.setItem('pm_arcade_v1_seeds', JSON.stringify(['ROOM-2', 'Room 3', 123, 'ROOM-2']));
+    return { during, persisted, history: storage.getSeedHistory() };
+  });
+  assert.deepEqual(values, { during: 'after', persisted: { nickname: 'after', team: 'A' }, history: ['ROOM-2'] });
+}
+
+export async function verifyRegressionPaths(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await checkMemoryAndNavigation(page, base);
+    await checkStorage(page);
+    await checkPendingLaunch(page, base);
+    await checkImageRecovery(page, base);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}

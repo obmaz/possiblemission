@@ -56,11 +56,23 @@ function createOverlays(view) {
 export function createRunner({ view, stage, hooks = {} }) {
   const overlays = createOverlays(view);
   let active = null;
-  let runCounter = 0;
   let countdownTimer = 0;
+  let resultTimer = 0;
   let pauseListeners = new Set();
+  let stageFocus = null;
 
   const emitPause = (paused) => pauseListeners.forEach((fn) => fn(paused));
+
+  function lockStage(locked) {
+    if (locked && stage.contains(document.activeElement)) stageFocus = document.activeElement;
+    stage.inert = locked;
+    if (!locked) {
+      if (document.activeElement === document.body || overlays.curtain.contains(document.activeElement)) {
+        stageFocus?.focus({ preventScroll: true });
+      }
+      stageFocus = null;
+    }
+  }
 
   function stopCountdown() {
     window.clearTimeout(countdownTimer);
@@ -74,7 +86,9 @@ export function createRunner({ view, stage, hooks = {} }) {
   function runCountdown(entry) {
     const num = overlays.countdownNum;
     entry.countdown = true;
+    lockStage(true);
     emitPause(true);
+    if (document.hidden) setPaused(true);
     overlays.countdown.hidden = false;
     let n = COUNTDOWN_FROM;
 
@@ -95,6 +109,7 @@ export function createRunner({ view, stage, hooks = {} }) {
         overlays.countdown.classList.add('is-go');
         restartAnimation('is-go');
         entry.countdown = false;
+        lockStage(false);
         audio.playHint();
         emitPause(false);
         countdownTimer = window.setTimeout(stopCountdown, COUNTDOWN_GO_MS);
@@ -111,19 +126,23 @@ export function createRunner({ view, stage, hooks = {} }) {
   }
 
   function setPaused(paused) {
-    if (!active || active.finished) return;
+    if (!active || active.finished || active.idle || !active.instance) return;
     const next = Boolean(paused);
     if (active.paused === next) return;
     active.paused = next;
     overlays.curtain.hidden = !next;
+    lockStage(next || active.countdown);
     hooks.onPauseChange?.(next);
     // While the start countdown runs the game stays frozen; the countdown releases it
-    if (!next && active.countdown) return;
+    if (active.countdown) return;
     emitPause(next);
   }
 
   function unmount() {
     stopCountdown();
+    window.clearTimeout(resultTimer);
+    stageFocus = null;
+    stage.inert = false;
     if (!active) return;
     try {
       active.instance?.unmount?.();
@@ -153,7 +172,7 @@ export function createRunner({ view, stage, hooks = {} }) {
         pauseListeners.add(fn);
         return () => pauseListeners.delete(fn);
       },
-      completeGame({ score = 0, timeMs = 0, cleared = true, modeLabel, details = [] } = {}) {
+      completeGame({ score = 0, timeMs = 0, cleared = true, modeLabel, details = [], resultDelayMs = 0 } = {}) {
         if (!isCurrent() || entry.finished) return;
         entry.finished = true;
         overlays.curtain.hidden = true;
@@ -174,7 +193,7 @@ export function createRunner({ view, stage, hooks = {} }) {
           audio.playAlarm();
         }
 
-        openResultModal({
+        const showResult = () => openResultModal({
           title: `${game.title} (${label})`,
           score: result.score,
           timeMs: result.timeMs,
@@ -187,6 +206,8 @@ export function createRunner({ view, stage, hooks = {} }) {
             onRetry: () => hooks.onRelaunch?.(game.id, entry.mode),
           },
         });
+        if (resultDelayMs > 0) resultTimer = window.setTimeout(showResult, resultDelayMs);
+        else showResult();
       },
       /** Relaunches this game in another mode (setup screens and pickers use this). */
       switchMode(nextMode) {
@@ -207,8 +228,7 @@ export function createRunner({ view, stage, hooks = {} }) {
     ui.closeModal(true);
 
     const { id: mode, label: modeLabel } = resolveMode(game, modeId);
-    runCounter += 1;
-    const entry = { id: game.id, mode, modeLabel, instance: null, finished: false, paused: false, countdown: false, idle: false, token: runCounter };
+    const entry = { id: game.id, mode, modeLabel, instance: null, finished: false, paused: false, countdown: false, idle: false };
     active = entry;
     hooks.onEnter?.(entry);
 
@@ -220,9 +240,10 @@ export function createRunner({ view, stage, hooks = {} }) {
       // Choosers (setup / picker screens) have no run to lose: no exit confirm, no pause
       entry.idle = Boolean(entry.instance?.idle);
       hooks.onMounted?.(entry);
-      if (!entry.idle) runCountdown(entry);
+      if (!entry.idle && !entry.finished) runCountdown(entry);
       return { mode, modeLabel };
     } catch (err) {
+      if (active !== entry) return null;
       console.error(`Failed to mount game "${game.id}":`, err);
       ui.showToast('게임 모듈을 불러오는 중 오류가 발생했습니다.', 'error');
       hooks.onExit?.();

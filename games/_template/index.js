@@ -2,7 +2,7 @@
  * Game: 새 미니게임 (TEMPLATE)
  * 표준 골격: setup-screen, isParty 분기, bindClock/bindScore, onPause, completeGame.
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 import {
   TEMPLATE_DEFAULT_PRESET,
@@ -90,6 +90,7 @@ function mountGame(container, ctx, settings) {
   }
 
   const onFinishClick = () => {
+    if (isPaused || finished) return;
     ctx.audio.playClick();
     score = 1000;
     finishGame(true);
@@ -103,7 +104,7 @@ function mountGame(container, ctx, settings) {
 
   function frame(nowMs) {
     if (unmounted || finished) return;
-    const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
+    const dtMs = frameDeltaMs(nowMs, lastFrameMs);
     lastFrameMs = nowMs;
 
     if (!isPaused) {

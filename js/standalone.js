@@ -3,6 +3,7 @@
  * URL: `?seed=ROOM-1&mode=<mode id>` (both optional). Leaving the game returns to the arcade lobby.
  */
 import { initFullscreen } from './shell/screen-mode.js';
+import { resolveMode } from './shell/registry.js';
 import { createRunner } from './shell/runner.js';
 import { getSeed, setSeed } from './shell/room.js';
 
@@ -13,15 +14,23 @@ const game = { ...manifest, id };
 const params = new URLSearchParams(window.location.search);
 setSeed(params.get('seed') || undefined);
 initFullscreen();
+const lobbyUrl = new URL('../../', window.location.href);
+lobbyUrl.searchParams.set('seed', getSeed());
+document.querySelector('.game-hud a').href = lobbyUrl.href;
 
 function syncUrl(mode) {
   const url = new URL(window.location.href);
   url.searchParams.set('seed', getSeed());
   url.searchParams.set('mode', mode);
-  window.history.replaceState(null, '', url);
+  try {
+    window.history.replaceState(null, '', url);
+  } catch {
+    // Some embedded pages can play the game but cannot update their address bar.
+  }
 }
 
-function launch(mode) {
+function launch(requestedMode) {
+  const { id: mode } = resolveMode(game, requestedMode);
   syncUrl(mode);
   return runner.launch(game, mode, getSeed());
 }
@@ -32,7 +41,7 @@ const runner = createRunner({
   hooks: {
     onRelaunch: (_gameId, mode) => launch(mode),
     onExit: () => {
-      window.location.href = new URL(`../../?seed=${encodeURIComponent(getSeed())}`, window.location.href).href;
+      window.location.href = lobbyUrl.href;
     },
   },
 });

@@ -7,7 +7,7 @@
  * - Party (`play: 1`): Shared-screen projector mode with Freeze (`F`), Reveal (`Space`),
  *   Next (`Enter`/`→`).
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
@@ -97,7 +97,7 @@ function mountGame(container, ctx, settings) {
   let streak = 0;
   let maxStreak = 0;
   let cooldownUntilMs = 0;
-  let roundState = 'loading'; // loading | revealing | feedback | ended
+  let roundState = 'loading'; // loading | load-error | revealing | feedback | ended
   let renderedGridWidth = 0;
   let feedbackElapsedMs = 0;
   let shakeTimerId = 0;
@@ -108,11 +108,12 @@ function mountGame(container, ctx, settings) {
 
   // Preload all round images
   const imageCache = new Map();
-  for (const r of rounds) {
+  function loadImage(item) {
     const img = new Image();
-    img.src = r.item.src;
-    imageCache.set(r.item.id, img);
+    img.src = item.src;
+    imageCache.set(item.id, img);
   }
+  rounds.forEach(({ item }) => loadImage(item));
 
   const offscreen = document.createElement('canvas');
   const offCtx = offscreen.getContext('2d');
@@ -212,6 +213,10 @@ function mountGame(container, ctx, settings) {
   function renderBottom() {
     const r = rounds[roundIndex];
     if (!r) return;
+    if (roundState === 'load-error') {
+      bottomEl.innerHTML = '<button type="button" class="btn-neon-primary" data-retry-image>그림 다시 불러오기</button>';
+      return;
+    }
 
     if (!isParty) {
       bottomEl.innerHTML = `
@@ -280,7 +285,9 @@ function mountGame(container, ctx, settings) {
     const img = imageCache.get(rounds[roundIndex].item.id);
     if (!img.complete) return;
     if (!img.naturalWidth) {
-      enterFeedback(false, '그림을 불러오지 못했습니다.');
+      roundState = 'load-error';
+      statusEl.textContent = '그림을 불러오지 못했습니다.';
+      renderBottom();
       return;
     }
     roundState = 'revealing';
@@ -330,8 +337,7 @@ function mountGame(container, ctx, settings) {
 
   function handleSoloPick(label) {
     if (isPaused || finished || isParty || roundState !== 'revealing') return;
-    const now = performance.now();
-    if (now < cooldownUntilMs) return;
+    if (activePlayMs < cooldownUntilMs) return;
     const r = rounds[roundIndex];
     if (!r) return;
 
@@ -348,7 +354,7 @@ function mountGame(container, ctx, settings) {
 
     wrongTaps += 1;
     streak = 0;
-    cooldownUntilMs = now + WRONG_INPUT_COOLDOWN_MS;
+    cooldownUntilMs = activePlayMs + WRONG_INPUT_COOLDOWN_MS;
     roundElapsedSec = Math.min(roundLimitSec, roundElapsedSec + 1.5);
     ctx.audio.playError();
     wrapEl?.classList.remove('is-shaking');
@@ -385,6 +391,11 @@ function mountGame(container, ctx, settings) {
 
   const onClick = (e) => {
     if (isPaused || finished) return;
+    if (roundState === 'load-error' && e.target.closest('[data-retry-image]')) {
+      loadImage(rounds[roundIndex].item);
+      startRound();
+      return;
+    }
     const choiceBtn = e.target.closest('[data-choice]');
     if (choiceBtn) {
       handleSoloPick(choiceBtn.dataset.choice);
@@ -431,11 +442,11 @@ function mountGame(container, ctx, settings) {
 
   function frame(nowMs) {
     if (unmounted || finished) return;
-    const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
+    const dtMs = frameDeltaMs(nowMs, lastFrameMs);
     lastFrameMs = nowMs;
 
     if (!isPaused) {
-      if (roundState !== 'loading') activePlayMs += dtMs;
+      if (roundState !== 'loading' && roundState !== 'load-error') activePlayMs += dtMs;
       if (roundState === 'loading') {
         startWhenImageIsReady();
       } else if (roundState === 'revealing' && !partyFrozen) {

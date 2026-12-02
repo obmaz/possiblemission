@@ -108,6 +108,10 @@ export function mountSetupScreen(container, ctx, cfg) {
     const match = cfg.matchPreset(values);
     root.querySelectorAll('[data-playmode]').forEach((btn) => setChecked(btn, Number(btn.dataset.playmode) === values.play));
     root.querySelectorAll('[data-preset]').forEach((btn) => setChecked(btn, match?.id === btn.dataset.preset));
+    root.querySelectorAll('[role="radiogroup"]').forEach((group) => {
+      const selected = group.querySelector('[aria-checked="true"]') || group.firstElementChild;
+      for (const radio of group.children) radio.tabIndex = radio === selected ? 0 : -1;
+    });
     for (const f of stepperFields) {
       const row = root.querySelector(`[data-field="${f.key}"]`);
       const idx = f.options.indexOf(values[f.key]);
@@ -149,6 +153,23 @@ export function mountSetupScreen(container, ctx, cfg) {
   };
 
   root.addEventListener('click', onClick);
+  const onRadioKey = (e) => {
+    const group = e.target.closest('[role="radiogroup"]');
+    if (!group || e.altKey || e.ctrlKey || e.metaKey) return;
+    const radios = [...group.children];
+    const i = radios.indexOf(e.target);
+    if (i < 0) return;
+    const next = {
+      ArrowLeft: i - 1, ArrowUp: i - 1, ArrowRight: i + 1, ArrowDown: i + 1,
+      Home: 0, End: radios.length - 1,
+    }[e.key];
+    if (!Number.isInteger(next)) return;
+    e.preventDefault();
+    const radio = radios[(next + radios.length) % radios.length];
+    radio.click();
+    radio.focus();
+  };
+  root.addEventListener('keydown', onRadioKey);
   render();
   root.querySelector('[data-start]').focus({ preventScroll: true });
 
@@ -156,6 +177,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     idle: true,
     unmount() {
       root.removeEventListener('click', onClick);
+      root.removeEventListener('keydown', onRadioKey);
     },
   };
 }

@@ -248,7 +248,7 @@
   filter: contrast(1.04);
 }
 
-.pixel-preview__grid {
+.game-card__pixel-art .pixel-preview__grid {
   position: absolute;
   inset: 0;
   background-image:

@@ -188,7 +188,8 @@ export function buildShareUrl(seed) {
 }
 
 let activeModalCloseCb = null;
-let activeEscHandler = null;
+let activeModalKeyHandler = null;
+let inertViews = [];
 let previousFocusedEl = null;
 
 /**
@@ -202,6 +203,7 @@ export function openModal({
   className = '',
   onClose = null,
   lockBackdrop = false,
+  initialFocus = null,
   // false → no ✕, no Esc, no backdrop close: the content's own buttons are the only way out
   dismissible = true,
 }) {
@@ -264,6 +266,12 @@ export function openModal({
 
   backdrop.appendChild(dialog);
   root.appendChild(backdrop);
+  inertViews = [...document.querySelectorAll('#lobby-view, #game-view')].filter((el) => !el.inert);
+  inertViews.forEach((el) => { el.inert = true; });
+  const controls = () => [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')]
+    .filter((el) => el.getClientRects().length > 0);
+  dialog.tabIndex = -1;
+  (initialFocus || controls()[0] || dialog).focus({ preventScroll: true });
 
   if (!lockBackdrop && dismissible) {
     backdrop.addEventListener('click', (e) => {
@@ -271,16 +279,24 @@ export function openModal({
     });
   }
 
-  activeEscHandler = (e) => {
+  activeModalKeyHandler = (e) => {
     if (e.key === 'Escape' && dismissible) {
       closeModal();
+    } else if (e.key === 'Tab') {
+      const items = controls();
+      const first = items[0] || dialog;
+      const last = items.at(-1) || dialog;
+      const current = document.activeElement;
+      if (!items.includes(current) || current === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     }
   };
-  window.addEventListener('keydown', activeEscHandler);
+  window.addEventListener('keydown', activeModalKeyHandler);
 
   requestAnimationFrame(() => {
     backdrop.classList.add('is-open');
-    closeBtn.focus({ preventScroll: true });
   });
 }
 
@@ -290,10 +306,12 @@ export function openModal({
  */
 export function closeModal(silent = false) {
   const root = document.getElementById('modal-root');
-  if (activeEscHandler) {
-    window.removeEventListener('keydown', activeEscHandler);
-    activeEscHandler = null;
+  if (activeModalKeyHandler) {
+    window.removeEventListener('keydown', activeModalKeyHandler);
+    activeModalKeyHandler = null;
   }
+  inertViews.forEach((el) => { el.inert = false; });
+  inertViews = [];
   const cb = activeModalCloseCb;
   activeModalCloseCb = null;
 

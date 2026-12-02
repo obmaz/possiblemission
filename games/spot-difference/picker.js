@@ -11,13 +11,13 @@ import {
   matchSpotPreset,
   parseSpotMode,
   spotModeId,
+  stageChoiceLabel,
 } from './stages.js';
 
 const LAST_MODE_PREF = 'spotDiffLastMode';
-const STAGE_LABELS = ['랜덤 (시드)', '카페', '캠프'];
 
 function describe(v) {
-  const stage = STAGE_LABELS[v.stageIdx] || '랜덤';
+  const stage = stageChoiceLabel(v.stageIdx);
   if (v.play === 1) {
     return `${stage} · 다같이 · 외우기 ${v.memorizeSec}초 · 차이 ${v.count}곳 · 제한 ${v.timeSec}초`;
   }

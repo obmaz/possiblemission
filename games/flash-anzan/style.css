@@ -313,7 +313,7 @@
   background: radial-gradient(circle at 50% 45%, #ffffff 0%, #e3f1fa 70%);
 }
 
-.anzan-preview__count {
+.game-card__anzan-art .anzan-preview__count {
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -321,7 +321,7 @@
   letter-spacing: 0.08em;
 }
 
-.anzan-preview__number {
+.game-card__anzan-art .anzan-preview__number {
   color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 3.4rem;

@@ -3,7 +3,7 @@
  * `mount(container, ctx)` -> `{ unmount() }`. Two synchronized 1200×896 canvases, seeded anomaly
  * selection (see ./round.js), loupe, hint radar and mirrored crosshair.
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { TOUCH_HIT_SLOP, WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { applyAnomalyToBuffer, copyBoxFeathered } from './anomaly-fx.js';
 import {
@@ -18,7 +18,7 @@ import {
 } from './overlay.js';
 import { COLOR, syncPaletteFromTokens } from './palette.js';
 import { mountPicker } from './picker.js';
-import { parseModeConfig, resolveRoundData } from './round.js';
+import { hitTestSpot, parseModeConfig, resolveRoundData } from './round.js';
 import { BASE_H, BASE_W } from './stages.js';
 
 const MISS_TIME_PENALTY_SEC = 3.0;
@@ -70,7 +70,6 @@ export function mount(container, ctx) {
   };
 
   let rafId = 0;
-  let finishTimerId = 0;
   let shakeTimerId = 0;
   let hitFlashTimerId = 0;
   let needsRender = true;
@@ -390,15 +389,11 @@ export function mount(container, ctx) {
     hintBtn?.classList.remove('is-active');
     markDirty();
     updateHintBtn();
-    deliverResult(cleared);
-  }
-
-  // Single source for the result payload (time-out finish and full-clear finish)
-  function deliverResult(cleared) {
     ctx.completeGame({
       score: computeScore(),
       timeMs: Math.round(activePlayMs),
       cleared,
+      resultDelayMs: cleared ? FINISH_DELAY_MS : 0,
       modeLabel,
       details: [
         { value: `🔍 ${foundCount}/${targetCount} 차이` },
@@ -412,7 +407,7 @@ export function mount(container, ctx) {
   function handleCanvasTap(side, clientX, clientY, pointerType) {
     if (!imageReady || isPaused || finished || partyPhase === 'memorize') return;
     const now = performance.now();
-    if (now < cooldownUntilMs) return;
+    if (activePlayMs < cooldownUntilMs) return;
 
     const canvas = side === 'orig' ? origCanvas : modCanvas;
     const rect = canvas.getBoundingClientRect();
@@ -424,19 +419,10 @@ export function mount(container, ctx) {
 
     const slop = pointerType === 'touch' ? TOUCH_HIT_SLOP : 0;
 
-    // Check unfound anomalies first (closest within radius)
-    let matchedSpot = null;
-    let bestDist = Infinity;
-    for (const spot of anomalies) {
-      if (spot.found) continue;
-      const dx = nx - spot.x;
-      const dy = (ny - spot.y) * (BASE_H / BASE_W); // Aspect-corrected circular hit test
-      const dist = Math.hypot(dx, dy);
-      const hitR = Math.max(spot.r, MIN_HIT_RADIUS) + slop;
-      if (dist <= hitR && dist < bestDist) {
-        bestDist = dist;
-        matchedSpot = spot;
-      }
+    const matchedSpot = hitTestSpot(anomalies, nx, ny, BASE_H / BASE_W, MIN_HIT_RADIUS, slop);
+    if (matchedSpot?.found) {
+      ctx.ui.showToast('이미 찾은 차이점이에요!', 'info', 1400);
+      return;
     }
 
     if (matchedSpot) {
@@ -463,35 +449,14 @@ export function mount(container, ctx) {
       }
       markDirty();
 
-      if (foundCount >= targetCount) {
-        updateHintBtn();
-        // Brief celebration window so the player sees the final ring & sparkle
-        finished = true;
-        hideLoupes();
-        finishTimerId = window.setTimeout(() => {
-          if (unmounted) return;
-          deliverResult(true);
-        }, FINISH_DELAY_MS);
-      }
+      if (foundCount >= targetCount) finishGame(true);
       return;
-    }
-
-    // Check if user tapped an already-found difference (zero penalty!)
-    for (const spot of anomalies) {
-      if (!spot.found) continue;
-      const dx = nx - spot.x;
-      const dy = (ny - spot.y) * (BASE_H / BASE_W);
-      const hitR = Math.max(spot.r, MIN_HIT_RADIUS) + slop;
-      if (Math.hypot(dx, dy) <= hitR) {
-        ctx.ui.showToast('이미 찾은 차이점이에요!', 'info', 1400);
-        return;
-      }
     }
 
     // Wrong tap feedback (party mode has no time penalty)
     wrongTaps += 1;
     streak = 0;
-    cooldownUntilMs = now + WRONG_INPUT_COOLDOWN_MS;
+    cooldownUntilMs = activePlayMs + WRONG_INPUT_COOLDOWN_MS;
     if (!isParty) {
       remainingSec = Math.max(0, remainingSec - MISS_TIME_PENALTY_SEC);
     }
@@ -532,7 +497,7 @@ export function mount(container, ctx) {
     }
 
     hintsUsed += 1;
-    activeHint = { spot: target, untilMs: performance.now() + HINT_DURATION_MS };
+    activeHint = { spot: target, untilMs: activePlayMs + HINT_DURATION_MS };
     // Expose the hinted slot in the counter so the dot matches the radar zone.
     markHintedDot();
     hintBtn?.classList.add('is-active');
@@ -573,7 +538,7 @@ export function mount(container, ctx) {
 
       // Hint beacon (synchronized on both canvases)
       if (activeHint) {
-        drawHintBeacon(targetCtx, activeHint, nowMs);
+        drawHintBeacon(targetCtx, activeHint, activePlayMs);
       }
 
       // Mirror crosshair on opposite canvas
@@ -597,15 +562,15 @@ export function mount(container, ctx) {
   function hasActiveAnimation(nowMs) {
     if (isPaused) return false;
     if (particles.length > 0 || popups.length > 0) return true;
-    if (activeHint && nowMs < activeHint.untilMs) return true;
+    if (activeHint) return true;
     for (const spot of anomalies) {
       if (spot.found && nowMs - spot.foundAtMs < FOUND_ANIM_MS) return true;
     }
     return false;
   }
 
-  function expireHintIfNeeded(nowMs) {
-    if (!activeHint || nowMs < activeHint.untilMs) return;
+  function expireHintIfNeeded() {
+    if (!activeHint || activePlayMs < activeHint.untilMs) return;
     activeHint = null;
     clearHintedDots();
     hintBtn?.classList.remove('is-active');
@@ -614,7 +579,7 @@ export function mount(container, ctx) {
 
   function frame(nowMs) {
     if (unmounted) return;
-    const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
+    const dtMs = frameDeltaMs(nowMs, lastFrameMs);
     lastFrameMs = nowMs;
 
     if (imageReady && !isPaused && !finished) {
@@ -652,7 +617,7 @@ export function mount(container, ctx) {
       }
     }
 
-    expireHintIfNeeded(nowMs);
+    expireHintIfNeeded();
 
     // Prune expired particles & popups (and repaint once to erase the last frame of them)
     let prunedAny = false;
@@ -881,6 +846,18 @@ export function mount(container, ctx) {
       imgs.push(im);
     });
 
+  function showLoadError() {
+    if (unmounted) return;
+    for (const el of loadingEls) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn-neon-primary';
+      retry.textContent = '그림 다시 불러오기';
+      retry.addEventListener('click', () => ctx.switchMode(ctx.mode), { once: true });
+      el.replaceChildren('이미지를 불러오지 못했습니다.', retry);
+    }
+  }
+
   if (stage.kind === 'photo-set') {
     Promise.all([loadImage(roundData.leftSrc), loadImage(roundData.rightSrc)])
       .then(([leftImg, rightImg]) => {
@@ -899,13 +876,7 @@ export function mount(container, ctx) {
         }
         startRound();
       })
-      .catch(() => {
-        if (unmounted) return;
-        loadingEls.forEach((el) => {
-          el.textContent = '이미지를 불러오지 못했습니다.';
-        });
-        ctx.ui.showToast('스테이지 이미지를 불러오는 데 실패했습니다.', 'error');
-      });
+      .catch(showLoadError);
   } else {
     loadImage(roundData.leftSrc)
       .then((loaded) => {
@@ -916,20 +887,13 @@ export function mount(container, ctx) {
         for (const spot of anomalies) applyAnomalyToBuffer(modBaseCtx, spot);
         startRound();
       })
-      .catch(() => {
-        if (unmounted) return;
-        loadingEls.forEach((el) => {
-          el.textContent = '이미지를 불러오지 못했습니다.';
-        });
-        ctx.ui.showToast('스테이지 이미지를 불러오는 데 실패했습니다.', 'error');
-      });
+      .catch(showLoadError);
   }
 
   return {
     unmount() {
       unmounted = true;
       if (rafId) cancelAnimationFrame(rafId);
-      if (finishTimerId) clearTimeout(finishTimerId);
       if (shakeTimerId) clearTimeout(shakeTimerId);
       if (hitFlashTimerId) clearTimeout(hitFlashTimerId);
 

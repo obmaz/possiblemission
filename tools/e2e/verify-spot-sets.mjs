@@ -2,24 +2,10 @@
 // Checks structural quotas (20 images, >=18 disjoint regions, >=9 diffs for every pair),
 // visual pixel parity (no unflagged stray diffs when comparing paired images, visible diffs inside boxes),
 // and runtime copyBoxFeathered isolation across easy/normal/hard modes.
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { startServer } from './server.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png' };
-const server = http.createServer((req, res) => {
-  const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
-  if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
-  fs.createReadStream(f).pipe(res);
-});
-
-await new Promise((r) => server.listen(0, r));
-const base = `http://127.0.0.1:${server.address().port}`;
+const { server, base } = await startServer();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 
@@ -114,9 +100,10 @@ try {
           if (!(x0 >= 0 && y0 >= 0 && x1 <= 1 && y1 <= 1 && x0 < x1 && y0 < y1)) {
             failures.push(`[${stage.id}] invalid box coordinates for ${r.id}: ${JSON.stringify(r.box)}`);
           }
-          if (r.x < x0 || r.x > x1 || r.y < y0 || r.y > y1) {
+          if (!Number.isFinite(r.x) || !Number.isFinite(r.y) || r.x < x0 || r.x > x1 || r.y < y0 || r.y > y1) {
             failures.push(`[${stage.id}] hitbox center (${r.x}, ${r.y}) outside box for ${r.id}`);
           }
+          if (!Number.isFinite(r.r) || r.r <= 0) failures.push(`[${stage.id}] invalid hit radius for ${r.id}`);
           for (let j = i + 1; j < regions.length; j++) {
             const b = regions[j].box;
             const ox = Math.min(x1, b[2]) - Math.max(x0, b[0]);
@@ -159,6 +146,8 @@ try {
 
         // 4a. Background outside all region boxes must match across all 20 images (no unflagged stray diffs)
         let worstBgMeanL2 = 0;
+        const blockSize = 16;
+        const blocksPerRow = Math.ceil(BASE_W / blockSize);
         const boxes = regions.map((r) => r.box);
         const insideAnyBox = new Uint8Array(BASE_W * BASE_H);
         for (const [bx0, by0, bx1, by1] of boxes) {
@@ -173,12 +162,22 @@ try {
         for (let i = 1; i < bufs.length; i++) {
           let sum = 0;
           let cnt = 0;
-          for (let p = 0; p < BASE_W * BASE_H; p += 3) {
+          const changedByBlock = new Uint16Array(blocksPerRow * Math.ceil(BASE_H / blockSize));
+          for (let p = 0; p < BASE_W * BASE_H; p++) {
             if (insideAnyBox[p]) continue;
             const k = p * 4;
-            sum += Math.hypot(bufs[0][k] - bufs[i][k], bufs[0][k + 1] - bufs[i][k + 1], bufs[0][k + 2] - bufs[i][k + 2]);
+            const delta = Math.hypot(bufs[0][k] - bufs[i][k], bufs[0][k + 1] - bufs[i][k + 1], bufs[0][k + 2] - bufs[i][k + 2]);
+            sum += delta;
+            if (delta > 45) {
+              const bx = Math.floor((p % BASE_W) / blockSize);
+              const by = Math.floor(p / BASE_W / blockSize);
+              changedByBlock[by * blocksPerRow + bx]++;
+            }
             cnt++;
           }
+          // A small stray object can disappear in the full-background average.
+          const block = changedByBlock.findIndex((changed) => changed >= blockSize * blockSize / 4);
+          if (block >= 0) failures.push(`[${stage.id}] clustered background difference in image ${i}, block ${block % blocksPerRow},${Math.floor(block / blocksPerRow)}`);
           const mean = cnt ? sum / cnt : 0;
           if (mean > worstBgMeanL2) worstBgMeanL2 = mean;
           if (mean > 2.5) {

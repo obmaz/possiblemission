@@ -176,7 +176,7 @@ export function createLobby({ mounts, games, onLaunch }) {
   function renderSeedChips() {
     const history = storage.getSeedHistory().filter((s) => !PRESET_SEEDS.includes(s)).slice(0, HISTORY_CHIPS);
     const chip = (seed, label, cls = '') =>
-      `<button type="button" class="seed-chip ${cls}" data-seed="${seed}">${label}</button>`;
+      `<button type="button" class="seed-chip ${cls}" data-seed="${escapeHtml(seed)}">${escapeHtml(label)}</button>`;
     chipsEl.innerHTML =
       PRESET_SEEDS.map((s) => chip(s, s)).join('') +
       history.map((s) => chip(s, `#${s}`, 'seed-chip--history')).join('') +

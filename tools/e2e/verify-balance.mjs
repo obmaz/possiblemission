@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRng } from '../../js/core/seed.js';
+import { generateDobbleRun } from '../../games/dobble/index.js';
+import { DOBBLE_PRESETS, parseDobbleMode } from '../../games/dobble/settings.js';
 import { generateColorTrapRun } from '../../games/color-trap/index.js';
 import { COLOR_TRAP_PRESETS, parseColorTrapMode } from '../../games/color-trap/settings.js';
 import { ANZAN_PRESETS, parseAnzanMode } from '../../games/flash-anzan/settings.js';
@@ -9,6 +11,26 @@ import { generateHideSeekRun, tilePeekAt } from '../../games/hide-seek/index.js'
 import { HIDE_SEEK_PRESETS, parseHideSeekMode } from '../../games/hide-seek/settings.js';
 import { PIXEL_REVEAL_PRESETS, parsePixelRevealMode } from '../../games/pixel-reveal/settings.js';
 import { parseSpotMode, SPOT_DIFFICULTIES } from '../../games/spot-difference/stages.js';
+import { hitTestSpot } from '../../games/spot-difference/round.js';
+
+const found = { x: 0.4, y: 0.4, r: 0.06, found: true };
+const remaining = { x: 0.48, y: 0.4, r: 0.06, found: false };
+assert.equal(hitTestSpot([found, remaining], 0.43, 0.4, 0.75, 0.05, 0.02), remaining);
+const painted = { ...found, box: [0.4, 0.35, 0.44, 0.45] };
+assert.equal(hitTestSpot([painted, remaining], 0.43, 0.4, 0.75, 0.05, 0.02), painted);
+
+for (const { id } of DOBBLE_PRESETS) {
+  for (const seed of ['CHECK0', 'CHECK1', 'CHECK2', 'CHECK7']) {
+    const run = generateDobbleRun(createRng(`${seed}::dobble::${id}`), parseDobbleMode(id));
+    const dealt = new Set();
+    for (const { left, right, matchId } of run) {
+      const rightIds = new Set(right.map(({ symbol }) => symbol.id));
+      assert.deepEqual(left.filter(({ symbol }) => rightIds.has(symbol.id)).map(({ symbol }) => symbol.id), [matchId]);
+      for (const { symbol } of [...left, ...right]) dealt.add(symbol.id);
+    }
+    assert.ok(dealt.has('krri') && dealt.has('ktx'), `${seed}/${id} missing a featured symbol`);
+  }
+}
 
 for (const preset of COLOR_TRAP_PRESETS) {
   const { id, rounds, modeMix, timeSec } = preset;

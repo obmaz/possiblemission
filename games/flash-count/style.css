@@ -285,7 +285,7 @@
   font-size: 2rem;
 }
 
-.flashcount-preview__pill {
+.game-card__flashcount-art .flashcount-preview__pill {
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   background: #ffffff;

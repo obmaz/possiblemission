@@ -11,7 +11,7 @@
  * presets (EASY … GOD) or custom tile count, reveal time, hide batch/interval, peek time
  * and time limit — see ./settings.js. Built for a single screen (e.g. a wall display).
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 import { TOUCH_HIT_SLOP, WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
@@ -555,13 +555,11 @@ function mountGame(container, ctx, settings) {
 
   // --- Flow --------------------------------------------------------------------------
   function finishRun(cleared) {
-    if (finished) return;
-    finished = true;
-    phase = 'ended';
     ctx.completeGame({
       score,
       timeMs: Math.round(playMs),
       cleared,
+      resultDelayMs: END_OVERLAY_SEC * 1000,
       details: [
         { value: `🔢 ${solved}/${targets.length} 숫자` },
         { value: `⏱ ${(playMs / 1000).toFixed(1)}초` },
@@ -582,7 +580,6 @@ function mountGame(container, ctx, settings) {
     if (next === 'clear') {
       const bonus = Math.round(remainingSec() * 60) + (mistakes === 0 ? PERFECT_BONUS : 0);
       score += bonus;
-      ctx.audio.playClear();
       // Celebration: every tile bounces in a wave from the centre
       for (const tile of wall.tiles) {
         const p = geometry[tile.index];
@@ -591,11 +588,11 @@ function mountGame(container, ctx, settings) {
       }
       showOverlay('모두 찾았습니다!', `남은 시간 보너스 +${bonus.toLocaleString('en-US')}`, 'success');
     } else {
-      ctx.audio.playAlarm();
       shakeScreen(10);
       showOverlay('시간 초과!', `${solved}/${targets.length}개 찾음`, 'danger');
     }
     syncStatus();
+    finishRun(next === 'clear');
   }
 
   /** Answers target `i` with `letter`; `tileIndex` is set when a tile was tapped. */
@@ -928,8 +925,7 @@ function mountGame(container, ctx, settings) {
   // --- Loop ------------------------------------------------------------------------
   function step(now) {
     if (unmounted) return;
-    rafId = requestAnimationFrame(step);
-    const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+    const dt = frameDeltaMs(now, lastTs) / 1000;
     lastTs = now;
     const running = !isPaused && !finished;
 
@@ -953,10 +949,11 @@ function mountGame(container, ctx, settings) {
       } else {
         phaseClock += dt;
         if (phase === 'fail') endMix = Math.min(1, endMix + dt * 2.5);
-        if (phaseClock >= END_OVERLAY_SEC) finishRun(phase === 'clear');
+        if (phaseClock >= END_OVERLAY_SEC) finished = true;
       }
     }
-    draw(running ? dt : 0);
+    if (running) draw(dt);
+    if (!finished) rafId = requestAnimationFrame(step);
   }
 
   // --- Input -----------------------------------------------------------------------

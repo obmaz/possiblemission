@@ -48,7 +48,7 @@ games/<id>/
 | --- | --- |
 | `seed`, `mode`, `player`, `rng` | 룸 시드 · 현재 모드 id · `{ nickname, team }` · `createRng(`${seed}::${gameId}::${mode}`)` |
 | `onPause(fn)` | `fn(paused: boolean)`. 일시정지 버튼·탭 이탈·시작 카운트다운(게임은 mount 직후 `paused=true`를 받고 `Go!`에서 `false`를 받음). 해제 함수 반환 |
-| `completeGame({ score, timeMs, cleared, modeLabel?, details? })` | 결과 팝업, 최고 기록 갱신, 컨페티/효과음. `details`는 `{ value }` 칩 최대 4개 |
+| `completeGame({ score, timeMs, cleared, modeLabel?, details?, resultDelayMs? })` | 승패 확정 시 즉시 호출하면 최고 기록을 저장합니다. 마지막 애니메이션을 보여줄 때는 `resultDelayMs`로 결과 팝업만 늦춥니다. 화면을 떠나면 예약한 팝업이 취소됩니다. `details`는 `{ value }` 칩 최대 4개입니다. |
 | `switchMode(mode)` | 같은 게임을 다른 모드로 다시 시작(선택 화면 → 본게임) |
 | `exitToHub()` | 로비로 |
 | `audio`, `ui`, `storage` | `core/audio.js`, `core/ui.js`(토스트 등), `core/storage.js`(`getPref/setPref`) |

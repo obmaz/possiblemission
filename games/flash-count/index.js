@@ -7,7 +7,7 @@
  * - Party (`play: 1`): Giant projector prompt + MC Reveal (`Space`) showing highlighted
  *   targets + Next (`Enter`/`→`).
  */
-import { bindScore } from '../../js/core/clock.js';
+import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
@@ -433,7 +433,7 @@ function mountGame(container, ctx, settings) {
 
   function frame(nowMs) {
     if (unmounted || finished) return;
-    const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
+    const dtMs = frameDeltaMs(nowMs, lastFrameMs);
     lastFrameMs = nowMs;
 
     if (!isPaused) {

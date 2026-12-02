@@ -2,23 +2,13 @@
 // games use, so any hitbox / determinism / flow regression fails loudly.
 // Usage (from tools/e2e):  npm install && npx playwright install chromium && npm test
 // Set CHROMIUM_PATH to use an already-installed Chromium instead.
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { root, startServer } from './server.mjs';
+import { verifyRegressionPaths } from './regressions.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg' };
-const server = http.createServer((req, res) => {
-  const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
-  if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
-  fs.createReadStream(f).pipe(res);
-});
-await new Promise((r) => server.listen(0, r));
-const base = `http://127.0.0.1:${server.address().port}`;
+const { server, base } = await startServer();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
@@ -37,12 +27,14 @@ await page.waitForSelector('.setup');
 out.spotCardHasSelect = await page.evaluate(() => !!document.querySelector('.game-card[data-game-id="spot-difference"] select'));
 out.spotPresets = await page.$$eval('[data-preset]', (els) => els.map((e) => e.dataset.preset).join(','));
 await page.click('#hud-exit-btn');
+await page.waitForSelector('#lobby-view');
 out.pickerExitNoConfirm = await page.evaluate(() => !document.querySelector('#confirm-leave-btn') && !document.querySelector('#lobby-view').hidden);
 
+const stages = await page.evaluate(async () => (await import('/games/spot-difference/stages.js')).SPOT_STAGES);
 const selectSpotStage = async (label) => {
-  const order = ['랜덤 (시드)', '카페', '캠프'];
+  const order = ['랜덤 (시드)', ...stages.map((stage) => stage.shortKo)];
   const targetIdx = order.indexOf(label);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < order.length; i++) {
     const cur = (await page.textContent('[data-field="stageIdx"] [data-value]')).trim();
     const curIdx = order.indexOf(cur);
     if (curIdx === targetIdx) break;
@@ -50,14 +42,12 @@ const selectSpotStage = async (label) => {
   }
 };
 
-const stages = await page.evaluate(async () => (await import('/games/spot-difference/stages.js')).SPOT_STAGES.map((s) => s.id));
-const stageLabels = { cafe: '카페', camp: '캠프' };
 out.spot = {};
-for (const stageId of stages) {
+for (const { id: stageId, shortKo } of stages) {
   await page.goto(`${base}/?seed=${SEED}`);
   await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
   await page.waitForSelector('.setup');
-  await selectSpotStage(stageLabels[stageId]);
+  await selectSpotStage(shortKo);
   await page.click('[data-preset="hard"]');
   await page.click('[data-start]');
   await page.waitForFunction(() => !document.querySelector('[data-sd-loading]') && document.querySelector('[data-sd-canvas="orig"]'));
@@ -675,8 +665,8 @@ out.chrome.restored = await page.evaluate(() => document.getElementById('hud-gam
 /* ---------- Registry: every games/<id>/ folder is complete and registered ---------- */
 out.registry = await page.evaluate(async () => {
   const { GAME_IDS } = await import('/games/registry.js');
-  const cards = [...document.querySelectorAll('.game-card')].length;
-  return { ids: GAME_IDS.length, cards };
+  const cards = [...document.querySelectorAll('.game-card')].map((card) => card.dataset.gameId);
+  return { ids: GAME_IDS, cards };
 });
 out.registryFolders = (() => {
   const gamesDir = path.join(root, 'games');
@@ -700,6 +690,7 @@ for (const id of await page.evaluate(async () => (await import('/games/registry.
 }
 
 out.consoleErrors = errors;
+await verifyRegressionPaths(browser, base);
 console.log(JSON.stringify(out, null, 2));
 await browser.close();
 server.close();
@@ -756,8 +747,8 @@ if (!out.chrome?.hudMatchesStageWidth || !out.chrome?.noSharedTimerOrScore || !o
 if (!out.chrome?.fullscreenButton || !out.chrome?.layoutButtonNextToFullscreen) failures.push(`fullscreen / layout buttons: ${JSON.stringify(out.chrome)}`);
 if (out.chrome?.fullscreenEntered === false || out.chrome?.fullscreenExited === false) failures.push(`fullscreen toggle: ${JSON.stringify(out.chrome)}`);
 if (!out.chrome?.hidden || !out.chrome?.stageGrew || !out.chrome?.restored) failures.push(`hide / show layout: ${JSON.stringify(out.chrome)}`);
-if (out.registry?.cards !== out.registry?.ids) failures.push(`registry: ${JSON.stringify(out.registry)}`);
-if (out.registryFolders?.missing.length || out.registryFolders?.onDisk.length !== out.registry?.ids) failures.push(`games folders: ${JSON.stringify(out.registryFolders)}`);
+if (out.registry.cards.join() !== out.registry.ids.join()) failures.push(`registry: ${JSON.stringify(out.registry)}`);
+if (out.registryFolders.missing.length || out.registryFolders.onDisk.sort().join() !== [...out.registry.ids].sort().join()) failures.push(`games folders: ${JSON.stringify(out.registryFolders)}`);
 if (Object.values(out.standalone || {}).some((ok) => !ok) || !Object.keys(out.standalone || {}).length) failures.push(`standalone game pages: ${JSON.stringify(out.standalone)}`);
 if (out.consoleErrors.length) failures.push(`console errors: ${out.consoleErrors.length}`);
 if (failures.length) {

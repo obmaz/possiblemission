@@ -6,7 +6,7 @@
  * - Party (`play: 1`): Large projector-ready prompt for 5~100 people shouting together,
  *   spoiler-free until the host reveals the answer (`Space`) or advances (`Enter`/`→`).
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
@@ -347,8 +347,7 @@ function mountGame(container, ctx, settings) {
 
   function handleSoloPick(choiceId) {
     if (isPaused || finished || isParty) return;
-    const now = performance.now();
-    if (now < cooldownUntilMs) return;
+    if (activePlayMs < cooldownUntilMs) return;
     const q = questions[roundIndex];
     if (!q) return;
 
@@ -369,7 +368,7 @@ function mountGame(container, ctx, settings) {
 
     wrongTaps += 1;
     streak = 0;
-    cooldownUntilMs = now + WRONG_INPUT_COOLDOWN_MS;
+    cooldownUntilMs = activePlayMs + WRONG_INPUT_COOLDOWN_MS;
     remainingSec = Math.max(0, remainingSec - WRONG_PENALTY_SEC);
     ctx.audio.playError();
     triggerShake();
@@ -440,7 +439,7 @@ function mountGame(container, ctx, settings) {
 
   function frame(nowMs) {
     if (unmounted || finished) return;
-    const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
+    const dtMs = frameDeltaMs(nowMs, lastFrameMs);
     lastFrameMs = nowMs;
     if (!isPaused) {
       activePlayMs += dtMs;

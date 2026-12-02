@@ -8,7 +8,7 @@
  * Modes: `setup` (in-game settings screen), a preset id, or `custom-…`
  * (see ./dobble-settings.js). Same room seed + mode → identical deck & card sequence.
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
@@ -138,6 +138,16 @@ export function generateDobbleRun(rng, settings) {
     }
     cardSequence.push(deckIndices[cursor]);
     cursor += 1;
+  }
+
+  // A run deals only part of the deck. Swap symbol assignments without changing the card intersections.
+  const dealtSymbols = [...new Set(cardSequence.flatMap((index) => rawDeck[index]))];
+  for (const symbol of featured) {
+    const from = symbolPool.indexOf(symbol);
+    if (dealtSymbols.includes(from)) continue;
+    const candidates = dealtSymbols.filter((index) => !symbolPool[index].featured);
+    const to = candidates[from % candidates.length];
+    [symbolPool[from], symbolPool[to]] = [symbolPool[to], symbolPool[from]];
   }
 
   const makeSlotLayout = (count, rotate) => {
@@ -278,7 +288,6 @@ function mountGame(container, ctx, settings) {
   let lastFrameMs = performance.now();
   let lastTickWholeSec = Math.ceil(settings.timeSec);
   let rafId = 0;
-  let finishTimerId = 0;
   let shakeTimerId = 0;
 
   const root = document.createElement('div');
@@ -393,6 +402,7 @@ function mountGame(container, ctx, settings) {
     ctx.completeGame({
       score: computeScore(),
       timeMs: Math.round(activePlayMs),
+      resultDelayMs: cleared ? FINISH_DELAY_MS : 0,
       cleared,
       modeLabel,
       details: [
@@ -408,8 +418,7 @@ function mountGame(container, ctx, settings) {
     if (isPaused || finished) return;
     const btn = e.target.closest('[data-sym]');
     if (!btn) return;
-    const now = performance.now();
-    if (now < cooldownUntilMs) return;
+    if (activePlayMs < cooldownUntilMs) return;
 
     const round = rounds[roundIndex];
     if (!round) return;
@@ -425,14 +434,9 @@ function mountGame(container, ctx, settings) {
       syncStatus();
 
       if (roundIndex >= totalRounds) {
-        finished = true;
         if (roundPillEl) roundPillEl.textContent = `${totalRounds} / ${totalRounds}`;
         root.querySelectorAll(`[data-sym="${pickedId}"]`).forEach((el) => el.classList.add('is-matched'));
-        finishTimerId = window.setTimeout(() => {
-          if (unmounted) return;
-          finished = false;
-          finishGame(true);
-        }, FINISH_DELAY_MS);
+        finishGame(true);
       } else {
         renderRound();
       }
@@ -442,7 +446,7 @@ function mountGame(container, ctx, settings) {
     // Wrong symbol
     wrongTaps += 1;
     streak = 0;
-    cooldownUntilMs = now + WRONG_INPUT_COOLDOWN_MS;
+    cooldownUntilMs = activePlayMs + WRONG_INPUT_COOLDOWN_MS;
     remainingSec = Math.max(0, remainingSec - WRONG_PENALTY_SEC);
     ctx.audio.playError();
     updateComboUi();
@@ -463,11 +467,11 @@ function mountGame(container, ctx, settings) {
   });
 
   function frame(nowMs) {
-    if (unmounted) return;
-    const dtMs = Math.max(0, Math.min(120, nowMs - lastFrameMs));
+    if (unmounted || finished) return;
+    const dtMs = frameDeltaMs(nowMs, lastFrameMs);
     lastFrameMs = nowMs;
 
-    if (!isPaused && !finished) {
+    if (!isPaused) {
       activePlayMs += dtMs;
       remainingSec = Math.max(0, remainingSec - dtMs / 1000);
       const wholeSec = Math.ceil(remainingSec);
@@ -494,7 +498,6 @@ function mountGame(container, ctx, settings) {
     unmount() {
       unmounted = true;
       if (rafId) cancelAnimationFrame(rafId);
-      if (finishTimerId) clearTimeout(finishTimerId);
       if (shakeTimerId) clearTimeout(shakeTimerId);
       root.removeEventListener('click', onCardClick);
       offPause();

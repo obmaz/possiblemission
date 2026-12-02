@@ -2,7 +2,8 @@
  * Game: 메모리 매치 (MEMORY MATCH)
  * `mount(container, ctx)` -> `{ unmount() }`. Preview, flip, match, combo; sizes live in ./settings.js.
  */
-import { bindClock, bindScore } from '../../js/core/clock.js';
+import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
+import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 import {
@@ -104,7 +105,6 @@ export function mount(container, ctx) {
   let rafId = 0;
   let revealRafId = 0;
   let lastFrameTs = 0;
-  let finishTimeoutId = 0;
   let resizeObserver = null;
   let activeCols = cfg.landscapeCols;
   let activeRows = cfg.landscapeRows;
@@ -375,29 +375,19 @@ export function mount(container, ctx) {
     setTimer(remainingSec);
     setScore(totalScore);
 
-    const deliverResult = () => {
-      ctx.completeGame({
-        score: totalScore,
-        timeMs: finalTimeMs,
-        cleared,
-        modeLabel: cfg.modeLabel,
-        details: [
-          { value: `🃏 ${matchedPairs}/${totalPairs}쌍` },
-          { value: `⏱ ${(finalTimeMs / 1000).toFixed(1)}초` },
-          { value: `🔁 짝 맞추기 ${moves}회 시도` },
-          { value: `🔥 최대 ${maxCombo}연속` },
-        ],
-      });
-    };
-
-    if (cleared) {
-      finishTimeoutId = window.setTimeout(() => {
-        finishTimeoutId = 0;
-        deliverResult();
-      }, FINISH_DELAY_MS);
-    } else {
-      deliverResult();
-    }
+    ctx.completeGame({
+      score: totalScore,
+      timeMs: finalTimeMs,
+      cleared,
+      resultDelayMs: cleared ? FINISH_DELAY_MS : 0,
+      modeLabel: cfg.modeLabel,
+      details: [
+        { value: `🃏 ${matchedPairs}/${totalPairs}쌍` },
+        { value: `⏱ ${(finalTimeMs / 1000).toFixed(1)}초` },
+        { value: `🔁 짝 맞추기 ${moves}회 시도` },
+        { value: `🔥 최대 ${maxCombo}연속` },
+      ],
+    });
   }
 
   function resolveMismatchPair() {
@@ -522,7 +512,7 @@ export function mount(container, ctx) {
   };
 
   const onPreviewSkipKeyDown = (e) => {
-    if (finished || isPaused || phase !== 'preview') return;
+    if (finished || isPaused || phase !== 'preview' || !isGameShortcut(e)) return;
     if (e.code !== 'Space' && e.key !== ' ') return;
     e.preventDefault();
     onPreviewSkipClick();
@@ -555,7 +545,7 @@ export function mount(container, ctx) {
       return;
     }
     if (!lastFrameTs) lastFrameTs = now;
-    const dt = isPaused ? 0 : Math.min(100, Math.max(0, now - lastFrameTs));
+    const dt = isPaused ? 0 : frameDeltaMs(now, lastFrameTs);
     lastFrameTs = now;
 
     if (!isPaused && dt > 0) {
@@ -621,10 +611,6 @@ export function mount(container, ctx) {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
-      }
-      if (finishTimeoutId) {
-        clearTimeout(finishTimeoutId);
-        finishTimeoutId = 0;
       }
       for (const tid of fxTimeouts) {
         clearTimeout(tid);

@@ -1,6 +1,6 @@
 /**
  * Pure-JS ISO/IEC 18004 QR code encoder (byte mode, error correction level M, versions 1..10,
- * up to 216 UTF-8 bytes) with a canvas renderer. No external dependencies.
+ * up to 213 UTF-8 payload bytes) with a canvas renderer. No external dependencies.
  */
 
 const QR_GF_EXP = new Uint8Array(512);
@@ -264,6 +264,31 @@ function encodeQrMatrix(text) {
     for (let i = 8; i < 15; i += 1) mGrid[size - 15 + i][8] = (fmt >>> i) & 1;
   };
 
+  // Score both orientations of a finder-like 1:1:3:1:1 pattern with a clear margin.
+  const finderPenalty = (line) => {
+    const runs = [size];
+    let color = 0;
+    for (const bit of line) {
+      if (bit === color) runs[runs.length - 1]++;
+      else {
+        color = bit;
+        runs.push(1);
+      }
+    }
+    if (color === 0) runs[runs.length - 1] += size;
+    else runs.push(size);
+    let penalty = 0;
+    for (let i = 1; i + 5 < runs.length; i += 2) {
+      const n = runs[i];
+      if (runs[i + 1] !== n || runs[i + 2] !== 3 * n || runs[i + 3] !== n || runs[i + 4] !== n) continue;
+      const before = runs[i - 1];
+      const after = runs[i + 5];
+      if (before >= 4 * n && after >= n) penalty += 40;
+      if (after >= 4 * n && before >= n) penalty += 40;
+    }
+    return penalty;
+  };
+
   const scorePenalty = (mGrid) => {
     let penalty = 0;
     // Rule 1: 5+ consecutive same color in row/col
@@ -294,7 +319,13 @@ function encodeQrMatrix(text) {
         }
       }
     }
-    return penalty;
+    let dark = 0;
+    for (let i = 0; i < size; i++) {
+      penalty += finderPenalty(mGrid[i]) + finderPenalty(mGrid.map((row) => row[i]));
+      dark += mGrid[i].reduce((sum, bit) => sum + bit, 0);
+    }
+    const area = size * size;
+    return penalty + 10 * Math.floor(Math.abs(20 * dark - 10 * area) / area);
   };
 
   let bestMask = 0;
@@ -336,7 +367,7 @@ export function renderQrCode(canvas, text, opts = {}) {
   const bg = opts.bg || '#ffffff';
 
   const { size, grid } = encodeQrMatrix(text);
-  const quiet = 3;
+  const quiet = 4;
   const totalModules = size + quiet * 2;
   const cell = Math.max(2, Math.floor(targetSize / totalModules));
   const actualPx = totalModules * cell;

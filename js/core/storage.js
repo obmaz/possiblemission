@@ -18,23 +18,27 @@ const NICKNAME_MAX = 12;
 const TEAM_MAX = 10;
 
 const memoryFallback = new Map();
+const pendingWrites = new Set();
 
 function readRaw(key) {
+  if (pendingWrites.has(key)) return memoryFallback.get(key);
   try {
     const value = window.localStorage.getItem(key);
-    if (value !== null) return value;
+    if (value === null) memoryFallback.delete(key);
+    else memoryFallback.set(key, value);
+    return value;
   } catch {
-    // Storage can be blocked entirely
+    return memoryFallback.get(key) ?? null;
   }
-  return memoryFallback.get(key) ?? null;
 }
 
 function writeRaw(key, value) {
   memoryFallback.set(key, value);
   try {
     window.localStorage.setItem(key, value);
+    pendingWrites.delete(key);
   } catch {
-    // Quota exceeded or storage blocked: the in-memory copy still serves this session
+    pendingWrites.add(key);
   }
 }
 
@@ -91,7 +95,8 @@ export function recordRun({ gameId, mode, score, timeMs, cleared }) {
   const bests = plainObject(readJson(KEYS.bests, {}));
   const forGame = plainObject(bests[gameId]);
   const prev = forGame[mode];
-  const isNewRecord = Boolean(cleared) && (!prev || score > prev.score || (score === prev.score && timeMs < prev.timeMs));
+  const hasBest = Number.isFinite(prev?.score) && Number.isFinite(prev?.timeMs);
+  const isNewRecord = Boolean(cleared) && (!hasBest || score > prev.score || (score === prev.score && timeMs < prev.timeMs));
   if (isNewRecord) {
     bests[gameId] = { ...forGame, [mode]: { score, timeMs } };
     writeJson(KEYS.bests, bests);
@@ -102,7 +107,9 @@ export function recordRun({ gameId, mode, score, timeMs, cleared }) {
 /** Recently used room seeds, newest first. */
 export function getSeedHistory() {
   const raw = readJson(KEYS.seeds, []);
-  return Array.isArray(raw) ? raw.filter((seed) => typeof seed === 'string') : [];
+  if (!Array.isArray(raw)) return [];
+  const seeds = raw.filter((seed) => typeof seed === 'string' && seed === normalizeSeed(seed));
+  return [...new Set(seeds)].slice(0, MAX_SEEDS);
 }
 
 export function addSeedHistory(seed) {

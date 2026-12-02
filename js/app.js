@@ -37,7 +37,8 @@ function syncUrl({ game, mode, push = false } = {}) {
       url.searchParams.delete('mode');
     }
     const next = `${url.pathname}${url.search}${url.hash}`;
-    window.history[push ? 'pushState' : 'replaceState']({ pushedByApp: push }, '', next);
+    const pushedByApp = Boolean(game && (push || window.history.state?.pushedByApp));
+    window.history[push ? 'pushState' : 'replaceState']({ pushedByApp }, '', next);
   } catch {
     // Sandboxed frames can forbid the History API
   }
@@ -47,6 +48,7 @@ function handlePopState() {
   if (ignoreNextPopState) {
     ignoreNextPopState = false;
     syncUrl();
+    lobbyView.hidden = false;
     return;
   }
   // Browser Back/Forward while playing behaves exactly like the "로비로" button
@@ -71,7 +73,7 @@ const runner = createRunner({
       view.enter({ title: getGame(entry.id).title, modeLabel: entry.modeLabel, seed: getSeed() });
     },
     onMounted: (entry) => {
-      if (entry.idle) view.hidePause();
+      if (!entry.idle) view.showPause();
     },
     onPauseChange: (paused) => view.setPaused(paused),
     onFinish: () => view.hidePause(),
@@ -92,14 +94,14 @@ const view = createGameView({
   onToggleMute: toggleMute,
 });
 
-async function launchGame(game, requestedMode) {
+async function launchGame(game, requestedMode, push = !current) {
   if (!game) {
     ui.showToast('존재하지 않는 게임입니다.', 'error');
     return;
   }
   const { id: mode } = resolveMode(game, requestedMode);
   // Retrying / switching difficulty reuses the history entry; entering from the lobby pushes one
-  syncUrl({ game: game.id, mode, push: !current });
+  syncUrl({ game: game.id, mode, push });
   current = { game, mode };
   lobbyView.hidden = true;
   await runner.launch(game, mode, getSeed());
@@ -110,7 +112,6 @@ function exitToLobby({ fromHistory = false } = {}) {
   runner.unmount();
   view.leave();
   current = null;
-  lobbyView.hidden = false;
 
   // Walk back over the entry pushed at game start so Back never skips the lobby
   if (!fromHistory && window.history.state?.pushedByApp) {
@@ -118,6 +119,7 @@ function exitToLobby({ fromHistory = false } = {}) {
     window.history.back();
   } else {
     syncUrl();
+    lobbyView.hidden = false;
   }
 }
 
@@ -146,9 +148,10 @@ async function init() {
   window.addEventListener('popstate', handlePopState);
 
   // Deep link (?seed=TEST&game=memory-match&mode=4x4): put the lobby underneath, then push the game on top
-  syncUrl();
   const linked = getGame(params.get('game'));
-  if (linked) launchGame(linked, params.get('mode') || linked.defaultMode);
+  const reuseEntry = linked && window.history.state?.pushedByApp;
+  if (!reuseEntry) syncUrl();
+  if (linked) launchGame(linked, params.get('mode') || linked.defaultMode, !reuseEntry);
 }
 
 init();
