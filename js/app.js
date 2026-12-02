@@ -51,15 +51,13 @@ function handlePopState() {
     lobbyView.hidden = false;
     return;
   }
-  // Browser Back/Forward while playing behaves exactly like the "로비로" button
   if (current) {
     exitToLobby({ fromHistory: true });
     return;
   }
   const params = new URLSearchParams(window.location.search);
   setSeed(params.get('seed') || getSeed());
-  // Forward into an old game entry from the lobby: games only start from the lobby,
-  // so rewrite the entry to match the screen (a reload must not deep-link into a game)
+  // Forward navigation to a finished session keeps the lobby and its URL in sync.
   if (params.has('game')) syncUrl();
 }
 
@@ -147,7 +145,7 @@ async function init() {
   });
   window.addEventListener('popstate', handlePopState);
 
-  // Deep link (?seed=TEST&game=memory-match&mode=4x4): put the lobby underneath, then push the game on top
+  // A fresh deep link needs a lobby entry underneath it. Reload reuses that history pair.
   const linked = getGame(params.get('game'));
   const reuseEntry = linked && window.history.state?.pushedByApp;
   if (!reuseEntry) syncUrl();

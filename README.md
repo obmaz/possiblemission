@@ -3,7 +3,7 @@
 5~100명 규모의 워크샵·팀 빌딩·온보딩 행사에서 **로그인·설치 없이 링크 하나로 바로 즐기는 정적 웹 미니게임 모음**입니다.
 빌드 단계 없는 순수 HTML / CSS / ES Modules이며 GitHub Pages로 그대로 배포됩니다.
 
-- **룸 시드 동기화**: 진행자가 시드(예: `MISSION-1`)나 링크(`?seed=…&game=…`)를 공유하면 모두가 같은 문제·카드 배치·숫자 순서로 겨룹니다. 라운드는 `createRng(`${seed}::${gameId}::${mode}`)`로 만들어져 같은 시드에서 100% 재현됩니다.
+- **룸 시드 동기화**: 게임을 시작한 뒤 주소를 공유하면 참가자들이 같은 문제·카드 배치·숫자 순서로 겨룹니다. 로비의 초대 QR로 입장할 때는 같은 게임과 모드도 선택합니다.
 - **서버 없음**: 기록·닉네임·마지막 난이도는 브라우저(`localStorage`)에만 저장됩니다.
 - **16:9 캐비닛**: 900px 이상 화면에서는 모든 게임이 같은 16:9 프레임에서 동일하게 보이고, 작은 화면은 세로 플로우로 바뀝니다.
 - **화면 도구**: 게임 화면 상단에 `전체화면 ↔ 축소하기` 버튼과 그 옆 `레이아웃 숨기기` 버튼이 있습니다. 숨기면 공통 상단바가 얇은 띠로 접혀 게임이 더 크게 보입니다. 타이머·점수는 공통 영역이 아니라 **각 미니게임 안에** 있습니다.
@@ -49,16 +49,16 @@ possiblemission/
 │  │  ├─ runner.js         ctx 생성, mount/unmount, 3·2·1 카운트다운, 일시정지, 결과 팝업
 │  │  ├─ game-view.js      공통 상단바(나가기·일시정지·전체화면·레이아웃 숨기기·⋯ 메뉴)
 │  │  ├─ lobby.js          히어로·닉네임/룸 시드 폼·게임 카드 목록
-│  │  └─ room.js, fullscreen.js, sound.js, host-modals.js, result-modal.js
+│  │  └─ room.js, screen-mode.js, sound.js, host-modals.js, result-modal.js
 │  └─ core/                게임이 공유하는 라이브러리 (UI 없음/최소)
 │     ├─ seed.js           FNV-1a + Mulberry32 시드 RNG, 셔플/분산 선택
-│     ├─ clock.js          타이머·점수 표시 갱신 도우미(DOM은 각 게임이 소유)
+│     ├─ clock.js          게임 프레임 간격 계산, 타이머·점수 표시 갱신
 │     ├─ mode-codec.js     프리셋/커스텀/다같이 모드 id 인코딩·파싱·라벨
 │     ├─ setup-screen.js   난이도 선택 화면 공통 컴포넌트
 │     ├─ audio.js, storage.js, ui.js(토스트·컨페티·모달), qr.js, rules.js, dom.js
 ├─ styles/                 공통 스타일: tokens → base → lobby → shell → components → setup
 ├─ assets/hero-arcade.jpg  로비 배너
-├─ tools/e2e/              Playwright 검증 (verify-spot-sets.mjs, play.mjs)
+├─ tools/e2e/              난이도·시드 검사, 이미지 전수 비교, 브라우저 플레이·회귀 테스트
 ├─ docs/                   아키텍처·게임 추가 가이드
 └─ .agents/skills/spot-difference-stage/   틀린그림찾기 스테이지 제작 스킬
 ```
@@ -72,7 +72,7 @@ possiblemission/
 | `seed`, `mode`, `rng` | 룸 시드, 모드 id, `createRng(seed::gameId::mode)` |
 | `player` | 닉네임·팀 |
 | `onPause(fn)` | 일시정지/재개 구독(탭 이탈·카운트다운 포함), 해제 함수 반환 |
-| `completeGame({ score, timeMs, cleared, details })` | 결과 팝업·최고 기록 갱신 |
+| `completeGame({ score, timeMs, cleared, details, resultDelayMs })` | 승패가 확정될 때 기록을 판정합니다. 선택 항목 `resultDelayMs`로 결과 팝업을 늦출 수 있습니다. |
 | `switchMode(mode)` / `exitToHub()` | 같은 게임을 다른 모드로 다시 시작 / 로비로 |
 | `audio`, `ui`, `storage` | 효과음, 토스트·컨페티, 기기 저장소 |
 
@@ -106,7 +106,8 @@ npm test                 # 난이도·시드 검증 + verify:spot + 전체 플�
 ## 개발 규칙
 
 - 새 게임·스타일은 폴더 안에서 끝낸다. 공통 코드(`js/`, `styles/`)에는 게임 이름이 나오지 않는다.
-- 게임 CSS는 `.game-<id>` 아래로 스코프하고 `@keyframes`에 게임 접두사를 붙인다. hover/focus 시각 효과는 추가하지 않는다.
+- 플레이 화면 CSS는 `.game-<id>`, 로비 카드 그림은 해당 게임의 카드 아트 클래스 아래로 한정한다. `@keyframes`에는 게임 접두사를 붙인다.
 - 타이머·점수·진행 표시는 각 게임이 자기 화면에 그린다(`js/core/clock.js` 사용 가능).
 - 틀린그림찾기 새 이미지 스테이지는 [스킬 문서](./.agents/skills/spot-difference-stage/SKILL.md)의 절차와 `npm run verify:spot` 통과가 필수다.
 - AI 코딩 에이전트 공통 지침은 [agent.md](./agent.md)에 있다.
+- 2026년 12월 2일에 확인한 문제, 수정 이유와 재현·검증 절차는 [전체 코드 리뷰 리포트](./docs/code-review-2026-12-02.md)에 있다.

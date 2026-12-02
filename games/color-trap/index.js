@@ -222,7 +222,6 @@ function mountGame(container, ctx, settings) {
     return Math.max(0, base + streakBonus + timeBonus + perfectBonus - wrongTaps * 50);
   }
 
-  /** Party rounds have no clock or score: the host drives the pace. */
   function syncStatus() {
     if (isParty) return;
     setTimer(remainingSec);

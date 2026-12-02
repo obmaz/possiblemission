@@ -1,6 +1,5 @@
 /**
- * Countdown display helpers. Every mini-game owns its own timer element; this module only
- * formats time and avoids touching the DOM when the visible value did not change.
+ * Shared frame timing and display helpers for timers and scores owned by each game.
  */
 
 const WARN_SEC = 15;

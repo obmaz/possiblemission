@@ -28,11 +28,11 @@
   - 진입점: `export function mount(container, ctx)`
   - 설정 화면: `mountSetup(container, ctx)` (`mountSetupScreen` 호출, `{ idle: true }` 반환)
   - 본게임: `mountGame(container, ctx, settings)` (`const isParty = settings.play === 1;`)
-  - 종료 보고: `ctx.completeGame({ score, timeMs, cleared, modeLabel, details })`
+  - 승패가 확정되는 순간 `ctx.completeGame({ score, timeMs, cleared, modeLabel, details })`를 호출합니다. 종료 연출이 있으면 선택 항목 `resultDelayMs`로 팝업 표시 시점을 지정합니다.
     - `details`는 최대 4개 칩이며 `{ value: '<이모지> <값><단위>' }` 형식(예: `⏱ 12.3초`, `❌ 오답 0회`).
 - **`style.css`**:
   - 루트 요소 클래스: `.game-root.game-<id>` (다같이 모드 활성 시 `.is-party` 추가)
-  - 모든 셀렉터는 `.game-<id>` 아래로 스코프하고, `@keyframes`는 게임별 고유 접두사(`ct-`, `db-`, `fa-`, `fc-`, `df-`, `mm-`, `pr-`, `sd-`)를 사용합니다.
+  - 플레이 화면 선택자는 `.game-<id>`, 로비 카드 그림의 하위 선택자는 해당 카드 아트 클래스 아래로 한정합니다. `@keyframes` 이름에는 게임별 고유 접두사를 붙입니다.
 
 ## 3. UI·레이아웃 불변 규칙
 

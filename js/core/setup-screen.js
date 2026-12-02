@@ -28,8 +28,8 @@ const formatValue = (field, value) =>
  * @param {(values: object) => string} cfg.modeId
  * @param {(values: object) => object | null} cfg.matchPreset
  * @param {string} cfg.prefKey         storage key for the last chosen mode
- * @param {boolean | { label?: string, desc?: string }} [cfg.playSwitch]  show the solo/party switch;
- *        an object overrides the solo label/description
+ * @param {boolean | { label?: string, desc?: string, partyLabel?: string, partyDesc?: string }} [cfg.playSwitch]
+ *        show the play-mode switch, optionally overriding either mode's label and description
  * @param {(values: object) => object} [cfg.normalize]  fix up values after every change
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
  * @param {(field: object, values: object) => string | null} [cfg.disabledText]  text when a field is inactive
@@ -43,12 +43,12 @@ export function mountSetupScreen(container, ctx, cfg) {
   const source = last || { play: 0, ...presets.find((p) => p.id === cfg.defaultPreset) };
   let values = Object.fromEntries(fields.map((f) => [f.key, source[f.key] ?? f.options[0]]));
 
-  const solo = typeof cfg.playSwitch === 'object' ? cfg.playSwitch : {};
+  const playLabels = typeof cfg.playSwitch === 'object' ? cfg.playSwitch : {};
   const playSwitchHtml = cfg.playSwitch
     ? `<div class="setup-playmode" role="radiogroup" aria-label="플레이 방식">
         ${PLAY_MODES.map((m) => {
-          const label = (m.id === 0 ? solo.label : solo.partyLabel) || m.label;
-          const desc = (m.id === 0 ? solo.desc : solo.partyDesc) || m.desc;
+          const label = (m.id === 0 ? playLabels.label : playLabels.partyLabel) || m.label;
+          const desc = (m.id === 0 ? playLabels.desc : playLabels.partyDesc) || m.desc;
           return `<button type="button" class="setup-playmode__btn" role="radio" data-playmode="${m.id}">
             <span class="setup-playmode__title">${label}</span>
             <span class="setup-playmode__desc">${desc}</span>

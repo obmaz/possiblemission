@@ -9,26 +9,26 @@
    - 난이도 선택이 필요하면 `ctx.mode`가 `setup`일 때 `mountSetupScreen(container, ctx, {...})`(`js/core/setup-screen.js`)를 돌려주고, 아니면 본게임을 mount합니다. 선택 화면은 `{ idle: true }`를 돌려줍니다. (자체 난이도 선택 UI를 따로 만들지 않습니다.)
    - 기본 난이도 프리셋에는 반드시 **`EASY` · `MEDIUM` · `HARD`**(`id: 'easy' | 'medium' | 'hard'`)가 포함되어야 합니다. `players: 'both'`인 게임은 `playSwitch` 옵션으로 혼자/다같이 스위치를 켭니다.
    - 시간 제한이 있으면 게임 안에 타이머를 그립니다: `<span class="pm-timer">` / `<span class="pm-score">`와 `bindClock` / `bindScore`(`js/core/clock.js`).
-   - 끝나면 `ctx.completeGame({ score, timeMs, cleared, details })`.
+   - 승패가 확정되면 즉시 `ctx.completeGame({ score, timeMs, cleared, details })`를 호출합니다. 마지막 연출 시간이 필요하면 `resultDelayMs`도 함께 넘깁니다.
    - 일시정지는 `const off = ctx.onPause((paused) => …)`로 받고 `unmount()`에서 `off()`.
    - 랜덤은 모두 `ctx.rng`(또는 `js/core/seed.js`)로 — 같은 시드에서 같은 라운드여야 합니다.
 3. **`settings.js`** — 필드·프리셋을 선언하고 `createModeCodec`(`js/core/mode-codec.js`)으로 모드 id 인코딩/파싱/라벨을 얻습니다(잘못된 id의 라벨은 `''`). 소수 필드는 `scale: 10`. 기존 게임의 `settings.js`를 참고하세요.
 4. **`manifest.js`** — 로비 카드 정보와 `modeLabel`:
 
    ```js
-   import { SETUP_MODE, modeLabel } from './settings.js';
+   import { MY_GAME_SETUP_MODE, myGameModeLabel } from './settings.js';
    export default {
      id: 'my-game', title: '내 게임', accent: 'cyan', tag: '한 단어',
      players: 'solo',               // 'solo' | 'both'(혼자·다같이)
      timeHint: '60초', summary: '한 줄 설명',
-     defaultMode: SETUP_MODE, modeLabel,
+     defaultMode: MY_GAME_SETUP_MODE, modeLabel: myGameModeLabel,
      cardArt: `<div class="game-card__my-game-art">…</div>`,   // 또는 <img>
    };
    ```
-5. **`style.css`** — 모든 선택자를 `.game-my-game` 아래로 스코프하고(`mount`가 만드는 루트에 `game-root game-my-game` 클래스), `@keyframes`에 접두사를 붙입니다. 로비 카드 그림 스타일도 여기에 둡니다. 선택 화면에 색을 입히려면 `--setup-accent`, `--setup-accent-soft`를 루트에 지정합니다.
+5. **`style.css`** — 플레이 화면은 `mount`가 만드는 `.game-my-game` 아래에, 로비 카드 그림은 `.game-card__my-game-art` 아래에 작성합니다. `@keyframes`에는 게임 접두사를 붙입니다. 선택 화면의 색은 루트에서 `--setup-accent`, `--setup-accent-soft`로 지정합니다.
 6. **`index.html`** — 다른 게임 폴더의 `index.html`을 복사하고 `<title>`과 `body[data-game]`만 바꿉니다.
 7. **`games/registry.js`** — `GAME_IDS`에 폴더 이름 추가.
-8. **검증** — `cd tools/e2e && npm test`. `registry ↔ 폴더 일치`와 `단독 페이지` 검사가 새 폴더를 자동으로 확인합니다. 게임을 끝까지 플레이하는 검사는 `tools/e2e/play.mjs`에 추가합니다.
+8. **검증** — 저장소 루트에서 `npm run verify:spot --prefix tools/e2e`와 `npm test --prefix tools/e2e`를 실행합니다. 레지스트리·로비 카드·폴더 대조와 단독 페이지 검사는 새 게임을 자동으로 포함합니다. 게임 고유의 완주 경로는 `tools/e2e/play.mjs`에 추가합니다.
 
 ## 지켜야 할 것
 

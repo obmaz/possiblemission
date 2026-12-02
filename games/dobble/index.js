@@ -6,7 +6,7 @@
  * at different sizes and rotations) and tap it on either card.
  *
  * Modes: `setup` (in-game settings screen), a preset id, or `custom-…`
- * (see ./dobble-settings.js). Same room seed + mode → identical deck & card sequence.
+ * (see ./settings.js). Same room seed + mode → identical deck & card sequence.
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { shuffleSeeded } from '../../js/core/seed.js';

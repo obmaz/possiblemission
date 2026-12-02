@@ -1,9 +1,3 @@
-/* ==========================================================================
-   Game: 새 미니게임 (.game-template)
-   All selectors scoped under .game-template; keyframes prefixed tp-.
-   No hover/focus visual effects.
-   ========================================================================== */
-
 .game-template {
   --setup-accent: var(--neon-cyan);
   --setup-accent-soft: rgba(11, 132, 198, 0.14);

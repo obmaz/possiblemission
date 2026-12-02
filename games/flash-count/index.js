@@ -211,11 +211,6 @@ function mountGame(container, ctx, settings) {
     return score;
   }
 
-  /** Party rounds have no score: the host drives the pace. */
-  function syncStatus() {
-    setScore(score);
-  }
-
   function renderArena() {
     const p = problems[roundIndex];
     if (!p) return;
@@ -323,7 +318,7 @@ function mountGame(container, ctx, settings) {
     }
     renderArena();
     renderBottom();
-    syncStatus();
+    setScore(score);
   }
 
   function finishGame() {

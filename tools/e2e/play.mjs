@@ -335,7 +335,7 @@ for (const i of [2, 0, 1]) {
   await page.waitForTimeout(80);
 }
 await page.waitForSelector('.arcade-modal', { timeout: 6000 }).catch(() => {});
-out.fortress = `${await page.textContent('.result-hero__status').catch(() => '?')} · ${await page.textContent('.result-hero__score').catch(() => '?')}`;
+out.hideSeek = `${await page.textContent('.result-hero__status').catch(() => '?')} · ${await page.textContent('.result-hero__score').catch(() => '?')}`;
 out.resultClosable = await page.evaluate(() => Boolean(document.querySelector('.arcade-modal__close')));
 out.resultHasCopyButton = await page.evaluate(() => Boolean(document.querySelector('#result-copy-btn, .result-preview-line, .result-stat-box__label')));
 out.resultStats = await page.$$eval('.result-stat-box', (els) => els.map((e) => e.textContent.trim()));
@@ -360,7 +360,7 @@ out.hideSeekRules = await page.evaluate(async () => {
   const paced = ranks.size === run.tiles.length && godCfg.revealSec >= 1.5 && run.hideBatch === godCfg.hideBatch && run.hideBatch < run.tiles.length && fullReveal;
   return consistent && hangul && noHangulOnEasy && paced;
 });
-// Starting again from the lobby shows the setup screen again (it used to skip it)
+// A fresh launch from the lobby always starts in setup.
 await page.goto(`${base}/?seed=${SEED}`);
 await page.click('.game-card[data-game-id="hide-seek"] [data-launch-game]');
 out.hideSeekSetupAgain = Boolean(await page.waitForSelector('.setup', { timeout: 4000 }).catch(() => null));
@@ -699,7 +699,7 @@ server.close();
 const failures = [];
 const cleared = (v) => typeof v === 'string' && v.includes('성공');
 Object.entries(out.spot).forEach(([k, v]) => cleared(v) || failures.push(`spot ${k}: ${v}`));
-if (!cleared(out.fortress)) failures.push(`fortress: ${out.fortress}`);
+if (!cleared(out.hideSeek)) failures.push(`hide-seek: ${out.hideSeek}`);
 if (out.hideSeekBoxMaxLength !== '1') failures.push('answer box accepts more than one character');
 if (out.resultClosable) failures.push('result modal can be dismissed');
 // The clock shows whole seconds (rounded up), so a 3 s penalty can read as 3 or 4

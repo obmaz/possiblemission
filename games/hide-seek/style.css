@@ -1,6 +1,5 @@
 /* ==========================================================================
    Game: 숫자 숨바꼭질 (.game-hide-seek) — a single wall screen of letter tiles
-   Everything is scoped under .game-hide-seek; keyframes are prefixed df-.
    The console chips borrow the wall's look (dark green panel, glowing number,
    light tile) so the numbers to find read as part of the attraction.
    ========================================================================== */
@@ -431,10 +430,6 @@
 }
 
 /* --- Setup screen (mode `setup`): presets + custom values --------------- */
-
-/* === Lobby card artwork === */
-
-/* Shared Party Mode helper removed (no team scoreboard) */
 
 /* Letter-tile wall preview for the lobby card */
 

@@ -16,7 +16,7 @@
 | 모듈 | 역할 |
 | --- | --- |
 | `app.js` | 부트스트랩, `?seed=&game=&mode=` ↔ 주소창, 브라우저 뒤로가기 = 로비 복귀 |
-| `shell/registry.js` | 게임 발견·로딩, 모드 검증(`resolveMode`), 옛 id 별칭 |
+| `shell/registry.js` | 게임 발견·로딩. 각 게임의 `modeLabel`로 요청 모드를 검증하고 유효하지 않으면 기본 모드를 선택 |
 | `shell/runner.js` | `ctx` 생성, mount/unmount, 3·2·1 카운트다운, 일시정지 커튼, 결과 팝업 |
 | `shell/game-view.js` | 공통 상단바와 `레이아웃 숨기기`, 나가기 확인 |
 | `shell/lobby.js` | 히어로·프로필/룸 시드 폼·카드 목록 |
@@ -46,7 +46,7 @@ games/<id>/
 
 | 필드 | 설명 |
 | --- | --- |
-| `seed`, `mode`, `player`, `rng` | 룸 시드 · 현재 모드 id · `{ nickname, team }` · `createRng(`${seed}::${gameId}::${mode}`)` |
+| `seed`, `mode`, `player`, `rng` | 룸 시드 · 현재 모드 id · `{ nickname, team }` · 룸 시드, 게임 id, 모드 id를 `::`로 연결한 문자열에서 생성한 난수 생성기 |
 | `onPause(fn)` | `fn(paused: boolean)`. 일시정지 버튼·탭 이탈·시작 카운트다운(게임은 mount 직후 `paused=true`를 받고 `Go!`에서 `false`를 받음). 해제 함수 반환 |
 | `completeGame({ score, timeMs, cleared, modeLabel?, details?, resultDelayMs? })` | 승패 확정 시 즉시 호출하면 최고 기록을 저장합니다. 마지막 애니메이션을 보여줄 때는 `resultDelayMs`로 결과 팝업만 늦춥니다. 화면을 떠나면 예약한 팝업이 취소됩니다. `details`는 `{ value }` 칩 최대 4개입니다. |
 | `switchMode(mode)` | 같은 게임을 다른 모드로 다시 시작(선택 화면 → 본게임) |
@@ -60,7 +60,7 @@ games/<id>/
 | 모듈 | 내용 |
 | --- | --- |
 | `seed.js` | `createRng`(FNV-1a 해시 + Mulberry32), `shuffleSeeded`, `pickSeeded`, `pickDispersed` |
-| `clock.js` | `bindClock(el)` / `bindScore(el)`: 값이 바뀔 때만 DOM을 쓰는 타이머·점수 갱신 함수 생성(`.pm-timer[data-state]`, `.pm-score` 스타일은 `styles/components.css`) |
+| `clock.js` | `frameDeltaMs`는 프레임 간격을 0~120ms로 제한한다. `bindClock`과 `bindScore`는 표시할 값이 바뀔 때만 DOM을 갱신한다. |
 | `mode-codec.js` | 설정형 게임의 모드 id 코덱(`matchPreset`·`modeId`·`parse`·`label`). 게임은 필드·프리셋만 선언 |
 | `setup-screen.js` | 프리셋 카드 + 스테퍼 + (선택) 혼자/다같이 스위치 + 시작 버튼. 게임이 프리셋·필드·모드 코덱을 넘김. `styles/setup.css`와 한 쌍 |
 | `rules.js` | 공정성 상수: 오답 후 입력 잠금 `WRONG_INPUT_COOLDOWN_MS`, 터치 여유 `TOUCH_HIT_SLOP` |
@@ -69,7 +69,7 @@ games/<id>/
 
 ## 5. 스타일
 
-`styles/`는 `tokens`(CSS 변수) → `base`(리셋·버튼) → `lobby` → `shell`(게임 화면 틀) → `components`(모달·결과·토스트·타이머/점수) → `setup`(난이도 선택) 순서입니다. 게임 스타일은 폴더 안 `style.css`이며 `.game-<id>` 아래로만 작성합니다.
+`styles/`는 `tokens`(CSS 변수) → `base`(리셋·버튼) → `lobby` → `shell`(게임 화면 틀) → `components`(모달·결과·토스트·타이머/점수) → `setup`(난이도 선택) 순서입니다. 게임 폴더의 `style.css`에서 플레이 화면은 `.game-<id>`, 로비 카드 그림은 해당 카드 아트 클래스 아래로 한정합니다.
 
 - 라이트 아케이드 톤. hover/focus 시각 효과는 추가하지 않습니다.
 - 상세 용어·파일·네이밍 규칙은 [`docs/conventions.md`](./conventions.md)를 따릅니다.
@@ -84,7 +84,8 @@ games/<id>/
 
 ## 6. 검증
 
-`tools/e2e/`(Playwright):
+저장소 루트에서 `npm test --prefix tools/e2e`를 실행하면 다음 검사를 수행합니다.
 
-- `verify-spot-sets.mjs` — 틀린그림찾기 이미지 풀의 영역 비중복·쌍별 차이 수·픽셀 일치/가시성.
-- `play.mjs` — 모든 게임을 같은 시드 생성기로 끝까지 플레이, 상단바에 타이머/점수가 없고 게임이 자기 것을 가졌는지, 전체화면 버튼 배선, 레이아웃 숨기기/복원, 레지스트리 ↔ 폴더 일치, 각 폴더의 단독 페이지, 콘솔 에러 0.
+- `verify-balance.mjs`는 난이도별 설정, 시드로 만든 라운드와 정답 판정을 검사합니다.
+- `verify-spot-sets.mjs`는 틀린그림찾기 원본의 영역 비중복, 이미지 쌍별 차이 수, 영역 안팎의 픽셀 차이를 검사합니다.
+- `play.mjs`는 로비·단독 진입, 게임별 플레이와 결과, 화면 도구, 등록된 게임과 실제 폴더의 일치를 브라우저에서 검사합니다. 이 과정에서 `regressions.mjs`가 키보드 입력, 기록 저장, 브라우저 이동, 이미지 재시도와 정지 중 힌트를 확인합니다.

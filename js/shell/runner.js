@@ -47,9 +47,10 @@ function createOverlays(view) {
  * @param {HTMLElement} opts.view   element that hosts the overlays (position: relative)
  * @param {HTMLElement} opts.stage  element the game mounts into
  * @param {object} [opts.hooks]
- * @param {(entry: object) => void} [opts.hooks.onEnter]       a game/chooser was mounted
+ * @param {(entry: object) => void} [opts.hooks.onEnter]       a launch started, before the module loads
+ * @param {(entry: object) => void} [opts.hooks.onMounted]     the game returned its instance and idle state
  * @param {(paused: boolean) => void} [opts.hooks.onPauseChange]
- * @param {(entry: object) => void} [opts.hooks.onFinish]      the run ended (result popup opens)
+ * @param {(entry: object) => void} [opts.hooks.onFinish]      the outcome is final, before the result popup
  * @param {(gameId: string, mode: string) => void} [opts.hooks.onRelaunch]  retry / switchMode
  * @param {() => void} [opts.hooks.onExit]                     player asked to leave the game
  */

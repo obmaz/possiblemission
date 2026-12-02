@@ -1,7 +1,5 @@
-// Verification test suite for Spot the Difference stages & photo-set manifests.
-// Checks structural quotas (20 images, >=18 disjoint regions, >=9 diffs for every pair),
-// visual pixel parity (no unflagged stray diffs when comparing paired images, visible diffs inside boxes),
-// and runtime copyBoxFeathered isolation across easy/normal/hard modes.
+// Verify source images, disjoint regions, pairwise differences and seeded round sizes.
+// play.mjs checks the composited game canvas.
 import { chromium } from 'playwright';
 import { startServer } from './server.mjs';
 

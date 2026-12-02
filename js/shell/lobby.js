@@ -94,7 +94,7 @@ function renderHero(root) {
     <div class="hero-banner__content">
       <h1 class="hero-banner__title">${renderHeroTitleHtml(getHeroTitle())}</h1>
       <p class="hero-banner__desc">
-        로그인 없이 <strong>1분 컷</strong>. 같은 <strong>룸 시드</strong>만 맞추면 모두 똑같은 문제로 겨룹니다.
+        로그인 없이 <strong>1분 컷</strong>. 같은 <strong>룸 시드</strong>와 게임 설정을 고르면 모두 똑같은 문제로 겨룹니다.
       </p>
       <div class="hero-banner__actions">
         <button id="hero-random-play-btn" class="btn-neon-primary" type="button">⚡ 랜덤 미션 바로 시작</button>
