@@ -5,6 +5,7 @@
    ========================================================================== */
 
 .game-hide-seek {
+  container-type: inline-size;
   --setup-accent: var(--neon-emerald);
   --setup-accent-soft: rgba(63, 191, 146, 0.16);
   --df-neon: var(--neon-emerald);
@@ -15,7 +16,7 @@
   --df-tile-frame: rgba(60, 72, 68, 0.45);
   --df-number: #f4faf6;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
   width: 100%;
   height: 100%;
@@ -46,13 +47,16 @@
 
 .game-hide-seek .df-party-check {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 16px;
+  margin: 0;
 }
-.game-hide-seek .df-party-check p { margin: 0; font-weight: 700; text-align: center; }
-.game-hide-seek .df-footer { display: grid; gap: 6px; }
+.game-hide-seek .df-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.game-hide-seek .df-actions button { white-space: nowrap; }
+.game-hide-seek .df-actions button:disabled { opacity: 0.5; cursor: default; }
+.game-hide-seek .df-feedback { flex-basis: 100%; margin: 0; font-weight: 800; text-align: center; }
+.game-hide-seek .df-feedback:empty { display: none; }
+.game-hide-seek.is-party .df-console { padding: 12px; gap: 12px; }
 .game-hide-seek.is-party .df-overlay__body { font-size: clamp(1.4rem, 3vw, 2.8rem); font-weight: 800; }
 
 .game-hide-seek .df-stats {
@@ -99,6 +103,9 @@
     0 10px 22px rgba(14, 36, 31, 0.28);
   transform: translateY(-2px);
 }
+
+.game-hide-seek .df-target.is-hinted:not(.is-solved) { border-color: #e3a72f; }
+.game-hide-seek .df-target.is-hinted:not(.is-solved) .df-target__num { color: #ffe18a; }
 
 .game-hide-seek .df-target__num {
   color: var(--df-number);
@@ -288,14 +295,6 @@
   word-break: keep-all;
 }
 
-.game-hide-seek .df-help {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  text-align: center;
-  word-break: keep-all;
-}
-
 /* The found letter flying from the wall into its box (positioned in the game root) */
 
 .game-hide-seek .df-fly {
@@ -339,7 +338,28 @@
 
   .game-hide-seek .df-target.is-solved::after { top: -7px; right: -7px; width: 18px; height: 18px; font-size: 0.65rem; }
 
-  .game-hide-seek .df-help { display: none; }
+}
+
+@container (max-width: 760px) {
+  .game-hide-seek.is-party .df-console { padding: 8px; gap: 8px; }
+  .game-hide-seek.is-party .df-targets { flex-wrap: nowrap; gap: 6px; }
+  .game-hide-seek.is-party .df-target { gap: 6px; padding: 4px 5px 4px 8px; border-radius: 12px; }
+  .game-hide-seek.is-party .df-target__num { font-size: 1.1rem; letter-spacing: 0.02em; }
+  .game-hide-seek.is-party .df-target__box { width: 36px; height: 36px; font-size: 1.2rem; }
+  .game-hide-seek.is-party .df-actions button { padding: 8px 12px; font-size: 0.85rem; }
+}
+
+@container (max-width: 480px) {
+  .game-hide-seek.is-party .df-actions { flex-direction: column; gap: 6px; }
+  .game-hide-seek.is-party .df-target { flex-direction: column; gap: 2px; min-width: 56px; padding: 4px; }
+  .game-hide-seek.is-party .df-target__num { font-size: 1rem; }
+  .game-hide-seek.is-party .df-actions button { min-height: 36px; padding: 6px 10px; font-size: 0.8rem; }
+}
+
+@container (max-width: 340px) {
+  .game-hide-seek.is-party .df-target { min-width: 46px; padding: 4px 2px; }
+  .game-hide-seek.is-party .df-targets { gap: 4px; }
+  .game-hide-seek.is-party .df-target__box { width: 30px; height: 30px; }
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
@@ -355,45 +375,42 @@
 }
 
 @media (orientation: landscape) and (max-height: 640px) {
-  .game-hide-seek.df-play {
+  .game-hide-seek.df-play:not(.is-party) {
     grid-template-columns: 122px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 8px;
     padding: 8px;
   }
 
-  .game-hide-seek.df-play .df-console {
+  .game-hide-seek.df-play:not(.is-party) .df-console {
     align-content: center;
     padding: 8px 5px 16px;
   }
 
-  .game-hide-seek.df-play .df-stats,
-  .game-hide-seek.df-play .df-targets {
+  .game-hide-seek.df-play:not(.is-party) .df-stats,
+  .game-hide-seek.df-play:not(.is-party) .df-targets,
+  .game-hide-seek.df-play:not(.is-party) .df-actions {
     flex-direction: column;
     align-items: center;
     gap: 6px;
   }
 
-  .game-hide-seek.df-play .df-target {
+  .game-hide-seek.df-play:not(.is-party) .df-target {
     gap: 6px;
     padding: 3px 5px 3px 8px;
   }
 
-  .game-hide-seek.df-play .df-target__num {
+  .game-hide-seek.df-play:not(.is-party) .df-target__num {
     font-size: 1rem;
     letter-spacing: 0.02em;
   }
 
-  .game-hide-seek.df-play .df-target__box {
+  .game-hide-seek.df-play:not(.is-party) .df-target__box {
     width: 32px;
     height: 32px;
     font-size: 1.05rem;
   }
 
-  .game-hide-seek.df-play .df-help { display: none; }
-  .game-hide-seek.df-play:not(.is-party) .df-footer { display: none; }
-  .game-hide-seek.df-play.is-party { grid-template-rows: minmax(0, 1fr) auto; }
-  .game-hide-seek.df-play.is-party .df-footer { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

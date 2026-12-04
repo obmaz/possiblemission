@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 import { root, startServer } from './server.mjs';
 import { verifyRegressionPaths } from './regressions.mjs';
 import { verifyWorkshopPaths } from './workshop.mjs';
+import { verifyAssetExpansion } from './asset-expansion.mjs';
 
 const { server, base } = await startServer();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -529,7 +530,7 @@ await page.goto(`${base}/?seed=${SEED}&game=flash-anzan&mode=easy-party`);
 await page.waitForSelector('.fa-stage');
 out.anzanParty = await page.evaluate(() => Boolean(document.querySelector('.game-flash-anzan.is-party') && document.querySelector('.fa-party-panel')));
 
-/* ---------- 모자이크 줌아웃: 100-image pool + setup → solo full play + party no-overlap layout check ---------- */
+/* ---------- 모자이크 줌아웃: 200-image pool + setup → solo full play + party no-overlap layout check ---------- */
 out.pixelRevealPool = await page.evaluate(async () => {
   const { REVEAL_ITEMS } = await import('/games/pixel-reveal/items.js');
   const ids = new Set(REVEAL_ITEMS.map((x) => x.id));
@@ -694,6 +695,7 @@ for (const id of await page.evaluate(async () => (await import('/games/registry.
 out.consoleErrors = errors;
 await verifyRegressionPaths(browser, base);
 await verifyWorkshopPaths(browser, base);
+await verifyAssetExpansion(browser, base);
 console.log(JSON.stringify(out, null, 2));
 await browser.close();
 server.close();
@@ -741,7 +743,7 @@ if (!out.colorTrapFocusedReveal || !out.colorTrapGod) failures.push('color-trap 
 if (!out.anzanParty) failures.push('flash-anzan party mode');
 if (!out.pixelRevealNoOverlap || !cleared(out.pixelRevealSolo)) failures.push(`pixel-reveal: overlapOk=${out.pixelRevealNoOverlap} / ${out.pixelRevealSolo}`);
 if (!out.pixelRevealAnswerWindow) failures.push('pixel-reveal: choices unavailable when picture becomes clear');
-if (out.pixelRevealPool?.count !== 100 || out.pixelRevealPool?.uniqueIds !== 100 || out.pixelRevealPool?.uniqueLabels !== 100 || !out.pixelRevealPool?.allOk) {
+if (out.pixelRevealPool?.count !== 200 || out.pixelRevealPool?.uniqueIds !== 200 || out.pixelRevealPool?.uniqueLabels !== 200 || !out.pixelRevealPool?.allOk) {
   failures.push(`pixel-reveal pool: ${JSON.stringify(out.pixelRevealPool)}`);
 }
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);

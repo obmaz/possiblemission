@@ -296,15 +296,6 @@ function mountGame(container, ctx, settings) {
     bottomEl.innerHTML = `
       ${phase === 'ask' && !partyRevealed ? inputForm : ''}
       <div class="fc-party-controls">
-        <div class="fc-party-status">
-          ${
-            partyRevealed
-              ? `정답: <strong style="color:${p.target.color};">${p.target.label} ${p.targetCount}개</strong>`
-              : phase === 'ask'
-                ? '개수를 입력해 확인하세요 · 오답 페널티 없음'
-                : '👀 화면 집중!'
-          }
-        </div>
         <div class="fc-party-actions">
           <button type="button" class="fc-mc-btn" data-mc-reveal ${phase !== 'ask' || partyRevealed ? 'disabled' : ''}>
             👁️ 정답 공개 (Space)
@@ -357,6 +348,7 @@ function mountGame(container, ctx, settings) {
           { value: `❌ 오답 ${wrongTaps}회` },
         ];
     ctx.completeGame({
+      ranked: !isParty,
       score: computeTotalScore(),
       timeMs: Math.round(activePlayMs),
       cleared,

@@ -197,7 +197,8 @@ function roundedRect(g, x, y, w, h, r) {
 /** One-line plain-language summary of a set of values. */
 function describe(s) {
   const extras = [s.hangul ? '한글 포함' : '', s.spiral ? '회오리 배경' : ''].filter(Boolean).join(' · ');
-  return `타일 ${s.tiles}개 · 처음 ${s.revealSec}초 공개 · 최대 ${s.hideBatch}개가 ${s.hideSec}초씩 숨음 · 매번 ${s.peekSec}초 동안 모두 공개 · 제한 ${s.timeSec}초${extras ? ` · ${extras}` : ''}`;
+  const limit = s.play === 1 ? '' : ` · 제한 ${s.timeSec}초`;
+  return `타일 ${s.tiles}개 · 처음 ${s.revealSec}초 공개 · 최대 ${s.hideBatch}개가 ${s.hideSec}초씩 숨음 · 매번 ${s.peekSec}초 동안 모두 공개${limit}${extras ? ` · ${extras}` : ''}`;
 }
 
 /**
@@ -227,8 +228,9 @@ function mountSetup(container, ctx) {
     playSwitch: {
       label: '혼자 (개별 확인)',
       desc: '글자를 입력하면 한 칸씩 바로 판정',
-      partyDesc: '세 답을 모두 입력한 뒤 한 번에 확인 · 오답 페널티 없음',
+      partyDesc: '세 답을 모두 입력한 뒤 한 번에 확인',
     },
+    disabledText: (field, values) => field.key === 'timeSec' && values.play === 1 ? '사용 안 함' : null,
   });
 }
 
@@ -246,7 +248,7 @@ function mountGame(container, ctx, settings) {
   root.toggleAttribute('data-dense', wall.count >= 72);
   root.innerHTML = `
     <header class="df-console">
-      <div class="df-stats">
+      <div class="df-stats" ${isParty ? 'hidden' : ''}>
         <span class="pm-score" data-pm-score></span>
         <span class="pm-timer" data-pm-timer>--:--</span>
       </div>
@@ -256,13 +258,20 @@ function mountGame(container, ctx, settings) {
             (t, i) => `
           <label class="df-target" data-target="${i}">
             <span class="df-target__num">${t.number}</span>
-            <input class="df-target__box" data-box="${i}" maxlength="1" autocomplete="off" spellcheck="false"
+            <input class="df-target__box" data-box="${i}" maxlength="1" autocomplete="off" spellcheck="false" ${isParty ? 'form="df-answer-form"' : ''}
               aria-label="${t.number}을(를) 숨긴 글자" />
           </label>`
           )
           .join('')}
       </div>
-      <div class="df-timebar" aria-hidden="true"><span data-df-timebar></span></div>
+      <div class="df-actions">
+        <form id="df-answer-form" class="df-party-check" data-party-form ${isParty ? '' : 'hidden'}>
+          <button type="submit" class="btn-neon-primary" data-party-check disabled>정답 확인</button>
+        </form>
+        <button type="button" class="btn-neon-ghost" data-df-hint>힌트 보기</button>
+      </div>
+      <p class="df-feedback" data-party-feedback role="status"></p>
+      <div class="df-timebar" aria-hidden="true" ${isParty ? 'hidden' : ''}><span data-df-timebar></span></div>
     </header>
     <div class="df-wall-wrap" data-df-wrap${settings.spiral ? ' data-spiral' : ''}>
       <canvas class="df-wall" data-df-canvas aria-label="글자 타일 벽. 숫자를 숨긴 타일을 누르세요."></canvas>
@@ -271,13 +280,6 @@ function mountGame(container, ctx, settings) {
         <p class="df-overlay__body" data-df-overlay-body></p>
       </div>
     </div>
-    <div class="df-footer">
-      <form class="df-party-check" data-party-form ${isParty ? '' : 'hidden'}>
-        <button type="submit" class="btn-neon-primary" data-party-check disabled>세 답 확인</button>
-        <p data-party-feedback role="status">세 칸을 모두 채운 뒤 확인하세요. 오답 페널티는 없습니다.</p>
-      </form>
-      <p class="df-help">${isParty ? '세 답을 함께 확인합니다. 어느 칸이 맞거나 틀렸는지는 표시하지 않아요.' : '숫자 옆 칸에 그 숫자를 숨긴 글자를 입력하거나, 칸을 고르고 타일을 누르세요. 순서는 상관없어요.'}</p>
-    </div>
   `;
   container.appendChild(root);
 
@@ -285,6 +287,7 @@ function mountGame(container, ctx, settings) {
   const partyForm = root.querySelector('[data-party-form]');
   const partyCheck = root.querySelector('[data-party-check]');
   const partyFeedback = root.querySelector('[data-party-feedback]');
+  const hintButton = root.querySelector('[data-df-hint]');
   let composing = false;
   const slots = boxes.map((b) => b.closest('.df-target'));
   const timebarEl = root.querySelector('[data-df-timebar]');
@@ -313,6 +316,8 @@ function mountGame(container, ctx, settings) {
   let mistakes = 0;
   let cooldownUntil = 0; // activeMs; blocks rapid-fire guessing after a miss
   let solved = 0;
+  let hintedTile = -1;
+  let hintCursor = 0;
   let spin = 0;
   const solvedLetters = new Set();
 
@@ -476,11 +481,25 @@ function mountGame(container, ctx, settings) {
   const remainingSec = () => Math.max(0, settings.timeSec - clock - penaltySec);
 
   function syncStatus() {
-    const remaining = remainingSec();
-    timebarEl.style.setProperty('--df-time', (remaining / settings.timeSec).toFixed(4));
-    timebarEl.dataset.state = remaining <= DANGER_TIME_SEC ? 'danger' : 'normal';
-    setTimer(remaining);
+    if (!isParty) {
+      const remaining = remainingSec();
+      timebarEl.style.setProperty('--df-time', (remaining / settings.timeSec).toFixed(4));
+      timebarEl.dataset.state = remaining <= DANGER_TIME_SEC ? 'danger' : 'normal';
+      setTimer(remaining);
+    }
     setScore(score);
+  }
+
+  function showHint() {
+    if (isPaused || finished || phase !== 'play') return;
+    const openTargets = targets.filter((target) => !target.solved);
+    if (!openTargets.length) return;
+    // Hints never inspect entered answers, so they cannot disclose partial correctness.
+    const target = openTargets[hintCursor % openTargets.length];
+    hintCursor += 1;
+    hintedTile = wall.tiles.find((tile) => tile.letter === target.letter).index;
+    slots.forEach((slot, i) => slot.classList.toggle('is-hinted', targets[i] === target));
+    ctx.audio.playHint();
   }
 
   function showOverlay(title, body, tone) {
@@ -572,6 +591,7 @@ function mountGame(container, ctx, settings) {
   // --- Flow --------------------------------------------------------------------------
   function finishRun(cleared) {
     ctx.completeGame({
+      ranked: !isParty,
       score,
       timeMs: Math.round(playMs),
       cleared,
@@ -608,6 +628,7 @@ function mountGame(container, ctx, settings) {
       showOverlay('시간 초과!', `${solved}/${targets.length}개 찾음`, 'danger');
     }
     partyCheck.disabled = true;
+    hintButton.disabled = true;
     syncStatus();
     finishRun(next === 'clear');
   }
@@ -621,7 +642,7 @@ function mountGame(container, ctx, settings) {
     const slot = slots[i];
     if (isParty) {
       box.value = letter;
-      partyFeedback.textContent = '세 칸을 모두 채운 뒤 확인하세요. 오답 페널티는 없습니다.';
+      partyFeedback.textContent = '';
       partyCheck.disabled = composing || boxes.some((b) => !b.value.trim());
       const empty = boxes.findIndex((b) => !b.value.trim());
       focusBox(empty >= 0 ? empty : (i + 1) % boxes.length);
@@ -633,6 +654,10 @@ function mountGame(container, ctx, settings) {
     }
     if (letter === target.letter) {
       target.solved = true;
+      if (wall.tiles[hintedTile]?.letter === target.letter) {
+        hintedTile = -1;
+        slots.forEach((s) => s.classList.remove('is-hinted'));
+      }
       solved += 1;
       streak += 1;
       const gained = pts + (streak >= 2 ? 60 * Math.min(streak, 9) : 0);
@@ -744,7 +769,7 @@ function mountGame(container, ctx, settings) {
     const grads = ensureGradients();
     g.fillStyle = grads.vignette;
     g.fillRect(0, 0, logical.w, logical.h);
-    if (phase === 'play' && remainingSec() <= DANGER_TIME_SEC) {
+    if (!isParty && phase === 'play' && remainingSec() <= DANGER_TIME_SEC) {
       const beat = 0.5 + 0.5 * Math.sin((activeMs / 1000) * Math.PI * 2 * 1.4);
       g.save();
       g.globalAlpha = 0.25 + 0.35 * beat;
@@ -803,6 +828,7 @@ function mountGame(container, ctx, settings) {
     if (m.scale < 0.02) return;
     const s = p.half * m.scale;
     const done = solvedLetters.has(tile.letter);
+    const hinted = tile.index === hintedTile && !done;
     const hover = hoverMix[tile.index];
     const peek = done ? 0 : peekRaw * clamp01(m.scale);
 
@@ -833,30 +859,30 @@ function mountGame(container, ctx, settings) {
     g.translate(p.x, p.y);
     g.rotate(p.angleRad + m.rot);
     // Back-lit glow: brighter under the cursor and while reacting
-    g.shadowColor = m.tint ? withAlpha(m.tint, 0.5 + 0.5 * m.tintMix) : color.tileGlow;
+    g.shadowColor = hinted ? color.gold : m.tint ? withAlpha(m.tint, 0.5 + 0.5 * m.tintMix) : color.tileGlow;
     g.shadowBlur = s * (0.3 + 0.35 * hover + 0.9 * m.tintMix);
     g.shadowOffsetY = s * 0.06;
     // Panel with a soft top-lit shade
     const shade = g.createLinearGradient(0, -s, 0, s);
-    shade.addColorStop(0, color.tile);
-    shade.addColorStop(1, color.tileShade);
+    shade.addColorStop(0, hinted ? '#fff0a6' : color.tile);
+    shade.addColorStop(1, hinted ? '#ffd35c' : color.tileShade);
     g.fillStyle = shade;
     roundedRect(g, -s, -s, s * 2, s * 2, s * 0.16);
     g.fill();
     g.shadowColor = 'transparent';
     // White rim, or the feedback colour while reacting
     g.lineWidth = s * (0.09 + 0.07 * m.tintMix);
-    g.strokeStyle = m.tint && m.tintMix > 0.05 ? m.tint : color.tileRim;
+    g.strokeStyle = hinted ? color.gold : m.tint && m.tintMix > 0.05 ? m.tint : color.tileRim;
     g.stroke();
     // Thin inner frame — green once its letter is found
     g.lineWidth = Math.max(1, s * (done ? 0.07 : 0.045));
-    g.strokeStyle = done ? color.neon : color.tileInset;
+    g.strokeStyle = hinted ? color.gold : done ? color.neon : color.tileInset;
     roundedRect(g, -s * 0.72, -s * 0.72, s * 1.44, s * 1.44, s * 0.08);
     g.stroke();
     g.restore();
 
     // Upright, light-weight letter
-    g.fillStyle = done ? color.solvedLetter : color.letter;
+    g.fillStyle = hinted ? '#553b00' : done ? color.solvedLetter : color.letter;
     g.font = `${done ? 700 : 500} ${Math.round(s * 0.92)}px "Space Grotesk", "Pretendard Variable", "Noto Sans KR", sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -967,10 +993,12 @@ function mountGame(container, ctx, settings) {
       if (phase === 'play') {
         clock += dt;
         playMs += dt * 1000;
-        const remaining = remainingSec();
-        if (remaining <= 5 && Math.ceil(remaining) !== Math.ceil(remaining + dt)) ctx.audio.playTick();
-        if (remaining <= 0) endPhase('fail');
-        else syncStatus();
+        if (!isParty) {
+          const remaining = remainingSec();
+          if (remaining <= 5 && Math.ceil(remaining) !== Math.ceil(remaining + dt)) ctx.audio.playTick();
+          if (remaining <= 0) endPhase('fail');
+        }
+        if (phase === 'play') syncStatus();
       } else {
         phaseClock += dt;
         if (phase === 'fail') endMix = Math.min(1, endMix + dt * 2.5);
@@ -1071,7 +1099,7 @@ function mountGame(container, ctx, settings) {
     if (answers.some((value) => !value)) return;
     if (!targets.every((target, i) => target.letter === answers[i])) {
       ctx.audio.playError();
-      partyFeedback.textContent = '오답입니다. 세 답을 다시 확인하세요.';
+      partyFeedback.textContent = '오답입니다.';
       return;
     }
     solved = targets.length;
@@ -1082,7 +1110,7 @@ function mountGame(container, ctx, settings) {
       slots[i].classList.remove('is-active');
       slots[i].classList.add('is-solved');
     });
-    partyFeedback.textContent = '정답입니다! 세 숫자를 모두 찾았습니다.';
+    partyFeedback.textContent = '정답입니다!';
     ctx.audio.playMatch(1);
     endPhase('clear');
   };
@@ -1101,6 +1129,7 @@ function mountGame(container, ctx, settings) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', onPointerLeave);
   partyForm.addEventListener('submit', onPartySubmit);
+  hintButton.addEventListener('click', showHint);
   for (const box of boxes) {
     box.addEventListener('input', onBoxInput);
     box.addEventListener('compositionend', onBoxComposed);
@@ -1125,6 +1154,7 @@ function mountGame(container, ctx, settings) {
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       partyForm.removeEventListener('submit', onPartySubmit);
+      hintButton.removeEventListener('click', showHint);
       for (const box of boxes) {
         box.removeEventListener('input', onBoxInput);
         box.removeEventListener('compositionend', onBoxComposed);

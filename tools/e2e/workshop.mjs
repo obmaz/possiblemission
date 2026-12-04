@@ -87,6 +87,9 @@ async function checkCombinedAnswers(page, base) {
     return generateHideSeekRun(createRng(`${seed}::hide-seek::easy-party`), parseHideSeekMode('easy-party')).targets.map((t) => t.letter);
   }, SEED);
   const button = page.locator('[data-party-check]');
+  assert.equal(await button.textContent(), '정답 확인');
+  assert.equal(await page.locator('.df-help, .df-footer').count(), 0);
+  assert.equal(await page.locator('[data-pm-timer]').isVisible(), false);
   await page.fill('[data-box="0"]', letters[0]);
   await page.fill('[data-box="1"]', letters[1]);
   assert.equal(await button.isDisabled(), true);
@@ -94,20 +97,20 @@ async function checkCombinedAnswers(page, base) {
   const wrong = letters[2] === 'Z' ? 'Y' : 'Z';
   await page.fill('[data-box="2"]', wrong);
   const score = await page.locator('[data-pm-score]').textContent();
-  const timer = await page.locator('[data-pm-timer]').textContent();
   await button.click();
-  assert.match(await page.locator('[data-party-feedback]').textContent(), /^오답입니다\. 세 답을 다시 확인하세요\.$/);
+  assert.equal(await page.locator('[data-party-feedback]').textContent(), '오답입니다.');
   assert.equal(await page.locator('.df-target.is-solved, .df-target.is-wrong, .df-target input:disabled').count(), 0, 'no partial correctness is disclosed');
   assert.deepEqual(await page.locator('[data-box]').evaluateAll((boxes) => boxes.map((box) => box.value)), [letters[0], letters[1], wrong]);
   assert.equal(await page.locator('[data-pm-score]').textContent(), score);
-  const seconds = (text) => text.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
-  assert.ok(seconds(timer) - seconds(await page.locator('[data-pm-timer]').textContent()) <= 1, 'a wrong set has no time penalty');
   await page.fill('[data-box="2"]', '');
   assert.equal(await button.isDisabled(), true);
   await page.fill('[data-box="2"]', letters[2]);
   await button.click();
   assert.equal(await page.locator('.df-target.is-solved').count(), 3);
-  await page.locator('.result-hero__status').filter({ hasText: '성공' }).waitFor();
+  await page.locator('.result-hero__status').filter({ hasText: '진행 완료' }).waitFor();
+  assert.equal(await page.locator('.result-hero__score, .new-record-pill').count(), 0);
+  const partyRecord = await page.evaluate(() => JSON.parse(localStorage.getItem('pm_arcade_v1_pb') || '{}')['hide-seek']?.['easy-party']);
+  assert.equal(partyRecord, undefined);
 }
 
 async function checkTouchLayout(browser, base) {
@@ -138,6 +141,21 @@ async function checkTouchLayout(browser, base) {
     await page.click('[data-mc-reveal]');
     assert.equal(await page.locator('.ct-stage .ct-word').isVisible(), true);
     assert.equal(await page.locator('.ct-stage .ct-solution').isVisible(), true);
+    assert.deepEqual(await page.locator('.ct-review-heading').allTextContents(), ['문제', '정답']);
+    const panels = await page.locator('.ct-review-panel').evaluateAll((els) => els.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })));
+    assert.ok(Math.abs(panels[0].width - panels[1].width) <= 1 && Math.abs(panels[0].height - panels[1].height) <= 1);
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.goto(`${base}/?game=color-trap&mode=god-party&seed=${SEED}`);
+    await page.locator('.ct-stage').waitFor();
+    await afterCountdown(page);
+    await page.click('[data-mc-next]');
+    await page.click('[data-mc-reveal]');
+    const gridFits = await page.locator('.ct-grid-tile, .ct-reveal-pill').evaluateAll((els) => els.every((el) => {
+      const rect = el.getBoundingClientRect();
+      const panel = el.closest('.ct-review-panel').getBoundingClientRect();
+      return rect.top >= panel.top && rect.bottom <= panel.bottom + 1 && parseFloat(getComputedStyle(el).fontSize) <= rect.height;
+    }));
+    assert.equal(gridFits, true, 'the revealed GOD grid and answer fit their panels in short landscape');
   } finally {
     await context.close();
   }
@@ -170,6 +188,106 @@ async function checkSpotPartyNoPenalty(page, base) {
   assert.ok(scores.before >= 600);
   assert.equal(scores.after, scores.before, 'party misses do not deduct score');
   assert.ok(scores.next - scores.after >= 720, 'party misses preserve the streak and allow an immediate correct tap');
+  assert.equal(await page.locator('[data-pm-score]').isVisible(), false);
+}
+
+async function checkTogetherControls(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1024, height: 700 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${base}/?game=hide-seek&mode=easy-party&seed=${SEED}`);
+    await page.locator('[data-df-hint]').waitFor();
+    await afterCountdown(page);
+    for (const size of [{ width: 1024, height: 700 }, { width: 932, height: 430 }, { width: 375, height: 580 }, { width: 320, height: 568 }]) {
+      await page.setViewportSize(size);
+      const beside = await page.evaluate(() => {
+        const targets = document.querySelector('.df-targets').getBoundingClientRect();
+        const buttons = document.querySelector('.df-actions').getBoundingClientRect();
+        return buttons.left >= targets.right - 1 && buttons.top < targets.bottom && targets.top < buttons.bottom;
+      });
+      assert.equal(beside, true, `answer/hint buttons sit beside the targets at ${size.width}px`);
+    }
+    await page.setViewportSize({ width: 1024, height: 700 });
+    const yellowPixels = () => page.locator('[data-df-canvas]').evaluate((canvas) => {
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 16) if (pixels[i] > 210 && pixels[i + 1] > 145 && pixels[i + 2] < 180) count += 1;
+      return count;
+    });
+    const before = await yellowPixels();
+    await page.click('[data-df-hint]');
+    await page.waitForFunction((minimum) => {
+      const canvas = document.querySelector('[data-df-canvas]');
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 16) if (pixels[i] > 210 && pixels[i + 1] > 145 && pixels[i + 2] < 180) count += 1;
+      return count > minimum;
+    }, before + 10, { timeout: 4000 });
+    assert.equal(await page.locator('.df-target.is-hinted').count(), 1);
+    assert.ok(await yellowPixels() > before + 10, 'the hinted tile is visibly gold on the canvas');
+    assert.deepEqual(await page.locator('[data-box]').evaluateAll((boxes) => boxes.map((box) => box.value)), ['', '', '']);
+    const firstHint = await page.locator('.df-target.is-hinted').getAttribute('data-target');
+    await page.click('[data-df-hint]');
+    assert.notEqual(await page.locator('.df-target.is-hinted').getAttribute('data-target'), firstHint);
+
+    await page.goto(`${base}/?game=flash-anzan&mode=easy-party&seed=${SEED}`);
+    await page.locator('[data-answer]:not([hidden])').waitFor();
+    assert.equal(await page.locator('.fa-keypad').isVisible(), true);
+    assert.equal(await page.locator('[data-input]').getAttribute('readonly'), '');
+    await page.click('[data-key="7"]');
+    await page.click('[data-key="8"]');
+    await page.click('[data-key="⌫"]');
+    assert.equal(await page.locator('[data-input]').inputValue(), '7');
+    await page.click('[data-key="C"]');
+    await page.click('[data-key="0"]');
+    await page.click('.fa-answer__ok');
+    assert.match(await page.locator('[data-answer-feedback]').textContent(), /오답/);
+    await page.setViewportSize({ width: 375, height: 580 });
+    assert.equal(await page.locator('.fa-keypad').isVisible(), true);
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkUnlimitedParty(page, base) {
+  await page.goto(base);
+  await page.locator('.game-card:visible').first().waitFor();
+  const state = await page.evaluate(async () => {
+    const { mount } = await import('/games/hide-seek/index.js');
+    const { createRng } = await import('/js/core/seed.js');
+    const container = document.createElement('div');
+    container.style.cssText = 'width:1000px;height:600px';
+    document.body.appendChild(container);
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    let nextFrame;
+    let finished = false;
+    window.requestAnimationFrame = (fn) => { nextFrame = fn; return 1; };
+    window.cancelAnimationFrame = () => {};
+    let instance;
+    try {
+      instance = mount(container, {
+        mode: 'easy-party', rng: createRng('UNLIMITED'),
+        audio: new Proxy({}, { get: () => () => {} }),
+        onPause: (fn) => { fn(false); return () => {}; },
+        completeGame: () => { finished = true; },
+      });
+      let now = performance.now();
+      for (let frame = 0; frame < 850; frame += 1) { now += 120; nextFrame(now); }
+      container.querySelector('[data-df-hint]').click();
+      return {
+        finished,
+        inputsEnabled: [...container.querySelectorAll('[data-box]')].every((box) => !box.disabled),
+        hintWorks: container.querySelectorAll('.is-hinted').length === 1,
+      };
+    } finally {
+      instance?.unmount();
+      container.remove();
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
+  });
+  assert.deepEqual(state, { finished: false, inputsEnabled: true, hintWorks: true }, 'party play continues beyond the 90-second solo limit');
 }
 
 export async function verifyWorkshopPaths(browser, base) {
@@ -182,6 +300,8 @@ export async function verifyWorkshopPaths(browser, base) {
     await checkCombinedAnswers(page, base);
     await checkSpotPartyNoPenalty(page, base);
     await checkTouchLayout(browser, base);
+    await checkTogetherControls(browser, base);
+    await checkUnlimitedParty(page, base);
     assert.deepEqual(errors, []);
     console.log('Workshop lobby, EASY defaults, numeric input, combined answers and touch layout passed.');
   } finally {

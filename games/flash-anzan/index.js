@@ -101,7 +101,6 @@ function mountGame(container, ctx, settings) {
       <p class="fa-answer__feedback" data-answer-feedback role="status"></p>
     </form>
     <div class="fa-party-panel" data-party-panel hidden>
-      <p class="fa-party-panel__status" data-party-status>👀 가장 먼저 합계를 외치는 사람 승리!</p>
       <div class="fa-party-panel__actions">
         <button type="button" class="fa-mc-btn" data-mc-reveal>👁️ 정답 공개 (Space)</button>
         <button type="button" class="fa-mc-btn fa-mc-btn--next" data-mc-next>다음 문제 → (Enter)</button>
@@ -120,12 +119,11 @@ function mountGame(container, ctx, settings) {
   const answerInput = root.querySelector('[data-input]');
   const answerFeedback = root.querySelector('[data-answer-feedback]');
   const partyPanel = root.querySelector('[data-party-panel]');
-  const partyStatusEl = root.querySelector('[data-party-status]');
   const mcRevealBtn = root.querySelector('[data-mc-reveal]');
   const mcNextBtn = root.querySelector('[data-mc-next]');
   const finePointer = !window.matchMedia?.('(pointer: coarse)').matches;
   // On touch screens the on-screen keypad replaces the native keyboard
-  if (!finePointer && !isParty) answerInput.readOnly = true;
+  if (!finePointer) answerInput.readOnly = true;
 
   let problemIdx = 0;
   let phase = 'ready'; // ready | flash | answer | feedback | ended
@@ -181,7 +179,6 @@ function mountGame(container, ctx, settings) {
         partyPanel.hidden = false;
         if (mcRevealBtn) mcRevealBtn.disabled = false;
         if (mcNextBtn) mcNextBtn.textContent = problemIdx + 1 >= problems.length ? '🏁 결과 보기 (Enter)' : '다음 문제 → (Enter)';
-        if (partyStatusEl) partyStatusEl.textContent = '합계를 입력해 확인하세요 · 오답 페널티 없음';
       } else {
         partyPanel.hidden = true;
         if (finePointer) answerInput.focus({ preventScroll: true });
@@ -197,7 +194,6 @@ function mountGame(container, ctx, settings) {
     stageEl.hidden = false;
     ctx.audio.playMatch(1);
     if (mcRevealBtn) mcRevealBtn.disabled = true;
-    if (partyStatusEl) partyStatusEl.textContent = '정답이 공개되었습니다!';
     setStage(
       '정답 공개!',
       problem().total.toLocaleString('en-US'),
@@ -219,6 +215,7 @@ function mountGame(container, ctx, settings) {
     finished = true;
     phase = 'ended';
     ctx.completeGame({
+      ranked: !isParty,
       score: isParty ? problems.length * 200 : score,
       timeMs: Math.round(activeMs),
       // Clearing means getting at least 60% of the problems right
@@ -254,7 +251,6 @@ function mountGame(container, ctx, settings) {
       if (ok) {
         revealPartyAnswer();
         counterEl.textContent = '정답!';
-        partyStatusEl.textContent = '정답입니다! 다음 문제로 넘어가세요.';
       } else {
         ctx.audio.playError();
         answerFeedback.textContent = '오답입니다. 다시 입력하세요.';

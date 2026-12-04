@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="arcade" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0b84c6"/>
+      <stop offset=".52" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#d1477f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#arcade)"/>
+  <rect x="5" y="5" width="38" height="38" rx="9" fill="none" stroke="#fff" stroke-opacity=".35"/>
+  <path d="M28 8 13 27h10l-3 13 15-20H25z" fill="#fff"/>
+</svg>

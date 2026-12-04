@@ -101,7 +101,7 @@ export function mount(container, ctx) {
               .join('')}
           </div>
         </div>
-        <span class="pm-score" data-pm-score></span>
+        <span class="pm-score" data-pm-score ${isParty ? 'hidden' : ''}></span>
         <span class="pm-timer" data-pm-timer></span>
       </div>
 
@@ -181,7 +181,8 @@ export function mount(container, ctx) {
   const partyBannerEl = root.querySelector('[data-sd-party-banner]');
   const partySkipBtn = root.querySelector('[data-sd-party-skip]');
   const countEl = root.querySelector('[data-sd-count]');
-  const setTimer = bindClock(root.querySelector('[data-pm-timer]'));
+  const timerEl = root.querySelector('[data-pm-timer]');
+  const setTimer = bindClock(timerEl);
   const setScore = bindScore(root.querySelector('[data-pm-score]'));
   const dotsWrap = root.querySelector('[data-sd-dots]');
   const hintBtn = root.querySelector('[data-sd-hint]');
@@ -214,7 +215,8 @@ export function mount(container, ctx) {
   }
 
   function syncStatus() {
-    setTimer(partyPhase === 'memorize' ? memorizeRemainingSec : remainingSec);
+    timerEl.hidden = isParty && partyPhase === 'find';
+    if (!timerEl.hidden) setTimer(partyPhase === 'memorize' ? memorizeRemainingSec : remainingSec);
     setScore(computeScore());
   }
 
@@ -390,6 +392,7 @@ export function mount(container, ctx) {
     markDirty();
     updateHintBtn();
     ctx.completeGame({
+      ranked: !isParty,
       score: computeScore(),
       timeMs: Math.round(activePlayMs),
       cleared,
@@ -598,7 +601,7 @@ export function mount(container, ctx) {
         }
       } else {
         activePlayMs += dtMs;
-        remainingSec = Math.max(0, remainingSec - dtMs / 1000);
+        if (!isParty) remainingSec = Math.max(0, remainingSec - dtMs / 1000);
 
         const wholeSec = Math.ceil(remainingSec);
         if (wholeSec !== lastTickWholeSec) {
@@ -610,7 +613,7 @@ export function mount(container, ctx) {
 
         syncStatus();
 
-        if (remainingSec <= 0) {
+        if (!isParty && remainingSec <= 0) {
           finishGame(false);
           if (unmounted) return;
         }

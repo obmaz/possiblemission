@@ -274,12 +274,23 @@ function mountGame(container, ctx, settings) {
       `;
     }
     stageEl.classList.toggle('is-revealed', partyRevealed);
+    directiveEl.hidden = partyRevealed;
     if (partyRevealed) {
       const color = COLOR_MAP.get(q.answerId);
-      stageEl.insertAdjacentHTML('beforeend', `<div class="ct-solution" role="status">
-        <span>정답 공개</span>
-        <strong class="ct-reveal-pill" ${color ? colorAttributes(color) : ''}>${q.answerLabel}</strong>
-      </div>`);
+      const question = stageEl.innerHTML;
+      stageEl.innerHTML = `
+        <section class="ct-review-panel ct-review-panel--question" aria-label="문제">
+          <h3 class="ct-review-heading">문제</h3>
+          <div class="ct-review-rule">${directiveEl.innerHTML}</div>
+          <div class="ct-review-content">${question}</div>
+        </section>
+        <section class="ct-review-panel ct-review-panel--answer ct-solution" aria-label="정답" role="status">
+          <h3 class="ct-review-heading">정답</h3>
+          <div class="ct-review-rule" aria-hidden="true"></div>
+          <div class="ct-review-content">
+            <strong class="ct-reveal-pill" ${color ? colorAttributes(color) : ''}>${q.answerLabel}</strong>
+          </div>
+        </section>`;
     }
   }
 
@@ -306,14 +317,8 @@ function mountGame(container, ctx, settings) {
       return;
     }
 
-    const ansColor = COLOR_MAP.get(q.answerId);
-    const ansBadge = ansColor
-      ? `<span class="ct-reveal-pill" ${colorAttributes(ansColor)}>${ansColor.label}</span>`
-      : `<span class="ct-reveal-pill">${q.answerLabel}</span>`;
-
     bottomEl.innerHTML = `
       <div class="ct-party-controls">
-        <div class="ct-party-answer">${partyRevealed ? `정답: ${ansBadge}` : '👀 화면을 보고 먼저 외치는 사람 승리!'}</div>
         <div class="ct-party-actions">
           <button type="button" class="ct-mc-btn ct-mc-btn--reveal" data-mc-reveal ${partyRevealed ? 'disabled' : ''}>
             ${partyRevealed ? '정답 공개됨' : '👁️ 정답 공개 (Space)'}
@@ -347,6 +352,7 @@ function mountGame(container, ctx, settings) {
           { value: `❌ 오답 ${wrongTaps}회` },
         ];
     ctx.completeGame({
+      ranked: !isParty,
       score: computeScore(),
       timeMs: Math.round(activePlayMs),
       cleared,

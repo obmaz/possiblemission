@@ -10,10 +10,11 @@ import { escapeHtml } from '../core/dom.js';
  * @param {number} opts.timeMs
  * @param {boolean} opts.cleared
  * @param {boolean} opts.isNewRecord
+ * @param {boolean} [opts.ranked=true]  show score/record for a competitive run
  * @param {{ value: string }[]} opts.details  self-explanatory stat chips (icon + number + unit)
  * @param {{ onLobby: () => void, onChangeLevel: () => void, onRetry: () => void }} opts.actions
  */
-export function openResultModal({ title, score, timeMs, cleared, isNewRecord, details, actions }) {
+export function openResultModal({ title, score, timeMs, cleared, ranked = true, isNewRecord, details, actions }) {
   const stats =
     Array.isArray(details) && details.length > 0
       ? details.slice(0, 4).map((row) => row.value)
@@ -23,8 +24,8 @@ export function openResultModal({ title, score, timeMs, cleared, isNewRecord, de
   body.className = 'result-body';
   body.innerHTML = `
     <div class="result-hero ${cleared ? 'is-clear' : 'is-fail'}">
-      <span class="result-hero__status">${cleared ? '성공' : '실패'}</span>
-      <div class="result-hero__score">${score.toLocaleString('en-US')}점</div>
+      <span class="result-hero__status">${ranked ? (cleared ? '성공' : '실패') : '진행 완료'}</span>
+      ${ranked ? `<div class="result-hero__score">${score.toLocaleString('en-US')}점</div>` : ''}
       ${isNewRecord ? '<span class="new-record-pill">최고 기록!</span>' : ''}
     </div>
     <div class="result-stats">

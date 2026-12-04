@@ -78,7 +78,13 @@ async function checkImageRecovery(page, base) {
   await page.locator('[data-mc-reveal]:enabled').waitFor();
   await page.click('[data-mc-reveal]');
   assert.equal(await round.textContent(), '1 / 4');
-  assert.equal(await page.locator('.pr-reveal-word').textContent(), '잠수함');
+  const expectedAnswer = await page.evaluate(async () => {
+    const { createRng } = await import('/js/core/seed.js');
+    const { generatePixelRevealRun } = await import('/games/pixel-reveal/index.js');
+    const { parsePixelRevealMode } = await import('/games/pixel-reveal/settings.js');
+    return generatePixelRevealRun(createRng('REVIEW42::pixel-reveal::easy-party'), parsePixelRevealMode('easy-party'))[0].item.label;
+  });
+  assert.equal(await page.locator('.pr-reveal-word').textContent(), expectedAnswer);
 
   const spotImages = '**/games/spot-difference/assets/cafe/*.jpg';
   await page.route(spotImages, (route) => route.abort());

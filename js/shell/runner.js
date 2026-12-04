@@ -173,7 +173,7 @@ export function createRunner({ view, stage, hooks = {} }) {
         pauseListeners.add(fn);
         return () => pauseListeners.delete(fn);
       },
-      completeGame({ score = 0, timeMs = 0, cleared = true, modeLabel, details = [], resultDelayMs = 0 } = {}) {
+      completeGame({ score = 0, timeMs = 0, cleared = true, ranked = true, modeLabel, details = [], resultDelayMs = 0 } = {}) {
         if (!isCurrent() || entry.finished) return;
         entry.finished = true;
         overlays.curtain.hidden = true;
@@ -185,7 +185,9 @@ export function createRunner({ view, stage, hooks = {} }) {
         };
         const label = modeLabel || entry.modeLabel;
         const grade = ui.calculateGrade(result.score, { cleared });
-        const { isNewRecord } = storage.recordRun({ gameId: game.id, mode: entry.mode, cleared, ...result });
+        const { isNewRecord } = ranked
+          ? storage.recordRun({ gameId: game.id, mode: entry.mode, cleared, ...result })
+          : { isNewRecord: false };
 
         if (cleared) {
           audio.playClear();
@@ -197,6 +199,7 @@ export function createRunner({ view, stage, hooks = {} }) {
         const showResult = () => openResultModal({
           title: `${game.title} (${label})`,
           score: result.score,
+          ranked,
           timeMs: result.timeMs,
           cleared,
           isNewRecord,

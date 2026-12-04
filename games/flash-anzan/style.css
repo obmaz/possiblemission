@@ -142,16 +142,17 @@
 .game-flash-anzan .fa-answer__feedback:empty { display: none; }
 
 .game-flash-anzan.is-party .fa-answer {
-  width: min(100%, 480px);
-  grid-template-columns: minmax(0, 1fr) 100px;
-  grid-template-areas: 'title title' 'input submit' 'feedback feedback';
+  width: min(100%, 600px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas: 'title keypad' 'input keypad' 'submit keypad' 'feedback feedback';
   align-items: center;
 }
 .game-flash-anzan.is-party .fa-answer__title { grid-area: title; font-size: 1.4rem; }
 .game-flash-anzan.is-party .fa-answer__input { grid-area: input; }
 .game-flash-anzan.is-party .fa-answer__ok { grid-area: submit; }
 .game-flash-anzan.is-party .fa-answer__feedback { grid-area: feedback; }
-.game-flash-anzan.is-party .fa-keypad { display: none; }
+.game-flash-anzan.is-party .fa-keypad { grid-area: keypad; }
+.game-flash-anzan.is-party .fa-key { height: 44px; }
 
 .game-flash-anzan .fa-answer__input {
   width: 100%;
@@ -231,13 +232,6 @@
   display: none;
 }
 
-.game-flash-anzan .fa-party-panel__status {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--text-secondary);
-}
-
 .game-flash-anzan .fa-party-panel__actions {
   display: flex;
   flex-wrap: wrap;
@@ -310,7 +304,6 @@
   }
   .game-flash-anzan.is-party .fa-party-panel { padding: 6px; gap: 6px; }
   .game-flash-anzan.is-party .fa-mc-btn { min-height: 40px; padding: 8px; }
-  .game-flash-anzan.is-party:has(.fa-stage:not([hidden])) .fa-party-panel__status { display: none; }
 }
 
 @media (max-height: 520px) and (min-width: 520px) {

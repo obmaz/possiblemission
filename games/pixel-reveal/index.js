@@ -1,7 +1,7 @@
 /**
  * Game: 모자이크 줌아웃 (PIXEL REVEAL)
  *
- * Crisp generated 4:3 illustrations start heavily pixelated and sharpen smoothly over
+ * Locally optimized 4:3 pictures start heavily pixelated and sharpen smoothly over
  * `revealSec` seconds. Faster guesses earn higher speed bonuses.
  * - Solo (`play: 0`): 4 choices (+ keys 1-4), speed bonus, instant full-picture reveal on solve.
  * - Party (`play: 1`): Shared-screen projector mode with Freeze (`F`), Reveal (`Space`),
@@ -60,7 +60,7 @@ function mountSetup(container, ctx) {
   return mountSetupScreen(container, ctx, {
     gameId: 'pixel-reveal',
     title: '모자이크 줌아웃 · 난이도',
-    intro: '거대한 모자이크가 서서히 선명해집니다. <b>누구보다 빠르게</b> 정체를 맞히세요!',
+    intro: `거대한 모자이크가 서서히 선명해집니다. <b>누구보다 빠르게</b> 정체를 맞히세요! <a href="${new URL('./credits.html', import.meta.url).href}" target="_blank" rel="noopener">사진 출처</a>`,
     fields: PIXEL_REVEAL_FIELDS,
     presets: PIXEL_REVEAL_PRESETS,
     defaultPreset: PIXEL_REVEAL_DEFAULT_PRESET,
@@ -106,14 +106,24 @@ function mountGame(container, ctx, settings) {
   let lastFrameMs = performance.now();
   let rafId = 0;
 
-  // Preload all round images
+  // Keep only the current and next pictures decoded, regardless of pool/run size.
   const imageCache = new Map();
-  function loadImage(item) {
+  function loadImage(item, force = false) {
+    if (!force && imageCache.has(item.id)) return;
     const img = new Image();
+    img.decoding = 'async';
     img.src = item.src;
     imageCache.set(item.id, img);
   }
-  rounds.forEach(({ item }) => loadImage(item));
+
+  function prepareImages() {
+    const upcoming = rounds.slice(roundIndex, roundIndex + 2);
+    const keep = new Set(upcoming.map(({ item }) => item.id));
+    for (const id of imageCache.keys()) {
+      if (!keep.has(id)) imageCache.delete(id);
+    }
+    upcoming.forEach(({ item }) => loadImage(item));
+  }
 
   const offscreen = document.createElement('canvas');
   const offCtx = offscreen.getContext('2d');
@@ -262,6 +272,7 @@ function mountGame(container, ctx, settings) {
   }
 
   function startRound() {
+    prepareImages();
     roundElapsedSec = 0;
     feedbackElapsedMs = 0;
     renderedGridWidth = 0;
@@ -313,6 +324,7 @@ function mountGame(container, ctx, settings) {
           { value: `❌ 오답 ${wrongTaps}회` },
         ];
     ctx.completeGame({
+      ranked: !isParty,
       score: computeTotalScore(),
       timeMs: Math.round(activePlayMs),
       cleared,
@@ -395,7 +407,7 @@ function mountGame(container, ctx, settings) {
   const onClick = (e) => {
     if (isPaused || finished) return;
     if (roundState === 'load-error' && e.target.closest('[data-retry-image]')) {
-      loadImage(rounds[roundIndex].item);
+      loadImage(rounds[roundIndex].item, true);
       startRound();
       return;
     }
@@ -486,6 +498,7 @@ function mountGame(container, ctx, settings) {
       if (shakeTimerId) clearTimeout(shakeTimerId);
       root.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown);
+      imageCache.clear();
       offPause();
     },
   };

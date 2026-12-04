@@ -19,7 +19,7 @@ const LAST_MODE_PREF = 'spotDiffLastMode';
 function describe(v) {
   const stage = stageChoiceLabel(v.stageIdx);
   if (v.play === 1) {
-    return `${stage} · 다같이 · 외우기 ${v.memorizeSec}초 · 차이 ${v.count}곳 · 제한 ${v.timeSec}초`;
+    return `${stage} · 다같이 · 외우기 ${v.memorizeSec}초 · 차이 ${v.count}곳`;
   }
   return `${stage} · 혼자 · 차이 ${v.count}곳 · 제한 ${v.timeSec}초`;
 }
@@ -44,6 +44,8 @@ export function mountPicker(container, ctx) {
       partyLabel: '다같이 (기억해서 찾기)',
       partyDesc: '기본 1분 외운 뒤 바뀐 그림 1장에서 찾기',
     },
-    disabledText: (field, values) => (field.key === 'memorizeSec' && values.play === 0 ? '다같이 전용' : null),
+    disabledText: (field, values) => field.key === 'memorizeSec' && values.play === 0
+      ? '다같이 전용'
+      : field.key === 'timeSec' && values.play === 1 ? '사용 안 함' : null,
   });
 }
