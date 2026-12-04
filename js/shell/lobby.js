@@ -98,6 +98,7 @@ function renderHero(root) {
       </p>
       <div class="hero-banner__actions">
         <button id="hero-random-play-btn" class="btn-neon-primary" type="button">⚡ 랜덤 미션 바로 시작</button>
+        <button id="hero-games-toggle" class="btn-neon-ghost" type="button" aria-controls="game-grid" aria-pressed="false">모든 게임 보기</button>
       </div>
     </div>
   `;
@@ -166,6 +167,23 @@ export function createLobby({ mounts, games, onLaunch }) {
   renderHero(mounts.hero);
   renderWorkshopBar(mounts.workshop);
   mounts.grid.replaceChildren(...games.map(renderCard));
+  let showAll = false;
+  const visibleGames = () => games.filter((game) => showAll || game.popular !== false);
+  const toggle = mounts.hero.querySelector('#hero-games-toggle');
+  function syncGameList() {
+    mounts.grid.querySelectorAll('[data-game-id]').forEach((card) => {
+      card.hidden = !showAll && games.find((game) => game.id === card.dataset.gameId).popular === false;
+    });
+    mounts.grid.setAttribute('aria-label', showAll ? '모든 게임' : '인기 게임');
+    toggle.textContent = showAll ? '인기 게임 보기' : '모든 게임 보기';
+    toggle.setAttribute('aria-pressed', String(showAll));
+  }
+  toggle.addEventListener('click', () => {
+    audio.playClick();
+    showAll = !showAll;
+    syncGameList();
+  });
+  syncGameList();
   syncMuteButtons();
   syncFullscreenButtons();
 
@@ -210,7 +228,8 @@ export function createLobby({ mounts, games, onLaunch }) {
   mounts.hero.querySelector('#hero-random-play-btn').addEventListener('click', () => {
     audio.playClick();
     commitSeedInput();
-    onLaunch(games[Math.floor(Math.random() * games.length)]);
+    const pool = visibleGames();
+    onLaunch(pool[Math.floor(Math.random() * pool.length)]);
   });
   mounts.hero.querySelector('[data-open="qr"]').addEventListener('click', () => {
     audio.playClick();

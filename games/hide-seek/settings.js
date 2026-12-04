@@ -12,6 +12,7 @@ export const HIDE_SEEK_SETUP_MODE = 'setup';
  * `hideBatch` numbers are hidden at the same moment (never all at once on start).
  */
 export const HIDE_SEEK_FIELDS = [
+  { key: 'play', label: '플레이 방식', unit: '', options: [0, 1], valueLabels: ['혼자 (개별 확인)', '다같이 (한 화면)'] },
   { key: 'tiles', label: '글자 타일 개수', unit: '개', options: [24, 40, 60, 72, 84, 104, 126] },
   { key: 'revealSec', label: '처음 전체 공개 시간', unit: '초', options: [1.5, 2, 3, 4, 5], scale: 10 },
   { key: 'hideBatch', label: '최대 동시 숨김', unit: '개', options: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
@@ -31,7 +32,7 @@ export const HIDE_SEEK_PRESETS = [
   { id: 'god', label: 'GOD', ko: '신', tiles: 104, revealSec: 1.5, hideBatch: 7, hideSec: 2.8, peekSec: 0.5, timeSec: 120, hangul: 1, spiral: 1 },
 ];
 
-export const HIDE_SEEK_DEFAULT_PRESET = 'medium';
+export const HIDE_SEEK_DEFAULT_PRESET = 'easy';
 
 /** Grid shape for each tile count (fills a 16:9 wall). */
 export const TILE_GRID = { 24: [6, 4], 40: [8, 5], 60: [10, 6], 72: [12, 6], 84: [12, 7], 104: [13, 8], 126: [14, 9] };
@@ -44,5 +45,16 @@ const codec = createModeCodec({
 
 export const matchHideSeekPreset = codec.matchPreset;
 export const hideSeekModeId = codec.modeId;
-export const parseHideSeekMode = codec.parse;
-export const hideSeekModeLabel = codec.label;
+// Existing custom links predate the solo/party field.
+const legacyCodec = createModeCodec({
+  fields: HIDE_SEEK_FIELDS.filter((f) => f.key !== 'play'),
+  presets: HIDE_SEEK_PRESETS,
+  customLabel: (v) => `${v.tiles}타일`,
+});
+export function parseHideSeekMode(mode) {
+  const current = codec.parse(mode);
+  if (current) return current;
+  const legacy = legacyCodec.parse(mode);
+  return legacy ? { ...legacy, play: 0 } : null;
+}
+export const hideSeekModeLabel = (mode) => codec.label(mode) || legacyCodec.label(mode);

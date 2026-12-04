@@ -23,7 +23,7 @@ export const FLASH_COUNT_PRESETS = [
   { id: 'god', label: 'GOD', ko: '신', rounds: 10, flashSec: 4.5, totalIcons: 26, kinds: 5 },
 ];
 
-export const FLASH_COUNT_DEFAULT_PRESET = 'medium';
+export const FLASH_COUNT_DEFAULT_PRESET = 'easy';
 
 const codec = createModeCodec({
   fields: FLASH_COUNT_FIELDS,

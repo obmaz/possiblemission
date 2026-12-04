@@ -6,7 +6,7 @@ export default {
   title: '숫자 숨바꼭질',
   accent: 'crimson',
   tag: '순간 포착',
-  players: 'solo',
+  players: 'both',
   timeHint: '60~120초',
   summary: '타일 뒤 숨은 숫자 순간 포착',
   defaultMode: HIDE_SEEK_SETUP_MODE,

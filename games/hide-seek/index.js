@@ -224,6 +224,11 @@ function mountSetup(container, ctx) {
     modeId: hideSeekModeId,
     matchPreset: matchHideSeekPreset,
     prefKey: LAST_MODE_PREF,
+    playSwitch: {
+      label: '혼자 (개별 확인)',
+      desc: '글자를 입력하면 한 칸씩 바로 판정',
+      partyDesc: '세 답을 모두 입력한 뒤 한 번에 확인 · 오답 페널티 없음',
+    },
   });
 }
 
@@ -231,12 +236,13 @@ function mountSetup(container, ctx) {
  * The game: one wall, three numbers to find in any order
  * ========================================================================== */
 function mountGame(container, ctx, settings) {
+  const isParty = settings.play === 1;
   const wall = generateHideSeekRun(ctx.rng, settings);
   const { targets } = wall;
   const pts = basePoints(settings);
 
   const root = document.createElement('div');
-  root.className = 'game-root game-hide-seek df-play';
+  root.className = `game-root game-hide-seek df-play${isParty ? ' is-party' : ''}`;
   root.toggleAttribute('data-dense', wall.count >= 72);
   root.innerHTML = `
     <header class="df-console">
@@ -265,11 +271,21 @@ function mountGame(container, ctx, settings) {
         <p class="df-overlay__body" data-df-overlay-body></p>
       </div>
     </div>
-    <p class="df-help">숫자 옆 칸에 그 숫자를 숨긴 글자를 입력하거나, 칸을 고르고 타일을 누르세요. 순서는 상관없어요.</p>
+    <div class="df-footer">
+      <form class="df-party-check" data-party-form ${isParty ? '' : 'hidden'}>
+        <button type="submit" class="btn-neon-primary" data-party-check disabled>세 답 확인</button>
+        <p data-party-feedback role="status">세 칸을 모두 채운 뒤 확인하세요. 오답 페널티는 없습니다.</p>
+      </form>
+      <p class="df-help">${isParty ? '세 답을 함께 확인합니다. 어느 칸이 맞거나 틀렸는지는 표시하지 않아요.' : '숫자 옆 칸에 그 숫자를 숨긴 글자를 입력하거나, 칸을 고르고 타일을 누르세요. 순서는 상관없어요.'}</p>
+    </div>
   `;
   container.appendChild(root);
 
   const boxes = [...root.querySelectorAll('[data-box]')];
+  const partyForm = root.querySelector('[data-party-form]');
+  const partyCheck = root.querySelector('[data-party-check]');
+  const partyFeedback = root.querySelector('[data-party-feedback]');
+  let composing = false;
   const slots = boxes.map((b) => b.closest('.df-target'));
   const timebarEl = root.querySelector('[data-df-timebar]');
   const setTimer = bindClock(root.querySelector('[data-pm-timer]'));
@@ -563,7 +579,7 @@ function mountGame(container, ctx, settings) {
       details: [
         { value: `🔢 ${solved}/${targets.length} 숫자` },
         { value: `⏱ ${(playMs / 1000).toFixed(1)}초` },
-        { value: `❌ 오답 ${mistakes}회` },
+        { value: isParty ? '🤝 세 답 함께 확인' : `❌ 오답 ${mistakes}회` },
         { value: `🎚 ${hideSeekModeLabel(ctx.mode)}` },
       ],
     });
@@ -578,7 +594,7 @@ function mountGame(container, ctx, settings) {
       b.disabled = true;
     });
     if (next === 'clear') {
-      const bonus = Math.round(remainingSec() * 60) + (mistakes === 0 ? PERFECT_BONUS : 0);
+      const bonus = isParty ? 0 : Math.round(remainingSec() * 60) + (mistakes === 0 ? PERFECT_BONUS : 0);
       score += bonus;
       // Celebration: every tile bounces in a wave from the centre
       for (const tile of wall.tiles) {
@@ -586,11 +602,12 @@ function mountGame(container, ctx, settings) {
         tileAnims.set(tile.index, { kind: 'pop', t0: activeMs + p.ring * FX.clearWaveMs, tint: color.neon });
         if (solvedLetters.has(tile.letter)) addBurst(tile.index, color.neon, p.ring * FX.clearWaveMs);
       }
-      showOverlay('모두 찾았습니다!', `남은 시간 보너스 +${bonus.toLocaleString('en-US')}`, 'success');
+      showOverlay('모두 찾았습니다!', isParty ? targets.map((t) => `${t.number} → ${t.letter}`).join('   ·   ') : `남은 시간 보너스 +${bonus.toLocaleString('en-US')}`, 'success');
     } else {
       shakeScreen(10);
       showOverlay('시간 초과!', `${solved}/${targets.length}개 찾음`, 'danger');
     }
+    partyCheck.disabled = true;
     syncStatus();
     finishRun(next === 'clear');
   }
@@ -602,6 +619,14 @@ function mountGame(container, ctx, settings) {
     if (!target || target.solved) return;
     const box = boxes[i];
     const slot = slots[i];
+    if (isParty) {
+      box.value = letter;
+      partyFeedback.textContent = '세 칸을 모두 채운 뒤 확인하세요. 오답 페널티는 없습니다.';
+      partyCheck.disabled = composing || boxes.some((b) => !b.value.trim());
+      const empty = boxes.findIndex((b) => !b.value.trim());
+      focusBox(empty >= 0 ? empty : (i + 1) % boxes.length);
+      return;
+    }
     if (activeMs < cooldownUntil) {
       box.value = '';
       return;
@@ -1007,14 +1032,19 @@ function mountGame(container, ctx, settings) {
     hoverTile = -1;
   };
 
-  /** A box holds exactly one symbol; a finished one is checked right away. */
+  /** A box holds one symbol; party mode waits for the combined confirmation. */
   function checkBox(i) {
+    if (finished || isPaused || phase !== 'play') return;
     const box = boxes[i];
     const value = [...box.value.trim().toUpperCase()].pop() || '';
     box.value = value;
-    if (!value) return;
+    if (!value) {
+      if (isParty) partyCheck.disabled = true;
+      return;
+    }
     if (!LETTERS.includes(value) && !HANGUL.includes(value)) {
       box.value = '';
+      if (isParty) partyCheck.disabled = true;
       replayClass(slots[i], 'is-wrong');
       addFloater('알파벳이나 가~하 한 글자만', logical.w / 2, logical.h - 80, color.danger, 34);
       return;
@@ -1026,7 +1056,36 @@ function mountGame(container, ctx, settings) {
     if (e.isComposing) return; // Hangul is checked when composition ends
     checkBox(Number(e.target.dataset.box));
   };
-  const onBoxComposed = (e) => checkBox(Number(e.target.dataset.box));
+  const onBoxComposing = () => {
+    composing = true;
+    if (isParty) partyCheck.disabled = true;
+  };
+  const onBoxComposed = (e) => {
+    composing = false;
+    checkBox(Number(e.target.dataset.box));
+  };
+  const onPartySubmit = (e) => {
+    e.preventDefault();
+    if (!isParty || isPaused || finished || phase !== 'play' || composing) return;
+    const answers = boxes.map((b) => b.value.trim().toUpperCase());
+    if (answers.some((value) => !value)) return;
+    if (!targets.every((target, i) => target.letter === answers[i])) {
+      ctx.audio.playError();
+      partyFeedback.textContent = '오답입니다. 세 답을 다시 확인하세요.';
+      return;
+    }
+    solved = targets.length;
+    score = pts * solved;
+    targets.forEach((target, i) => {
+      target.solved = true;
+      solvedLetters.add(target.letter);
+      slots[i].classList.remove('is-active');
+      slots[i].classList.add('is-solved');
+    });
+    partyFeedback.textContent = '정답입니다! 세 숫자를 모두 찾았습니다.';
+    ctx.audio.playMatch(1);
+    endPhase('clear');
+  };
   const onBoxFocus = (e) => focusBox(Number(e.target.dataset.box));
   const onSlotAnimEnd = (e) => e.currentTarget.classList.remove('is-wrong', 'is-landed');
 
@@ -1041,9 +1100,11 @@ function mountGame(container, ctx, settings) {
   canvas.addEventListener('click', onWallClick);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', onPointerLeave);
+  partyForm.addEventListener('submit', onPartySubmit);
   for (const box of boxes) {
     box.addEventListener('input', onBoxInput);
     box.addEventListener('compositionend', onBoxComposed);
+    box.addEventListener('compositionstart', onBoxComposing);
     box.addEventListener('focus', onBoxFocus);
   }
   for (const slot of slots) slot.addEventListener('animationend', onSlotAnimEnd);
@@ -1063,9 +1124,11 @@ function mountGame(container, ctx, settings) {
       canvas.removeEventListener('click', onWallClick);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerleave', onPointerLeave);
+      partyForm.removeEventListener('submit', onPartySubmit);
       for (const box of boxes) {
         box.removeEventListener('input', onBoxInput);
         box.removeEventListener('compositionend', onBoxComposed);
+        box.removeEventListener('compositionstart', onBoxComposing);
         box.removeEventListener('focus', onBoxFocus);
       }
       for (const slot of slots) slot.removeEventListener('animationend', onSlotAnimEnd);

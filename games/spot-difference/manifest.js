@@ -3,6 +3,7 @@ import { SPOT_PICK_MODE, spotAsset, spotModeLabel } from './stages.js';
 
 export default {
   id: 'spot-difference',
+  popular: false,
   title: '틀린그림찾기',
   accent: 'magenta',
   tag: '매의 눈',

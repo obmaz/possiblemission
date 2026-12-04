@@ -18,7 +18,7 @@ export const TEMPLATE_PRESETS = [
   { id: 'hard', label: 'HARD', ko: '어려움', rounds: 10, timeSec: 45 },
 ];
 
-export const TEMPLATE_DEFAULT_PRESET = 'medium';
+export const TEMPLATE_DEFAULT_PRESET = 'easy';
 
 const codec = createModeCodec({
   fields: TEMPLATE_FIELDS,

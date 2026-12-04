@@ -30,7 +30,7 @@ export const SPOT_DIFFICULTIES = [
   { id: 'hard', label: 'HARD', ko: '어려움', count: 9, timeSec: 120, memorizeSec: 60 },
 ];
 
-export const SPOT_DEFAULT_PRESET = 'medium';
+export const SPOT_DEFAULT_PRESET = 'easy';
 
 export const SPOT_FIELDS = [
   { key: 'play', label: '플레이 방식', unit: '', options: [0, 1], valueLabels: ['혼자 (좌우 비교)', '다같이 (기억해서 찾기)'] },

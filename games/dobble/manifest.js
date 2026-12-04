@@ -3,6 +3,7 @@ import { DOBBLE_SETUP_MODE, dobbleModeLabel } from './settings.js';
 
 export default {
   id: 'dobble',
+  popular: false,
   title: '도블 스피드 매치',
   accent: 'gold',
   tag: '순발력',

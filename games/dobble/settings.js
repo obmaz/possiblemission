@@ -22,7 +22,7 @@ export const DOBBLE_PRESETS = [
   { id: 'god', label: 'GOD', ko: '신', symbolsPerCard: 17, rounds: 15, timeSec: 110, rotate: 1 },
 ];
 
-export const DOBBLE_DEFAULT_PRESET = 'medium';
+export const DOBBLE_DEFAULT_PRESET = 'easy';
 
 const codec = createModeCodec({
   fields: DOBBLE_FIELDS,

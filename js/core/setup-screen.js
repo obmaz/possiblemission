@@ -1,7 +1,7 @@
 /**
  * Shared difficulty/setup screen: solo-party switch (optional), preset cards, stepper fields,
  * a summary line and a start button. Each game passes its own presets/fields and mode-id codec;
- * the screen remembers the last choice per device and relaunches the game via `ctx.switchMode`.
+ * difficulty starts from the default preset on each visit; other options can be remembered.
  */
 
 const PLAY_MODES = [
@@ -21,7 +21,7 @@ const formatValue = (field, value) =>
  * @param {string} cfg.intro           HTML for the one-line intro (use <b> for highlights)
  * @param {object[]} cfg.fields        `{ key, label, unit, options, valueLabels? }`
  * @param {object[]} cfg.presets       `{ id, label, ko, ...field values }`
- * @param {string} cfg.defaultPreset   preset id used until the player has a saved choice
+ * @param {string} cfg.defaultPreset   initial difficulty on every visit
  * @param {(p: object) => string} cfg.presetMeta  text under a preset name
  * @param {(values: object) => string} cfg.describe  summary shown below the fields
  * @param {(mode: string) => object | null} cfg.parseMode
@@ -40,7 +40,7 @@ export function mountSetupScreen(container, ctx, cfg) {
   const normalize = cfg.normalize || ((v) => v);
 
   const last = cfg.parseMode(ctx.storage.getPref(cfg.prefKey, ''));
-  const source = last || { play: 0, ...presets.find((p) => p.id === cfg.defaultPreset) };
+  const source = { ...last, play: 0, ...presets.find((p) => p.id === cfg.defaultPreset) };
   let values = Object.fromEntries(fields.map((f) => [f.key, source[f.key] ?? f.options[0]]));
 
   const playLabels = typeof cfg.playSwitch === 'object' ? cfg.playSwitch : {};

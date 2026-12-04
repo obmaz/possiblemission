@@ -189,7 +189,7 @@ function mountGame(container, ctx, settings) {
   root.className = `game-root game-color-trap ${isParty ? 'is-party' : 'is-solo'}`;
   root.innerHTML = `
     <div class="ct-header">
-      <div class="ct-directive" data-ct-directive></div>
+      <span>색깔과 뜻의 함정</span>
       <div class="ct-badges">
         <span class="ct-combo" data-ct-combo hidden>🔥 x2</span>
         <span class="ct-round-pill" data-ct-round>1 / ${totalRounds}</span>
@@ -199,7 +199,10 @@ function mountGame(container, ctx, settings) {
 
     <div class="ct-stage" data-ct-stage></div>
 
-    <div class="ct-bottom" data-ct-bottom></div>
+    <div class="ct-answer-area">
+      <div class="ct-directive" data-ct-directive></div>
+      <div class="ct-bottom" data-ct-bottom></div>
+    </div>
   `;
   container.appendChild(root);
 
@@ -269,6 +272,14 @@ function mountGame(container, ctx, settings) {
           <span class="ct-word" ${colorAttributes(q.ink)}>${q.word.label}</span>
         </div>
       `;
+    }
+    stageEl.classList.toggle('is-revealed', partyRevealed);
+    if (partyRevealed) {
+      const color = COLOR_MAP.get(q.answerId);
+      stageEl.insertAdjacentHTML('beforeend', `<div class="ct-solution" role="status">
+        <span>정답 공개</span>
+        <strong class="ct-reveal-pill" ${color ? colorAttributes(color) : ''}>${q.answerLabel}</strong>
+      </div>`);
     }
   }
 
@@ -381,6 +392,7 @@ function mountGame(container, ctx, settings) {
     if (!isParty || partyRevealed) return;
     partyRevealed = true;
     ctx.audio.playHint();
+    renderStage();
     renderBottom();
   }
 

@@ -22,7 +22,7 @@ export const PIXEL_REVEAL_PRESETS = [
   { id: 'god', label: 'GOD', ko: '신', rounds: 8, revealSec: 15, startGrid: 4 },
 ];
 
-export const PIXEL_REVEAL_DEFAULT_PRESET = 'medium';
+export const PIXEL_REVEAL_DEFAULT_PRESET = 'easy';
 
 const codec = createModeCodec({
   fields: PIXEL_REVEAL_FIELDS,

@@ -173,6 +173,7 @@ function mountGame(container, ctx, settings) {
   let streak = 0;
   let maxStreak = 0;
   let partyRevealed = false;
+  let answerFeedback = '';
   let lastFrameMs = performance.now();
   let rafId = 0;
 
@@ -237,7 +238,7 @@ function mountGame(container, ctx, settings) {
 
     const showingAnswer = phase !== 'flash';
     statusEl.textContent = showingAnswer ? `정답: 「${p.target.label}」 ${p.targetCount}개!` : cue;
-    arenaEl.innerHTML = `
+    const grid = `
       <div class="fc-icon-grid" style="--fc-columns:${p.columns};--fc-rows:${p.rows};" aria-hidden="true">
         ${p.nodes.map((node) => {
           const row = Math.floor(node.slot / p.columns) + 1;
@@ -249,11 +250,26 @@ function mountGame(container, ctx, settings) {
         }).join('')}
       </div>
     `;
+    arenaEl.innerHTML = showingAnswer ? `
+      <div class="fc-review">
+        <div class="fc-review__picture">${grid}</div>
+        <div class="fc-solution" role="status">
+          <span>${answerFeedback || '정답 공개'}</span>
+          <p>「${p.target.label}」은 몇 개?</p>
+          <strong>${p.targetCount}개</strong>
+        </div>
+      </div>` : grid;
   }
 
   function renderBottom() {
     const p = problems[roundIndex];
     if (!p) return;
+    const inputForm = `<form class="fc-answer" data-count-form autocomplete="off">
+      <label for="fc-count-input">개수 입력</label>
+      <input id="fc-count-input" data-count-input inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="아이콘 개수 입력" placeholder="?" />
+      <button type="submit" class="fc-mc-btn fc-mc-btn--next">확인</button>
+      <p data-count-feedback role="status"></p>
+    </form>`;
 
     if (!isParty) {
       if (phase !== 'ask') {
@@ -261,6 +277,7 @@ function mountGame(container, ctx, settings) {
         return;
       }
       bottomEl.innerHTML = `
+        ${inputForm}
         <div class="fc-choices" role="group" aria-label="개수 선택지">
           ${p.choices
             .map(
@@ -277,13 +294,14 @@ function mountGame(container, ctx, settings) {
     }
 
     bottomEl.innerHTML = `
+      ${phase === 'ask' && !partyRevealed ? inputForm : ''}
       <div class="fc-party-controls">
         <div class="fc-party-status">
           ${
             partyRevealed
               ? `정답: <strong style="color:${p.target.color};">${p.target.label} ${p.targetCount}개</strong>`
               : phase === 'ask'
-                ? '🎙️ 먼저 개수를 외치는 사람 승리!'
+                ? '개수를 입력해 확인하세요 · 오답 페널티 없음'
                 : '👀 화면 집중!'
           }
         </div>
@@ -309,6 +327,7 @@ function mountGame(container, ctx, settings) {
     }
     if (next === 'ready') {
       partyRevealed = false;
+      answerFeedback = '';
       if (meterEl) meterEl.style.width = '100%';
     } else if (next === 'flash') {
       ctx.audio.playTick();
@@ -352,6 +371,7 @@ function mountGame(container, ctx, settings) {
     if (!p) return;
 
     answerTimeMs += activePlayMs - answerStartMs;
+    answerFeedback = pickedCount === p.targetCount ? '정답!' : `오답 · 입력 ${pickedCount}개`;
     if (pickedCount === p.targetCount) {
       correctCount += 1;
       streak += 1;
@@ -383,6 +403,25 @@ function mountGame(container, ctx, settings) {
     if (roundIndex >= totalRounds) finishGame();
     else enterPhase('ready');
   }
+
+  const onCountSubmit = (e) => {
+    e.preventDefault();
+    if (isPaused || finished || phase !== 'ask' || partyRevealed) return;
+    const input = bottomEl.querySelector('[data-count-input]');
+    const raw = input.value.trim();
+    if (!/^\d+$/.test(raw)) return;
+    const picked = Number(raw);
+    if (!isParty) {
+      handleSoloAnswer(picked);
+    } else if (picked === problems[roundIndex].targetCount) {
+      answerFeedback = '정답!';
+      revealPartyAnswer();
+    } else {
+      ctx.audio.playError();
+      bottomEl.querySelector('[data-count-feedback]').textContent = '오답입니다. 다시 입력하세요.';
+      input.select();
+    }
+  };
 
   const onClick = (e) => {
     if (isPaused || finished) return;
@@ -419,6 +458,7 @@ function mountGame(container, ctx, settings) {
   };
 
   root.addEventListener('click', onClick);
+  root.addEventListener('submit', onCountSubmit);
   window.addEventListener('keydown', onKeyDown);
 
   const offPause = ctx.onPause((paused) => {
@@ -459,6 +499,7 @@ function mountGame(container, ctx, settings) {
       unmounted = true;
       if (rafId) cancelAnimationFrame(rafId);
       root.removeEventListener('click', onClick);
+      root.removeEventListener('submit', onCountSubmit);
       window.removeEventListener('keydown', onKeyDown);
       offPause();
     },

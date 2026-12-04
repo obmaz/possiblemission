@@ -98,6 +98,7 @@ function mountGame(container, ctx, settings) {
           .join('')}
       </div>
       <button type="submit" class="fa-answer__ok">확인</button>
+      <p class="fa-answer__feedback" data-answer-feedback role="status"></p>
     </form>
     <div class="fa-party-panel" data-party-panel hidden>
       <p class="fa-party-panel__status" data-party-status>👀 가장 먼저 합계를 외치는 사람 승리!</p>
@@ -117,13 +118,14 @@ function mountGame(container, ctx, settings) {
   const captionEl = root.querySelector('[data-caption]');
   const answerForm = root.querySelector('[data-answer]');
   const answerInput = root.querySelector('[data-input]');
+  const answerFeedback = root.querySelector('[data-answer-feedback]');
   const partyPanel = root.querySelector('[data-party-panel]');
   const partyStatusEl = root.querySelector('[data-party-status]');
   const mcRevealBtn = root.querySelector('[data-mc-reveal]');
   const mcNextBtn = root.querySelector('[data-mc-next]');
   const finePointer = !window.matchMedia?.('(pointer: coarse)').matches;
   // On touch screens the on-screen keypad replaces the native keyboard
-  if (!finePointer) answerInput.readOnly = true;
+  if (!finePointer && !isParty) answerInput.readOnly = true;
 
   let problemIdx = 0;
   let phase = 'ready'; // ready | flash | answer | feedback | ended
@@ -171,19 +173,17 @@ function mountGame(container, ctx, settings) {
       setStage('', '', '');
     } else if (next === 'answer') {
       answerStartMs = activeMs;
+      answerInput.value = '';
+      answerFeedback.textContent = '';
+      answerForm.hidden = false;
+      stageEl.hidden = true;
       if (isParty) {
-        stageEl.hidden = false;
-        answerForm.hidden = true;
         partyPanel.hidden = false;
         if (mcRevealBtn) mcRevealBtn.disabled = false;
         if (mcNextBtn) mcNextBtn.textContent = problemIdx + 1 >= problems.length ? '🏁 결과 보기 (Enter)' : '다음 문제 → (Enter)';
-        if (partyStatusEl) partyStatusEl.textContent = '👀 가장 먼저 합계를 외치는 사람 승리!';
-        setStage(`문제 ${problemIdx + 1} / ${problems.length}`, '?', '먼저 합계를 외치세요!', 'ready');
+        if (partyStatusEl) partyStatusEl.textContent = '합계를 입력해 확인하세요 · 오답 페널티 없음';
       } else {
-        stageEl.hidden = true;
         partyPanel.hidden = true;
-        answerForm.hidden = false;
-        answerInput.value = '';
         if (finePointer) answerInput.focus({ preventScroll: true });
       }
     }
@@ -193,6 +193,8 @@ function mountGame(container, ctx, settings) {
   function revealPartyAnswer() {
     if (!isParty || phase !== 'answer' || partyRevealed) return;
     partyRevealed = true;
+    answerForm.hidden = true;
+    stageEl.hidden = false;
     ctx.audio.playMatch(1);
     if (mcRevealBtn) mcRevealBtn.disabled = true;
     if (partyStatusEl) partyStatusEl.textContent = '정답이 공개되었습니다!';
@@ -247,8 +249,20 @@ function mountGame(container, ctx, settings) {
       return;
     }
     const took = activeMs - answerStartMs;
-    answerTimeMs += took;
     const ok = Number(raw) === problem().total;
+    if (isParty) {
+      if (ok) {
+        revealPartyAnswer();
+        counterEl.textContent = '정답!';
+        partyStatusEl.textContent = '정답입니다! 다음 문제로 넘어가세요.';
+      } else {
+        ctx.audio.playError();
+        answerFeedback.textContent = '오답입니다. 다시 입력하세요.';
+        answerInput.select();
+      }
+      return;
+    }
+    answerTimeMs += took;
     if (ok) {
       correctCount += 1;
       streak += 1;

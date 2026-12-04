@@ -3,6 +3,7 @@
    ========================================================================== */
 
 .game-flash-anzan {
+  container-type: inline-size;
   --setup-accent: var(--neon-cyan);
   --setup-accent-soft: rgba(11, 132, 198, 0.08);
   --fa-accent: var(--neon-cyan);
@@ -53,6 +54,8 @@
   align-items: center;
   gap: 10px;
   text-align: center;
+  width: 100%;
+  min-width: 0;
 }
 
 .game-flash-anzan .fa-stage[hidden],
@@ -73,7 +76,7 @@
 .game-flash-anzan .fa-number {
   min-height: 1.15em;
   font-family: var(--font-display);
-  font-size: clamp(5rem, 16vw, 11rem);
+  font-size: clamp(4rem, 18cqw, 12rem);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -99,12 +102,19 @@
 }
 
 .game-flash-anzan .fa-caption {
-  max-width: 80%;
+  max-width: 96%;
   min-height: 1.4em;
   margin: 0;
   color: var(--text-muted);
   font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   word-break: keep-all;
+}
+
+.game-flash-anzan .fa-stage:is([data-tone='correct'], [data-tone='wrong']) .fa-caption {
+  font-size: clamp(1.25rem, 3.2cqw, 2.6rem);
+  font-weight: 700;
 }
 
 /* --- Answer --------------------------------------------------------------- */
@@ -121,6 +131,27 @@
   color: var(--text-secondary);
   font-weight: 700;
 }
+
+.game-flash-anzan .fa-answer__feedback {
+  margin: 0;
+  color: var(--neon-crimson);
+  font-weight: 800;
+  text-align: center;
+}
+
+.game-flash-anzan .fa-answer__feedback:empty { display: none; }
+
+.game-flash-anzan.is-party .fa-answer {
+  width: min(100%, 480px);
+  grid-template-columns: minmax(0, 1fr) 100px;
+  grid-template-areas: 'title title' 'input submit' 'feedback feedback';
+  align-items: center;
+}
+.game-flash-anzan.is-party .fa-answer__title { grid-area: title; font-size: 1.4rem; }
+.game-flash-anzan.is-party .fa-answer__input { grid-area: input; }
+.game-flash-anzan.is-party .fa-answer__ok { grid-area: submit; }
+.game-flash-anzan.is-party .fa-answer__feedback { grid-area: feedback; }
+.game-flash-anzan.is-party .fa-keypad { display: none; }
 
 .game-flash-anzan .fa-answer__input {
   width: 100%;
@@ -271,6 +302,15 @@
   .game-flash-anzan :is(.fa-answer__input, .fa-key, .fa-answer__ok) {
     height: 44px;
   }
+
+  .game-flash-anzan.is-party .fa-stage .fa-number { font-size: clamp(3rem, 12cqw, 6rem); }
+  .game-flash-anzan .fa-stage:is([data-tone='correct'], [data-tone='wrong']) .fa-caption {
+    font-size: clamp(1rem, 3.2cqw, 1.25rem);
+    line-height: 1.35;
+  }
+  .game-flash-anzan.is-party .fa-party-panel { padding: 6px; gap: 6px; }
+  .game-flash-anzan.is-party .fa-mc-btn { min-height: 40px; padding: 8px; }
+  .game-flash-anzan.is-party:has(.fa-stage:not([hidden])) .fa-party-panel__status { display: none; }
 }
 
 @media (max-height: 520px) and (min-width: 520px) {

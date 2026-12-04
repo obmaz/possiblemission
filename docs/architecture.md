@@ -31,7 +31,7 @@
 ```
 games/<id>/
   manifest.js   export default { title, accent, tag, players, timeHint, summary,
-                                 defaultMode, modeLabel(modeId) → string('' = 잘못된 id), cardArt }
+                                 defaultMode, modeLabel(modeId) → string('' = 잘못된 id), cardArt, popular? }
   index.js      export function mount(container, ctx) → { unmount(), idle? }
   style.css     .game-<id> 스코프, @keyframes 접두사, 로비 카드 그림(.game-card__…-art)
   index.html    단독 실행 페이지 (body[data-game="<id>"])
@@ -62,7 +62,7 @@ games/<id>/
 | `seed.js` | `createRng`(FNV-1a 해시 + Mulberry32), `shuffleSeeded`, `pickSeeded`, `pickDispersed` |
 | `clock.js` | `frameDeltaMs`는 프레임 간격을 0~120ms로 제한한다. `bindClock`과 `bindScore`는 표시할 값이 바뀔 때만 DOM을 갱신한다. |
 | `mode-codec.js` | 설정형 게임의 모드 id 코덱(`matchPreset`·`modeId`·`parse`·`label`). 게임은 필드·프리셋만 선언 |
-| `setup-screen.js` | 프리셋 카드 + 스테퍼 + (선택) 혼자/다같이 스위치 + 시작 버튼. 게임이 프리셋·필드·모드 코덱을 넘김. `styles/setup.css`와 한 쌍 |
+| `setup-screen.js` | 프리셋 카드 + 스테퍼 + (선택) 혼자/다같이 스위치 + 시작 버튼. 매번 EASY로 시작하며 그림 선택 같은 프리셋 외 설정은 기억함. 게임이 프리셋·필드·모드 코덱을 넘김. `styles/setup.css`와 한 쌍 |
 | `rules.js` | 공정성 상수: 오답 후 입력 잠금 `WRONG_INPUT_COOLDOWN_MS`, 터치 여유 `TOUCH_HIT_SLOP` |
 | `storage.js` | 프로필, 최고 기록, 시드 이력, 음소거, 게임별 선호값(메모리 폴백 포함) |
 | `ui.js`, `qr.js`, `audio.js`, `dom.js` | 토스트·컨페티·모달, QR 인코더, 효과음 합성, `escapeHtml` |

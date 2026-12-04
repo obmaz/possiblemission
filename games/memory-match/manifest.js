@@ -3,6 +3,7 @@ import { MEMORY_SETUP_MODE, memoryModeLabel } from './settings.js';
 
 export default {
   id: 'memory-match',
+  popular: false,
   title: '메모리 매치',
   accent: 'violet',
   tag: '단기기억',

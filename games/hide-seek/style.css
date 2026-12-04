@@ -44,6 +44,17 @@
   background: var(--bg-surface-soft);
 }
 
+.game-hide-seek .df-party-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+}
+.game-hide-seek .df-party-check p { margin: 0; font-weight: 700; text-align: center; }
+.game-hide-seek .df-footer { display: grid; gap: 6px; }
+.game-hide-seek.is-party .df-overlay__body { font-size: clamp(1.4rem, 3vw, 2.8rem); font-weight: 800; }
+
 .game-hide-seek .df-stats {
   display: flex;
   width: 100%;
@@ -380,6 +391,9 @@
   }
 
   .game-hide-seek.df-play .df-help { display: none; }
+  .game-hide-seek.df-play:not(.is-party) .df-footer { display: none; }
+  .game-hide-seek.df-play.is-party { grid-template-rows: minmax(0, 1fr) auto; }
+  .game-hide-seek.df-play.is-party .df-footer { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

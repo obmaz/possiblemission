@@ -206,10 +206,10 @@ export function mount(container, ctx) {
     const cleared = foundCount === targetCount;
     const timeBonus = cleared ? Math.round(Math.max(0, remainingSec) * 50) : 0;
     const streakBonus = maxStreak * 120;
-    const perfectBonus = cleared && wrongTaps === 0 && hintsUsed === 0 ? 1000 : 0;
+    const perfectBonus = cleared && (isParty || wrongTaps === 0) && hintsUsed === 0 ? 1000 : 0;
     return Math.max(
       0,
-      base + timeBonus + streakBonus + perfectBonus - hintsUsed * 350 - wrongTaps * 50
+      base + timeBonus + streakBonus + perfectBonus - hintsUsed * 350 - (isParty ? 0 : wrongTaps * 50)
     );
   }
 
@@ -453,11 +453,11 @@ export function mount(container, ctx) {
       return;
     }
 
-    // Wrong tap feedback (party mode has no time penalty)
+    // Shared-screen misses only give feedback; they never affect score, time or input.
     wrongTaps += 1;
-    streak = 0;
-    cooldownUntilMs = activePlayMs + WRONG_INPUT_COOLDOWN_MS;
     if (!isParty) {
+      streak = 0;
+      cooldownUntilMs = activePlayMs + WRONG_INPUT_COOLDOWN_MS;
       remainingSec = Math.max(0, remainingSec - MISS_TIME_PENALTY_SEC);
     }
 

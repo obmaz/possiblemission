@@ -377,6 +377,9 @@ function mountGame(container, ctx, settings) {
     partyRevealed = true;
     partyFrozen = true;
     ctx.audio.playHint();
+    bannerEl.hidden = false;
+    bannerEl.dataset.tone = 'success';
+    bannerEl.textContent = `정답: ${rounds[roundIndex].item.label}`;
     drawCurrentFrame();
     renderBottom();
   }

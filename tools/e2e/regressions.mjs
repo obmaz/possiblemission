@@ -1,3 +1,4 @@
+import { launchCard } from './helpers.mjs';
 import assert from 'node:assert/strict';
 
 async function checkMemoryAndNavigation(page, base) {
@@ -6,10 +7,10 @@ async function checkMemoryAndNavigation(page, base) {
   const standaloneUrl = page.url();
   assert.equal(new URL(standaloneUrl).searchParams.get('mode'), 'setup');
   await page.click('.game-hud a');
-  await page.locator('.game-card').first().waitFor();
+  await page.locator('.game-card:visible').first().waitFor();
   assert.equal(new URL(page.url()).searchParams.get('seed'), 'REVIEW42');
 
-  await page.click('[data-game-id="memory-match"] [data-launch-game]');
+  await launchCard(page, 'memory-match');
   await page.focus('[data-preset="medium"]');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.getAttribute('[data-preset="easy"]', 'aria-checked'), 'true');
@@ -114,11 +115,11 @@ async function checkPendingLaunch(page, base) {
   });
   await page.goto(`${base}/?seed=REVIEW42`);
   const pending = page.waitForRequest('**/games/dobble/index.js');
-  await page.click('[data-game-id="dobble"] [data-launch-game]');
+  await launchCard(page, 'dobble');
   await pending;
   try {
     await page.click('#hud-exit-btn');
-    await page.click('[data-game-id="color-trap"] [data-launch-game]');
+    await launchCard(page, 'color-trap');
     await page.locator('.game-color-trap.setup').waitFor();
   } finally {
     release();

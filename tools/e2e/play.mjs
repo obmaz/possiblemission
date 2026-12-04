@@ -1,3 +1,4 @@
+import { launchCard } from './helpers.mjs';
 // Full-play E2E: plays every game to completion using the same seeded generators the
 // games use, so any hitbox / determinism / flow regression fails loudly.
 // Usage (from tools/e2e):  npm install && npx playwright install chromium && npm test
@@ -7,6 +8,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { root, startServer } from './server.mjs';
 import { verifyRegressionPaths } from './regressions.mjs';
+import { verifyWorkshopPaths } from './workshop.mjs';
 
 const { server, base } = await startServer();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -22,7 +24,7 @@ const resultStatus = () => page.textContent('.result-hero__status').catch(() => 
 
 /* ---------- Spot difference: setup → every picture on hard, clicked to completion ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
+await launchCard(page, 'spot-difference');
 await page.waitForSelector('.setup');
 out.spotCardHasSelect = await page.evaluate(() => !!document.querySelector('.game-card[data-game-id="spot-difference"] select'));
 out.spotPresets = await page.$$eval('[data-preset]', (els) => els.map((e) => e.dataset.preset).join(','));
@@ -45,7 +47,7 @@ const selectSpotStage = async (label) => {
 out.spot = {};
 for (const { id: stageId, shortKo } of stages) {
   await page.goto(`${base}/?seed=${SEED}`);
-  await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
+  await launchCard(page, 'spot-difference');
   await page.waitForSelector('.setup');
   await selectSpotStage(shortKo);
   await page.click('[data-preset="hard"]');
@@ -72,7 +74,7 @@ for (const { id: stageId, shortKo } of stages) {
 /* ---------- Spot difference cafe-easy: rendered diffs match anomalies 1:1 ---------- */
 {
   await page.goto(`${base}/?seed=${SEED}`);
-  await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
+  await launchCard(page, 'spot-difference');
   await page.waitForSelector('.setup');
   await selectSpotStage('카페');
   await page.click('[data-preset="easy"]');
@@ -124,14 +126,14 @@ for (const { id: stageId, shortKo } of stages) {
 
 /* ---------- 틀린그림찾기 quick start: difficulty only, picture from the room seed ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
+await launchCard(page, 'spot-difference');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
 await page.waitForSelector('[data-sd-canvas="orig"]');
 const quickMode1 = new URL(page.url()).searchParams.get('mode');
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
+await launchCard(page, 'spot-difference');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
@@ -141,7 +143,7 @@ out.spotQuickStart = quickMode1 === new URL(page.url()).searchParams.get('mode')
 /* ---------- 틀린그림찾기 다같이(기억해서 찾기): 기본 60초 외우기 → 중간 시작 → 1장 변형 그림에서 찾기 ---------- */
 {
   await page.goto(`${base}/?seed=${SEED}`);
-  await page.click('.game-card[data-game-id="spot-difference"] [data-launch-game]');
+  await launchCard(page, 'spot-difference');
   await page.waitForSelector('.setup');
   await page.click('[data-playmode="1"]');
   await page.click('[data-preset="easy"]');
@@ -195,7 +197,7 @@ out.spotQuickStart = quickMode1 === new URL(page.url()).searchParams.get('mode')
 
 /* ---------- 도블 스피드 매치: projective plane math + KRRI/KTX + setup → full play + result buttons ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.waitForSelector('.game-card');
+await page.waitForSelector('.game-card:visible');
 out.noInviteCopyBtn = await page.evaluate(() => !document.getElementById('copy-invite-btn'));
 out.heroToolsInBanner = await page.evaluate(() => Boolean(
   document.querySelector('#hero-banner #lobby-mute-btn svg')
@@ -205,17 +207,17 @@ out.compactCards = await page.evaluate(() => {
   const noOldText = !document.querySelector('.game-card__sub-en, .game-card__hook');
   const titlesInBody = document.querySelectorAll('.game-card__body .game-card__pb-bar .game-card__title').length === 8;
   const summaries = document.querySelectorAll('.game-card__pb-bar .game-card__summary').length === 8;
-  const soloOnly = ['dobble', 'memory-match', 'hide-seek'].every((id) => {
+  const soloOnly = ['dobble', 'memory-match'].every((id) => {
     const c = document.querySelector(`.game-card[data-game-id="${id}"]`);
     return c?.querySelector('[data-player-icon="solo"]') && !c?.querySelector('[data-player-icon="group"]');
   });
-  const bothModes = ['spot-difference', 'flash-anzan', 'color-trap', 'pixel-reveal', 'flash-count'].every((id) => {
+  const bothModes = ['spot-difference', 'flash-anzan', 'hide-seek', 'color-trap', 'pixel-reveal', 'flash-count'].every((id) => {
     const c = document.querySelector(`.game-card[data-game-id="${id}"]`);
     return c?.querySelector('[data-player-icon="solo"]') && c?.querySelector('[data-player-icon="group"]');
   });
   return noOldText && titlesInBody && summaries && soloOnly && bothModes;
 });
-await page.click('.game-card[data-game-id="dobble"] [data-launch-game]');
+await launchCard(page, 'dobble');
 await page.waitForSelector('.setup');
 out.dobbleMathValid = await page.evaluate(async () => {
   const { buildProjectiveDeck, generateDobbleRun } = await import('/games/dobble/index.js');
@@ -268,7 +270,7 @@ out.resultButtons = await page.evaluate(() => {
 
 /* ---------- 플래시 암산: countdown, setup → full play ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="flash-anzan"] [data-launch-game]');
+await launchCard(page, 'flash-anzan');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
@@ -293,7 +295,7 @@ out.anzan = `${await resultStatus()} · ${(await page.$$eval('.result-stat-box',
 /* ---------- 메모리 매치: lobby → in-game difficulty ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
 out.lobbyHasSelect = await page.evaluate(() => Boolean(document.querySelector('.game-card select, #hall-of-fame, .game-card__pb-pill')));
-await page.click('.game-card[data-game-id="memory-match"] [data-launch-game]');
+await launchCard(page, 'memory-match');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
@@ -302,7 +304,7 @@ out.memoryMode = new URL(page.url()).searchParams.get('mode');
 
 /* ---------- 숫자 숨바꼭질: setup screen → custom settings → full play ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="hide-seek"] [data-launch-game]');
+await launchCard(page, 'hide-seek');
 await page.waitForSelector('.setup');
 out.hideSeekPresets = await page.$$eval('[data-preset]', (els) => els.map((e) => e.dataset.preset).join(','));
 await page.click('[data-preset="hard"]');
@@ -362,10 +364,10 @@ out.hideSeekRules = await page.evaluate(async () => {
 });
 // A fresh launch from the lobby always starts in setup.
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="hide-seek"] [data-launch-game]');
+await launchCard(page, 'hide-seek');
 out.hideSeekSetupAgain = Boolean(await page.waitForSelector('.setup', { timeout: 4000 }).catch(() => null));
-// …and remembers the last settings
-out.hideSeekRemembersLast = (await page.textContent('[data-field="revealSec"] [data-value]')) === '4초';
+// Every new setup starts at EASY, including after a custom run
+out.hideSeekStartsEasy = (await page.getAttribute('[data-preset="easy"]', 'aria-checked')) === 'true';
 
 /* ---------- Determinism: same seed+mode twice → same layout ---------- */
 out.deterministic = await page.evaluate(async () => {
@@ -429,7 +431,7 @@ out.hideSeekWaveInvariant = await page.evaluate(async () => {
   const checkViewport = async (width, height, gameId, titleSel) => {
     await page.setViewportSize({ width, height });
     await page.goto(`${base}/?seed=${SEED}`);
-    await page.click(`.game-card[data-game-id="${gameId}"] [data-launch-game]`);
+    await launchCard(page, gameId);
     await page.waitForSelector(titleSel);
     return page.evaluate((sel) => {
       const hud = document.getElementById('game-hud').getBoundingClientRect();
@@ -458,7 +460,7 @@ out.hideSeekWaveInvariant = await page.evaluate(async () => {
 
 /* ---------- 컬러 트랩: setup → solo full play + party mode check ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="color-trap"] [data-launch-game]');
+await launchCard(page, 'color-trap');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
@@ -485,7 +487,7 @@ await page.waitForSelector('.arcade-modal', { timeout: 4000 }).catch(() => {});
 out.colorTrapSolo = `${await resultStatus()} · ${ctAnswers.length}q`;
 
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="color-trap"] [data-launch-game]');
+await launchCard(page, 'color-trap');
 await page.waitForSelector('.setup');
 await page.click('[data-playmode="1"]');
 await page.click('[data-preset="easy"]');
@@ -510,7 +512,7 @@ await page.waitForSelector('.ct-word');
 await afterCountdown();
 await page.focus('[data-mc-reveal]');
 await page.keyboard.press('Enter');
-out.colorTrapFocusedReveal = await page.locator('.ct-reveal-pill').isVisible();
+out.colorTrapFocusedReveal = await page.locator('.ct-solution .ct-reveal-pill').isVisible();
 await page.click('[data-mc-next]');
 out.colorTrapGod = await page.locator('.ct-stage').evaluate((stage) => {
   const tiles = [...stage.querySelectorAll('.ct-grid-tile')];
@@ -536,7 +538,7 @@ out.pixelRevealPool = await page.evaluate(async () => {
   return { count: REVEAL_ITEMS.length, uniqueIds: ids.size, uniqueLabels: labels.size, allOk: statuses.every((s) => s === 200) };
 });
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="pixel-reveal"] [data-launch-game]');
+await launchCard(page, 'pixel-reveal');
 await page.waitForSelector('.setup');
 await page.click('[data-playmode="1"]');
 await page.click('[data-preset="easy"]');
@@ -552,7 +554,7 @@ out.pixelRevealNoOverlap = await page.evaluate(() => {
 });
 
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="pixel-reveal"] [data-launch-game]');
+await launchCard(page, 'pixel-reveal');
 await page.waitForSelector('.setup');
 await page.click('[data-playmode="0"]');
 await page.click('[data-preset="easy"]');
@@ -586,7 +588,7 @@ out.pixelRevealSolo = `${await resultStatus()} · ${prAnswers.length}q`;
 
 /* ---------- 찰나의 카운팅: setup → solo full play + party mode check ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
-await page.click('.game-card[data-game-id="flash-count"] [data-launch-game]');
+await launchCard(page, 'flash-count');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
 await page.click('[data-field="flashSec"] [data-step="1"]');
@@ -691,6 +693,7 @@ for (const id of await page.evaluate(async () => (await import('/games/registry.
 
 out.consoleErrors = errors;
 await verifyRegressionPaths(browser, base);
+await verifyWorkshopPaths(browser, base);
 console.log(JSON.stringify(out, null, 2));
 await browser.close();
 server.close();
@@ -724,9 +727,9 @@ if (out.resultButtons?.labels?.join(',') !== '로비,난이도 변경,재도전'
 }
 if (!out.deterministic) failures.push('determinism');
 if (out.hideSeekPresets !== 'easy,medium,hard,extreme,insane,god') failures.push('hide & seek presets');
-if (!/^custom-60-40-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
+if (!/^custom-0-60-40-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
 if (out.hideSeekWaveInvariant !== 'ok') failures.push(`hide & seek wave invariant: ${out.hideSeekWaveInvariant}`);
-if (!out.hideSeekRemembersLast) failures.push('hide & seek setup does not remember the last settings');
+if (!out.hideSeekStartsEasy) failures.push('hide & seek setup did not reset to EASY');
 if (!cleared(out.colorTrapSolo) || !out.colorTrapParty) failures.push(`color-trap: ${out.colorTrapSolo} / party=${out.colorTrapParty}`);
 const brightYellow = 'rgb(255, 229, 0)';
 if (out.colorTrapYellow.word !== brightYellow || !out.colorTrapYellow.outlined || out.colorTrapYellow.answer !== brightYellow) {

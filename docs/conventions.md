@@ -10,7 +10,7 @@
 | 다같이 모드 여부 (코드) | `isParty` | `boolean` (`settings.play === 1`) | CSS 상태 클래스는 `.is-party` |
 | 다같이 모드 (UI 라벨) | `혼자 (...)` / `다같이 (...)` | 예: `혼자 (선택지)` · `다같이 (한 화면)` | `setup-screen.js`의 `playSwitch` 사용 |
 | 난이도 프리셋 ID | `id` | `'easy'` · `'medium'` · `'hard'` (필수) | 확장 시 `'extreme'`, `'insane'`, `'god'` |
-| 난이도 프리셋 라벨 | `label` / `ko` | `'EASY'`/`'쉬움'`, `'MEDIUM'`/`'보통'`, `'HARD'`/`'어려움'` | 기본 프리셋(`*_DEFAULT_PRESET`)은 `'medium'` |
+| 난이도 프리셋 라벨 | `label` / `ko` | `'EASY'`/`'쉬움'`, `'MEDIUM'`/`'보통'`, `'HARD'`/`'어려움'` | 기본 프리셋(`*_DEFAULT_PRESET`)은 `'easy'`, 저장값과 무관하게 새 설정 화면에서 적용 |
 | 모드 ID | `mode` | `'setup'` · `'<preset>'` · `'<preset>-party'` · `'custom-...'` | URL `?mode=` 및 `ctx.rng` 시드에 사용 |
 | 마지막 설정 저장 키 | `LAST_MODE_PREF` | `'<camelCase>LastMode'` | `ctx.storage.getPref/setPref` 사용 |
 | 룸 시드 | `seed` | 대문자 `[A-Z0-9-_]`, 기본 `'MISSION-1'` | 같은 시드·모드 = 100% 동일 문제 |
@@ -19,10 +19,11 @@
 
 - **`manifest.js`**:
   - `players`: `'solo' | 'both' | 'party'`
+  - `popular`: 생략 시 인기 게임에 포함, `false`이면 모든 게임 보기에서만 표시
   - `defaultMode`: `*_SETUP_MODE` (`'setup'`)
   - `modeLabel`: `settings.js`의 `*ModeLabel` 함수 연결
 - **`settings.js`** (틀린그림찾기는 `stages.js`):
-  - 상수: `<GAME>_SETUP_MODE = 'setup'`, `<GAME>_FIELDS`, `<GAME>_PRESETS`, `<GAME>_DEFAULT_PRESET = 'medium'`
+  - 상수: `<GAME>_SETUP_MODE = 'setup'`, `<GAME>_FIELDS`, `<GAME>_PRESETS`, `<GAME>_DEFAULT_PRESET = 'easy'`
   - 함수: `createModeCodec` 기반 `match<Game>Preset`, `<game>ModeId`, `parse<Game>Mode`, `<game>ModeLabel`
 - **`index.js`**:
   - 진입점: `export function mount(container, ctx)`

@@ -35,7 +35,7 @@ export const COLOR_TRAP_PRESETS = [
   { id: 'god', label: 'GOD', ko: '신', rounds: 20, timeSec: 190, modeMix: 5 },
 ];
 
-export const COLOR_TRAP_DEFAULT_PRESET = 'medium';
+export const COLOR_TRAP_DEFAULT_PRESET = 'easy';
 
 const codec = createModeCodec({
   fields: COLOR_TRAP_FIELDS,

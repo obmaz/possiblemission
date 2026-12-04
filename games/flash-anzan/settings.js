@@ -23,7 +23,7 @@ export const ANZAN_PRESETS = [
   { id: 'god', label: 'GOD', ko: '신', digits: 3, count: 15, intervalSec: 2, problems: 5 },
 ];
 
-export const ANZAN_DEFAULT_PRESET = 'medium';
+export const ANZAN_DEFAULT_PRESET = 'easy';
 
 const codec = createModeCodec({
   fields: ANZAN_FIELDS,

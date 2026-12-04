@@ -24,7 +24,7 @@ export const MEMORY_PRESETS = [
   { id: 'hard', label: 'HARD', ko: '어려움', grid: 2, timeSec: 100, previewSec: 5 },
 ];
 
-export const MEMORY_DEFAULT_PRESET = 'medium';
+export const MEMORY_DEFAULT_PRESET = 'easy';
 
 const LEGACY_GRID_MAP = { '4x3': 'easy', '4x4': 'medium', '6x4': 'hard' };
 

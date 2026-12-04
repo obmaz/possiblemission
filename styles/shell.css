@@ -23,6 +23,7 @@
 }
 
 .game-hud {
+  container-type: inline-size;
   position: relative;
   flex-shrink: 0;
   z-index: var(--z-hud);
@@ -54,6 +55,7 @@
 }
 
 .hud-btn {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -254,11 +256,17 @@
     min-height: 40px;
     min-width: 40px;
   }
-  .hud-btn--icon,
-  .game-hud__actions .hud-btn {
+  .hud-btn--icon {
     width: 40px;
     height: 40px;
   }
+}
+
+/* The cabinet can be narrow even on a wide, short viewport. */
+@container (max-width: 760px) {
+  .game-hud__actions .hud-btn__label { display: none; }
+  .game-hud__actions .hud-btn { width: 40px; height: 40px; padding: 0; }
+  .game-hud__seed { display: none; }
 }
 
 @media (max-height: 520px) and (max-width: 899px) {
