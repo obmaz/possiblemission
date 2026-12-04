@@ -18,21 +18,25 @@ const SETUP_LABEL = '난이도 설정';
  * @param {object[]} cfg.presets      `{ id, label, ...field values }`
  * @param {(values: object) => string} cfg.customLabel  e.g. "10문제" → label "커스텀 10문제"
  * @param {(values: object) => boolean} [cfg.validate]  extra rule for custom values
+ * @param {object} [cfg.partyDefaults]  canonical values for settings that have no effect in party mode
  */
-export function createModeCodec({ setupMode = 'setup', fields, presets, customLabel, validate = () => true }) {
+export function createModeCodec({ setupMode = 'setup', fields, presets, customLabel, validate = () => true, partyDefaults = {} }) {
   const hasPlay = fields.some((f) => f.key === 'play');
   const settingKeys = fields.filter((f) => f.key !== 'play').map((f) => f.key);
+  const partyKeys = settingKeys.filter((key) => !Object.hasOwn(partyDefaults, key));
   const scaleOf = (field) => field.scale ?? 1;
 
   /** The preset whose values equal `values` (play is not part of a preset), or null. */
   function matchPreset(values) {
-    return presets.find((p) => settingKeys.every((k) => p[k] === values[k])) ?? null;
+    const keys = values.play === 1 ? partyKeys : settingKeys;
+    return presets.find((p) => keys.every((k) => p[k] === values[k])) ?? null;
   }
 
   function modeId(values) {
     const preset = matchPreset(values);
     if (preset) return hasPlay && values.play === 1 ? `${preset.id}${PARTY_SUFFIX}` : preset.id;
-    return `custom-${fields.map((f) => Math.round(values[f.key] * scaleOf(f))).join('-')}`;
+    const encoded = values.play === 1 ? { ...values, ...partyDefaults } : values;
+    return `custom-${fields.map((f) => Math.round(encoded[f.key] * scaleOf(f))).join('-')}`;
   }
 
   /** Values (plus `presetId`, null for custom) for a mode id, or null for `setup` / anything invalid. */
@@ -63,5 +67,10 @@ export function createModeCodec({ setupMode = 'setup', fields, presets, customLa
     return `${preset ? preset.label : `커스텀 ${customLabel(values)}`}${suffix}`;
   }
 
-  return { matchPreset, modeId, parse, label };
+  function canonicalMode(mode) {
+    const values = parse(mode);
+    return values?.play === 1 ? modeId(values) : mode;
+  }
+
+  return { matchPreset, modeId, parse, label, canonicalMode };
 }

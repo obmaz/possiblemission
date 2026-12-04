@@ -84,7 +84,9 @@ async function checkImageRecovery(page, base) {
     const { parsePixelRevealMode } = await import('/games/pixel-reveal/settings.js');
     return generatePixelRevealRun(createRng('REVIEW42::pixel-reveal::easy-party'), parsePixelRevealMode('easy-party'))[0].item.label;
   });
-  assert.equal(await page.locator('.pr-reveal-word').textContent(), expectedAnswer);
+  assert.equal(await page.locator('[data-pr-banner]').textContent(), `정답: ${expectedAnswer}`);
+  assert.equal(await page.locator('[data-pr-status]').textContent(), '');
+  assert.equal((await page.locator('.game-root').innerText()).split(expectedAnswer).length - 1, 1);
 
   const spotImages = '**/games/spot-difference/assets/cafe/*.jpg';
   await page.route(spotImages, (route) => route.abort());

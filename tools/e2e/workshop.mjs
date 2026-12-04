@@ -23,11 +23,23 @@ async function checkLobbyAndDefaults(page, base) {
     const storage = await import('/js/core/storage.js');
     for (const key of Object.values(prefs)) storage.setPref(key, 'hard');
   }, preferences);
+  await page.setViewportSize({ width: 375, height: 667 });
   for (const id of Object.keys(preferences)) {
     await page.goto(`${base}/?game=${id}&mode=setup`);
     await page.locator('.setup').waitFor();
     assert.equal(await page.getAttribute('[data-preset="easy"]', 'aria-checked'), 'true', `${id} starts at EASY after a saved HARD run`);
+    assert.equal(await page.locator('.setup-options').getAttribute('open'), null);
+    const start = await page.locator('[data-start]').boundingBox();
+    assert.ok(start.y >= 0 && start.y + start.height <= 667, `${id} has a visible quick start`);
+    if (id === 'spot-difference') {
+      await page.click('[data-playmode="1"]');
+      assert.match(await page.locator('[data-preset="easy"]').textContent(), /5곳 · 60초 외우기/);
+      await page.click('.setup-options > summary');
+      await page.click('[data-field="memorizeSec"] [data-step="-1"]');
+      assert.match(await page.locator('[data-preset="easy"]').textContent(), /5곳 · 45초 외우기/);
+    }
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
   const legacy = await page.evaluate(async () => {
     const { parseHideSeekMode, hideSeekModeId } = await import('/games/hide-seek/settings.js');
     const solo = parseHideSeekMode('custom-60-40-4-20-11-60-0-0');
@@ -111,6 +123,11 @@ async function checkCombinedAnswers(page, base) {
   assert.equal(await page.locator('.result-hero__score, .new-record-pill').count(), 0);
   const partyRecord = await page.evaluate(() => JSON.parse(localStorage.getItem('pm_arcade_v1_pb') || '{}')['hide-seek']?.['easy-party']);
   assert.equal(partyRecord, undefined);
+  await page.click('#result-change-btn');
+  assert.equal(await page.getAttribute('[data-playmode="1"]', 'aria-checked'), 'true');
+  await page.click('[data-preset="medium"]');
+  await page.click('[data-start]');
+  assert.equal(new URL(page.url()).searchParams.get('mode'), 'medium-party');
 }
 
 async function checkTouchLayout(browser, base) {
@@ -156,6 +173,23 @@ async function checkTouchLayout(browser, base) {
       return rect.top >= panel.top && rect.bottom <= panel.bottom + 1 && parseFloat(getComputedStyle(el).fontSize) <= rect.height;
     }));
     assert.equal(gridFits, true, 'the revealed GOD grid and answer fit their panels in short landscape');
+    const withinScreen = (selector) => page.locator(selector).evaluateAll((els) =>
+      els.length > 0 && els.every((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight + 1;
+      }));
+    await page.goto(`${base}/?game=memory-match&mode=hard`);
+    await page.locator('.mm-card.is-preview').first().waitFor();
+    await afterCountdown(page);
+    assert.equal(await withinScreen('.mm-card'), true, 'all cards fit during memorization');
+    await page.click('[data-mm-preview-skip]');
+    assert.equal(await withinScreen('.mm-card'), true, 'all cards fit after the preview');
+    await page.goto(`${base}/?game=flash-count&mode=easy-party`);
+    await page.locator('[data-count-input]').waitFor();
+    assert.equal(await page.locator('[data-fc-status]').innerText(), '');
+    await page.fill('[data-count-input]', '999');
+    await page.locator('[data-count-input]').press('Enter');
+    assert.equal(await withinScreen('[data-count-input], [data-count-feedback], [data-mc-reveal], [data-mc-next]'), true);
   } finally {
     await context.close();
   }
@@ -229,6 +263,10 @@ async function checkTogetherControls(browser, base) {
     const firstHint = await page.locator('.df-target.is-hinted').getAttribute('data-target');
     await page.click('[data-df-hint]');
     assert.notEqual(await page.locator('.df-target.is-hinted').getAttribute('data-target'), firstHint);
+    await page.locator('[data-box="0"]').tap();
+    for (const letter of 'ABC') await page.keyboard.insertText(letter);
+    assert.deepEqual(await page.locator('[data-box]').evaluateAll((boxes) => boxes.map((box) => box.value)), ['A', 'B', 'C']);
+    assert.equal(await page.locator('[data-party-check]').isEnabled(), true);
 
     await page.goto(`${base}/?game=flash-anzan&mode=easy-party&seed=${SEED}`);
     await page.locator('[data-answer]:not([hidden])').waitFor();
@@ -242,6 +280,9 @@ async function checkTogetherControls(browser, base) {
     await page.click('[data-key="0"]');
     await page.click('.fa-answer__ok');
     assert.match(await page.locator('[data-answer-feedback]').textContent(), /오답/);
+    await page.click('[data-key="2"]');
+    assert.equal(await page.locator('[data-input]').inputValue(), '2');
+    assert.equal(await page.locator('[data-answer-feedback]').textContent(), '');
     await page.setViewportSize({ width: 375, height: 580 });
     assert.equal(await page.locator('.fa-keypad').isVisible(), true);
   } finally {

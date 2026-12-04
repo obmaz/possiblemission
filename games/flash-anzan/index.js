@@ -326,10 +326,13 @@ function mountGame(container, ctx, settings) {
     ctx.audio.playClick();
     if (key === '⌫') answerInput.value = answerInput.value.slice(0, -1);
     else if (key === 'C') answerInput.value = '';
+    else if (answerFeedback.textContent) answerInput.value = key;
     else if (answerInput.value.length < MAX_ANSWER_DIGITS) answerInput.value += key;
+    answerFeedback.textContent = '';
     if (finePointer) answerInput.focus({ preventScroll: true });
   };
   const onInput = () => {
+    answerFeedback.textContent = '';
     answerInput.value = answerInput.value.replace(/\D/g, '').slice(0, MAX_ANSWER_DIGITS);
   };
   const offPause = ctx.onPause((paused) => {

@@ -121,11 +121,8 @@ export function mount(container, ctx) {
     </div>
 
     <div class="sd-party-banner" data-sd-party-banner ${isParty ? '' : 'hidden'}>
-      <div class="sd-party-banner__info">
-        <span class="sd-party-banner__badge">기억하기 단계</span>
-        <span>원래 그림을 잘 기억하세요! 시간이 끝나거나 버튼을 누르면 바뀐 그림에서 찾기가 시작됩니다.</span>
-      </div>
-      <button type="button" class="sd-party-skip-btn" data-sd-party-skip disabled>지금 바로 찾기 시작 →</button>
+      <span class="sd-party-banner__badge">그림 외우기</span>
+      <button type="button" class="sd-party-skip-btn" data-sd-party-skip disabled>찾기 시작 →</button>
     </div>
 
     <div class="sd-arena" data-sd-arena data-mobile-view="both" ${isParty ? 'data-party-phase="memorize"' : ''}>

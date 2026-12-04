@@ -40,11 +40,13 @@ export const TILE_GRID = { 24: [6, 4], 40: [8, 5], 60: [10, 6], 72: [12, 6], 84:
 const codec = createModeCodec({
   fields: HIDE_SEEK_FIELDS,
   presets: HIDE_SEEK_PRESETS,
+  partyDefaults: { timeSec: HIDE_SEEK_PRESETS[0].timeSec },
   customLabel: (v) => `${v.tiles}타일`,
 });
 
 export const matchHideSeekPreset = codec.matchPreset;
 export const hideSeekModeId = codec.modeId;
+export const canonicalHideSeekMode = codec.canonicalMode;
 // Existing custom links predate the solo/party field.
 const legacyCodec = createModeCodec({
   fields: HIDE_SEEK_FIELDS.filter((f) => f.key !== 'play'),

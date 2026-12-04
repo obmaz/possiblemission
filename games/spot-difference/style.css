@@ -537,16 +537,6 @@
   display: none;
 }
 
-.game-spot-difference .sd-party-banner__info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
 .game-spot-difference .sd-party-banner__badge {
   padding: 3px 10px;
   border-radius: var(--radius-pill);
@@ -603,11 +593,7 @@
     display: none;
   }
 
-  .game-spot-difference .sd-party-banner__info {
-    flex: 1 1 230px;
-  }
-
-  .game-spot-difference .sd-arena {
-    min-height: 160px;
+  .game-spot-difference:has(.sd-arena[data-party-phase='memorize']) .sd-footer {
+    display: none;
   }
 }

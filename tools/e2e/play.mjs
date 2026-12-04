@@ -35,6 +35,7 @@ out.pickerExitNoConfirm = await page.evaluate(() => !document.querySelector('#co
 
 const stages = await page.evaluate(async () => (await import('/games/spot-difference/stages.js')).SPOT_STAGES);
 const selectSpotStage = async (label) => {
+  await page.click('.setup-options > summary');
   const order = ['랜덤 (시드)', ...stages.map((stage) => stage.shortKo)];
   const targetIdx = order.indexOf(label);
   for (let i = 0; i < order.length; i++) {
@@ -310,6 +311,7 @@ await page.waitForSelector('.setup');
 out.hideSeekPresets = await page.$$eval('[data-preset]', (els) => els.map((e) => e.dataset.preset).join(','));
 await page.click('[data-preset="hard"]');
 // One step longer reveal turns the HARD preset into custom settings
+await page.click('.setup-options > summary');
 await page.click('[data-field="revealSec"] [data-step="1"]');
 await page.click('[data-start]');
 await page.waitForSelector('[data-df-canvas]');
@@ -592,6 +594,7 @@ await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'flash-count');
 await page.waitForSelector('.setup');
 await page.click('[data-preset="easy"]');
+await page.click('.setup-options > summary');
 await page.click('[data-field="flashSec"] [data-step="1"]');
 await page.click('[data-start]');
 await page.waitForSelector('.fc-arena');

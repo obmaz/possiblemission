@@ -163,6 +163,7 @@ export function createRunner({ view, stage, hooks = {} }) {
     return {
       seed,
       mode: entry.mode,
+      previousMode: entry.previousMode,
       player,
       rng: createRng(`${seed}::${game.id}::${entry.mode}`),
       audio,
@@ -228,11 +229,12 @@ export function createRunner({ view, stage, hooks = {} }) {
    * @returns {Promise<{ mode: string, modeLabel: string } | null>} null when the mount failed
    */
   async function launch(game, modeId, seed) {
+    const previousMode = active?.id === game.id && active.finished && modeId === game.defaultMode ? active.mode : null;
     unmount();
     ui.closeModal(true);
 
     const { id: mode, label: modeLabel } = resolveMode(game, modeId);
-    const entry = { id: game.id, mode, modeLabel, instance: null, finished: false, paused: false, countdown: false, idle: false };
+    const entry = { id: game.id, mode, modeLabel, previousMode, instance: null, finished: false, paused: false, countdown: false, idle: false };
     active = entry;
     hooks.onEnter?.(entry);
 

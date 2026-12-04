@@ -524,13 +524,6 @@
   }
 }
 
-@media (max-width: 899px) {
-  .game-memory-match {
-    height: 100%;
-    min-height: 360px;
-  }
-}
-
 /* === Mobile Adjustments === */
 @media (max-width: 639px) {
   .game-memory-match {

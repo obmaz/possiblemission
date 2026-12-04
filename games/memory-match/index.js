@@ -643,7 +643,7 @@ function mountSetup(container, ctx) {
   return mountSetupScreen(container, ctx, {
     gameId: 'memory-match',
     title: '메모리 매치 · 난이도',
-    intro: '잠깐 동안 카드 배치를 외운 뒤 <b>같은 그림 짝</b>을 모두 찾으세요. 같은 룸 시드면 카드 배치가 동일합니다.',
+    intro: '카드 배치를 외운 뒤 <b>같은 그림 짝</b>을 모두 찾으세요.',
     fields: MEMORY_FIELDS,
     presets: MEMORY_PRESETS,
     defaultPreset: MEMORY_DEFAULT_PRESET,

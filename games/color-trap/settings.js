@@ -40,10 +40,12 @@ export const COLOR_TRAP_DEFAULT_PRESET = 'easy';
 const codec = createModeCodec({
   fields: COLOR_TRAP_FIELDS,
   presets: COLOR_TRAP_PRESETS,
+  partyDefaults: { timeSec: COLOR_TRAP_PRESETS[0].timeSec },
   customLabel: (v) => `${v.rounds}문제`,
 });
 
 export const matchColorTrapPreset = codec.matchPreset;
 export const colorTrapModeId = codec.modeId;
+export const canonicalColorTrapMode = codec.canonicalMode;
 export const parseColorTrapMode = codec.parse;
 export const colorTrapModeLabel = codec.label;

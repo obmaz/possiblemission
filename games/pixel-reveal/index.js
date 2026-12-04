@@ -60,7 +60,7 @@ function mountSetup(container, ctx) {
   return mountSetupScreen(container, ctx, {
     gameId: 'pixel-reveal',
     title: '모자이크 줌아웃 · 난이도',
-    intro: `거대한 모자이크가 서서히 선명해집니다. <b>누구보다 빠르게</b> 정체를 맞히세요! <a href="${new URL('./credits.html', import.meta.url).href}" target="_blank" rel="noopener">사진 출처</a>`,
+    intro: `선명해지는 <b>그림의 정체</b>를 맞히세요. <a href="${new URL('./credits.html', import.meta.url).href}" target="_blank" rel="noopener">사진 출처</a>`,
     fields: PIXEL_REVEAL_FIELDS,
     presets: PIXEL_REVEAL_PRESETS,
     defaultPreset: PIXEL_REVEAL_DEFAULT_PRESET,
@@ -142,7 +142,7 @@ function mountGame(container, ctx, settings) {
 
     <div class="pr-canvas-wrap" data-pr-wrap>
       <canvas class="pr-canvas" data-pr-canvas width="${CANVAS_W}" height="${CANVAS_H}" aria-label="모자이크 줌아웃 캔버스"></canvas>
-      <div class="pr-answer-banner" data-pr-banner hidden></div>
+      <div class="pr-answer-banner" data-pr-banner role="status" hidden></div>
     </div>
 
     <div class="pr-meter">
@@ -228,6 +228,11 @@ function mountGame(container, ctx, settings) {
       return;
     }
 
+    if (roundState === 'feedback') {
+      bottomEl.replaceChildren();
+      return;
+    }
+
     if (!isParty) {
       bottomEl.innerHTML = `
         <div class="pr-choices" role="group" aria-label="정답 선택지">
@@ -245,28 +250,19 @@ function mountGame(container, ctx, settings) {
       return;
     }
 
+    const unavailable = roundState === 'revealing' ? '' : 'disabled';
+    const revealControls = partyRevealed ? 'hidden disabled' : unavailable;
     bottomEl.innerHTML = `
       <div class="pr-party-controls">
-        <div class="pr-party-status">
-          ${
-            partyRevealed
-              ? `정답: <strong class="pr-reveal-word">${r.item.label}</strong>`
-              : partyFrozen
-                ? '⏸ 일시정지됨! 외친 참가자의 답을 확인하세요'
-                : '👀 먼저 외치는 사람 승리!'
-          }
-        </div>
-        <div class="pr-party-actions">
-          <button type="button" class="pr-mc-btn" data-mc-freeze ${partyRevealed || roundState !== 'revealing' ? 'disabled' : ''}>
-            ${partyFrozen ? '▶ 재개 (F)' : '⏸ 멈춤 (F)'}
-          </button>
-          <button type="button" class="pr-mc-btn pr-mc-btn--reveal" data-mc-reveal ${partyRevealed || roundState !== 'revealing' ? 'disabled' : ''}>
-            ${partyRevealed ? '정답 공개됨' : '👁️ 정답 공개 (Space)'}
-          </button>
-          <button type="button" class="pr-mc-btn pr-mc-btn--next" data-mc-next ${roundState !== 'revealing' ? 'disabled' : ''}>
-            ${roundIndex + 1 >= totalRounds ? '🏁 결과 (Enter)' : '다음 → (Enter)'}
-          </button>
-        </div>
+        <button type="button" class="pr-mc-btn" data-mc-freeze ${revealControls}>
+          ${partyFrozen ? '▶ 재개 (F)' : '⏸ 멈춤 (F)'}
+        </button>
+        <button type="button" class="pr-mc-btn pr-mc-btn--reveal" data-mc-reveal ${revealControls}>
+          👁️ 정답 공개 (Space)
+        </button>
+        <button type="button" class="pr-mc-btn pr-mc-btn--next" data-mc-next ${unavailable}>
+          ${roundIndex + 1 >= totalRounds ? '🏁 결과 (Enter)' : '다음 → (Enter)'}
+        </button>
       </div>
     `;
   }
@@ -336,6 +332,7 @@ function mountGame(container, ctx, settings) {
   function enterFeedback(correct, customLabel = '') {
     const r = rounds[roundIndex];
     roundState = 'feedback';
+    statusEl.textContent = '';
     feedbackElapsedMs = 0;
     drawCurrentFrame();
     if (bannerEl) {
@@ -387,6 +384,7 @@ function mountGame(container, ctx, settings) {
   function revealPartyAnswer() {
     if (!isParty || partyRevealed || roundState !== 'revealing') return;
     partyRevealed = true;
+    statusEl.textContent = '';
     partyFrozen = true;
     ctx.audio.playHint();
     bannerEl.hidden = false;

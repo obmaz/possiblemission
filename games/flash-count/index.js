@@ -216,15 +216,14 @@ function mountGame(container, ctx, settings) {
     const p = problems[roundIndex];
     if (!p) return;
     const cue = showTarget ? `「${p.target.label}」 아이콘의 개수를 세세요!` : '어떤 아이콘이 몇 개 나오는지 기억하세요!';
+    statusEl.textContent = phase === 'flash' || phase === 'ready' ? cue : '';
 
     if (phase === 'ready') {
-      statusEl.textContent = cue;
-      arenaEl.innerHTML = `<div class="fc-ready-card"><span>문제 ${roundIndex + 1} / ${totalRounds}</span><strong>집중!</strong></div>`;
+      arenaEl.innerHTML = '<div class="fc-ready-card"><strong>집중!</strong></div>';
       return;
     }
 
     if (phase === 'ask' && !(isParty && partyRevealed)) {
-      if (statusEl) statusEl.textContent = `방금 본 「${p.target.label}」 아이콘은 몇 개였을까요?`;
       arenaEl.innerHTML = `
         <div class="fc-question">
           <div class="fc-question__icon">
@@ -237,7 +236,6 @@ function mountGame(container, ctx, settings) {
     }
 
     const showingAnswer = phase !== 'flash';
-    statusEl.textContent = showingAnswer ? `정답: 「${p.target.label}」 ${p.targetCount}개!` : cue;
     const grid = `
       <div class="fc-icon-grid" style="--fc-columns:${p.columns};--fc-rows:${p.rows};" aria-hidden="true">
         ${p.nodes.map((node) => {
@@ -273,7 +271,7 @@ function mountGame(container, ctx, settings) {
 
     if (!isParty) {
       if (phase !== 'ask') {
-        bottomEl.innerHTML = `<p class="fc-wait-note">${phase === 'flash' ? '아이콘을 세는 중...' : phase === 'ready' ? '준비 중...' : '다음 문제로 이동합니다...'}</p>`;
+        bottomEl.replaceChildren();
         return;
       }
       bottomEl.innerHTML = `
@@ -311,6 +309,7 @@ function mountGame(container, ctx, settings) {
   function enterPhase(next) {
     phase = next;
     phaseClock = 0;
+    meterEl.parentElement.hidden = next !== 'flash';
     if (roundPillEl) roundPillEl.textContent = `${roundIndex + 1} / ${totalRounds}`;
     if (comboEl) {
       comboEl.hidden = streak < 2;
@@ -415,6 +414,10 @@ function mountGame(container, ctx, settings) {
     }
   };
 
+  const onCountInput = () => {
+    bottomEl.querySelector('[data-count-feedback]').textContent = '';
+  };
+
   const onClick = (e) => {
     if (isPaused || finished) return;
     const choiceBtn = e.target.closest('[data-count]');
@@ -451,6 +454,7 @@ function mountGame(container, ctx, settings) {
 
   root.addEventListener('click', onClick);
   root.addEventListener('submit', onCountSubmit);
+  bottomEl.addEventListener('input', onCountInput);
   window.addEventListener('keydown', onKeyDown);
 
   const offPause = ctx.onPause((paused) => {
@@ -492,6 +496,7 @@ function mountGame(container, ctx, settings) {
       if (rafId) cancelAnimationFrame(rafId);
       root.removeEventListener('click', onClick);
       root.removeEventListener('submit', onCountSubmit);
+      bottomEl.removeEventListener('input', onCountInput);
       window.removeEventListener('keydown', onKeyDown);
       offPause();
     },

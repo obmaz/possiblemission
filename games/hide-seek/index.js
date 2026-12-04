@@ -215,7 +215,7 @@ function mountSetup(container, ctx) {
   return mountSetupScreen(container, ctx, {
     gameId: 'hide-seek',
     title: '숫자 숨바꼭질 · 난이도',
-    intro: '타일 뒤에 숨은 숫자 3개를 찾아 그 타일의 <b>글자</b>를 맞히세요. 같은 룸 시드와 같은 설정이면 모두 같은 벽이 나옵니다.',
+    intro: '숫자 3개가 숨어 있는 타일의 <b>글자</b>를 맞히세요.',
     fields: HIDE_SEEK_FIELDS,
     presets: HIDE_SEEK_PRESETS,
     defaultPreset: HIDE_SEEK_DEFAULT_PRESET,
@@ -518,10 +518,10 @@ function mountGame(container, ctx, settings) {
 
   const firstOpenBox = () => targets.findIndex((t) => !t.solved);
 
-  function focusBox(i) {
+  function focusBox(i, moveFocus = finePointer) {
     activeBox = i;
     slots.forEach((slot, k) => slot.classList.toggle('is-active', k === i && !targets[k].solved));
-    if (finePointer && i >= 0) boxes[i].focus({ preventScroll: true });
+    if (moveFocus && i >= 0) boxes[i].focus({ preventScroll: true });
   }
 
   // --- Effects -----------------------------------------------------------------------
@@ -645,7 +645,7 @@ function mountGame(container, ctx, settings) {
       partyFeedback.textContent = '';
       partyCheck.disabled = composing || boxes.some((b) => !b.value.trim());
       const empty = boxes.findIndex((b) => !b.value.trim());
-      focusBox(empty >= 0 ? empty : (i + 1) % boxes.length);
+      focusBox(empty >= 0 ? empty : (i + 1) % boxes.length, tileIndex < 0 || finePointer);
       return;
     }
     if (activeMs < cooldownUntil) {
@@ -683,7 +683,7 @@ function mountGame(container, ctx, settings) {
       if (streak >= 2) addFloater(`${streak} COMBO`, at.x, at.y - at.half * 2.2 - 46, color.gold, 28);
       flyToBox(i, flyFrom, target.letter);
       if (solved >= targets.length) endPhase('clear');
-      else focusBox(firstOpenBox());
+      else focusBox(firstOpenBox(), tileIndex < 0 || finePointer);
     } else {
       penaltySec += WRONG_PENALTY_SEC;
       cooldownUntil = activeMs + WRONG_INPUT_COOLDOWN_MS;
@@ -1114,7 +1114,10 @@ function mountGame(container, ctx, settings) {
     ctx.audio.playMatch(1);
     endPhase('clear');
   };
-  const onBoxFocus = (e) => focusBox(Number(e.target.dataset.box));
+  const onBoxFocus = (e) => {
+    focusBox(Number(e.target.dataset.box), false);
+    e.target.select();
+  };
   const onSlotAnimEnd = (e) => e.currentTarget.classList.remove('is-wrong', 'is-landed');
 
   const offPause = ctx.onPause((paused) => {

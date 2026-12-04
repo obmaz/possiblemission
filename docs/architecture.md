@@ -41,12 +41,14 @@ games/<id>/
 - `idle: true`를 돌려주면 난이도 선택·그림 선택 같은 **선택 화면**으로 취급되어 카운트다운·일시정지·나가기 확인이 없습니다.
 - `unmount()`는 이벤트 리스너·타이머·rAF를 정리합니다. 스테이지 비우기는 실행기가 합니다.
 - 모드 id는 `settings.js`가 `js/core/mode-codec.js`로 인코딩/파싱합니다. 공유 링크가 같은 문제를 재현하도록 **커스텀 값도 id에 담습니다**(`setup` · `<프리셋>` · `<프리셋>-party` · `custom-<필드 순서대로 정수>`).
+- 함께하기에서 비활성인 설정이 있는 게임은 매니페스트의 `canonicalMode(modeId)`로 기존 링크를 정규화합니다. 주소와 문제 생성에 같은 모드 ID를 사용합니다.
 
 ### `ctx`
 
 | 필드 | 설명 |
 | --- | --- |
 | `seed`, `mode`, `player`, `rng` | 룸 시드 · 현재 모드 id · `{ nickname, team }` · 룸 시드, 게임 id, 모드 id를 `::`로 연결한 문자열에서 생성한 난수 생성기 |
+| `previousMode` | 결과 화면에서 난이도를 변경할 때 직전 플레이 방식을 복원하는 데 사용하는 모드 ID |
 | `onPause(fn)` | `fn(paused: boolean)`. 일시정지 버튼·탭 이탈·시작 카운트다운(게임은 mount 직후 `paused=true`를 받고 `Go!`에서 `false`를 받음). 해제 함수 반환 |
 | `completeGame({ score, timeMs, cleared, ranked?, modeLabel?, details?, resultDelayMs? })` | 승패 확정 시 호출합니다. `ranked: false`인 다같이 진행은 점수·최고 기록 표시와 기록 저장을 생략합니다. 마지막 애니메이션을 보여줄 때는 `resultDelayMs`로 결과 팝업만 늦춥니다. 화면을 떠나면 예약한 팝업이 취소됩니다. `details`는 `{ value }` 칩 최대 4개입니다. |
 | `switchMode(mode)` | 같은 게임을 다른 모드로 다시 시작(선택 화면 → 본게임) |

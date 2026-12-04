@@ -12,6 +12,10 @@ import { HIDE_SEEK_PRESETS, parseHideSeekMode } from '../../games/hide-seek/sett
 import { PIXEL_REVEAL_PRESETS, parsePixelRevealMode } from '../../games/pixel-reveal/settings.js';
 import { parseSpotMode, SPOT_DIFFICULTIES } from '../../games/spot-difference/stages.js';
 import { hitTestSpot } from '../../games/spot-difference/round.js';
+import { resolveMode } from '../../js/shell/registry.js';
+import colorTrap from '../../games/color-trap/manifest.js';
+import hideSeek from '../../games/hide-seek/manifest.js';
+import spotDifference from '../../games/spot-difference/manifest.js';
 
 const found = { x: 0.4, y: 0.4, r: 0.06, found: true };
 const remaining = { x: 0.48, y: 0.4, r: 0.06, found: false };
@@ -89,5 +93,15 @@ assert.equal(parseFlashCountMode('custom-0-10-10-26-5').flashSec, 1);
 assert.equal(parsePixelRevealMode('custom-0-8-8-6').revealSec, 8);
 assert.equal(parseSpotMode('custom-0-1-9-75-60').timeSec, 75);
 assert.equal(parseSpotMode('custom-0-1.5-9-75-60'), null);
+
+for (const [game, oldLink, equivalent] of [
+  [colorTrap, 'custom-1-10-55-0', 'custom-1-10-60-0'],
+  [colorTrap, 'custom-1-8-45-0', 'easy-party'],
+  [hideSeek, 'custom-1-24-50-2-15-20-30-0-0', 'easy-party'],
+  [spotDifference, 'custom-1-1-5-75-45', 'cafe-easy-party-45'],
+]) {
+  assert.equal(resolveMode(game, oldLink).id, equivalent, `${game.id} ignores the unused party time limit`);
+}
+assert.equal(resolveMode(colorTrap, 'custom-0-10-55-0').id, 'custom-0-10-55-0');
 
 console.log('Game balance checks passed.');

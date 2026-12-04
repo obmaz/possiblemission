@@ -28,11 +28,13 @@ export function mountPicker(container, ctx) {
   return mountSetupScreen(container, ctx, {
     gameId: 'spot-difference',
     title: '틀린그림찾기 · 난이도',
-    intro: '같은 룸 시드라면 모두에게 <b>같은 그림과 차이점</b>이 나옵니다. 다같이 모드에서는 원래 그림을 외운 뒤 바뀐 그림에서 찾습니다.',
+    intro: '그림에서 <b>달라진 곳</b>을 찾으세요.',
     fields: SPOT_FIELDS,
     presets: SPOT_DIFFICULTIES,
     defaultPreset: SPOT_DEFAULT_PRESET,
-    presetMeta: (p) => `차이 ${p.count}곳 · ${p.timeSec}초`,
+    presetMeta: (p, v) => v.play === 1
+      ? `차이 ${p.count}곳 · ${p.count === v.count ? v.memorizeSec : p.memorizeSec}초 외우기`
+      : `차이 ${p.count}곳 · ${p.timeSec}초`,
     describe,
     parseMode: parseSpotMode,
     modeId: spotModeId,
@@ -42,7 +44,7 @@ export function mountPicker(container, ctx) {
       label: '혼자 (좌우 비교)',
       desc: '두 그림을 나란히 보며 다른 곳 찾기',
       partyLabel: '다같이 (기억해서 찾기)',
-      partyDesc: '기본 1분 외운 뒤 바뀐 그림 1장에서 찾기',
+      partyDesc: '원래 그림을 외운 뒤 달라진 곳 찾기',
     },
     disabledText: (field, values) => field.key === 'memorizeSec' && values.play === 0
       ? '다같이 전용'

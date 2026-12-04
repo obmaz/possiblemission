@@ -51,6 +51,7 @@ export const getGame = (id) => gamesById.get(id) ?? null;
  * @returns {{ id: string, label: string }}
  */
 export function resolveMode(game, modeId) {
+  if (game.canonicalMode) modeId = game.canonicalMode(modeId);
   const label = game.modeLabel(modeId);
   if (label) return { id: modeId, label };
   return { id: game.defaultMode, label: game.modeLabel(game.defaultMode) };

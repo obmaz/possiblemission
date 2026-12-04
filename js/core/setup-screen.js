@@ -22,7 +22,7 @@ const formatValue = (field, value) =>
  * @param {object[]} cfg.fields        `{ key, label, unit, options, valueLabels? }`
  * @param {object[]} cfg.presets       `{ id, label, ko, ...field values }`
  * @param {string} cfg.defaultPreset   initial difficulty on every visit
- * @param {(p: object) => string} cfg.presetMeta  text under a preset name
+ * @param {(p: object, values: object) => string} cfg.presetMeta  text under a preset name
  * @param {(values: object) => string} cfg.describe  summary shown below the fields
  * @param {(mode: string) => object | null} cfg.parseMode
  * @param {(values: object) => string} cfg.modeId
@@ -39,8 +39,9 @@ export function mountSetupScreen(container, ctx, cfg) {
   const stepperFields = cfg.playSwitch ? fields.filter((f) => f.key !== 'play') : fields;
   const normalize = cfg.normalize || ((v) => v);
 
-  const last = cfg.parseMode(ctx.storage.getPref(cfg.prefKey, ''));
-  const source = { ...last, play: 0, ...presets.find((p) => p.id === cfg.defaultPreset) };
+  const previous = cfg.parseMode(ctx.previousMode);
+  const last = previous ?? cfg.parseMode(ctx.storage.getPref(cfg.prefKey, ''));
+  const source = { ...last, ...presets.find((p) => p.id === cfg.defaultPreset), play: previous?.play ?? 0 };
   let values = Object.fromEntries(fields.map((f) => [f.key, source[f.key] ?? f.options[0]]));
 
   const playLabels = typeof cfg.playSwitch === 'object' ? cfg.playSwitch : {};
@@ -65,19 +66,17 @@ export function mountSetupScreen(container, ctx, cfg) {
       <p class="setup__sub">${cfg.intro}</p>
     </div>
     ${playSwitchHtml}
-    <div class="setup__body">
-      <div class="setup-presets" role="radiogroup" aria-label="난이도 프리셋">
-        ${presets
-          .map(
-            (p) => `
-          <button type="button" class="setup-preset setup-preset--${p.id}" role="radio" data-preset="${p.id}">
-            <span class="setup-preset__name">${p.label}</span>
-            <span class="setup-preset__ko">${p.ko}</span>
-            <span class="setup-preset__meta">${cfg.presetMeta(p)}</span>
-          </button>`
-          )
-          .join('')}
-      </div>
+    <div class="setup-presets" role="radiogroup" aria-label="난이도 프리셋">
+      ${presets.map((p) => `
+        <button type="button" class="setup-preset setup-preset--${p.id}" role="radio" data-preset="${p.id}">
+          <span class="setup-preset__name">${p.label}</span>
+          <span class="setup-preset__ko">${p.ko}</span>
+          <span class="setup-preset__meta"></span>
+        </button>`).join('')}
+    </div>
+    <button type="button" class="setup__start" data-start>시작하기 <span aria-hidden="true">→</span></button>
+    <details class="setup-options">
+      <summary>세부 설정<span data-custom-label></span></summary>
       <div class="setup-fields">
         ${stepperFields
           .map(
@@ -94,8 +93,7 @@ export function mountSetupScreen(container, ctx, cfg) {
           .join('')}
         <p class="setup-summary" data-summary></p>
       </div>
-    </div>
-    <button type="button" class="setup__start" data-start>시작하기 <span aria-hidden="true">→</span></button>
+    </details>
   `;
   container.appendChild(root);
 
@@ -107,7 +105,11 @@ export function mountSetupScreen(container, ctx, cfg) {
   function render() {
     const match = cfg.matchPreset(values);
     root.querySelectorAll('[data-playmode]').forEach((btn) => setChecked(btn, Number(btn.dataset.playmode) === values.play));
-    root.querySelectorAll('[data-preset]').forEach((btn) => setChecked(btn, match?.id === btn.dataset.preset));
+    root.querySelectorAll('[data-preset]').forEach((btn, i) => {
+      setChecked(btn, match?.id === presets[i].id);
+      btn.querySelector('.setup-preset__meta').textContent = cfg.presetMeta(presets[i], values);
+    });
+    root.querySelector('[data-custom-label]').textContent = match ? '' : ' · 커스텀';
     root.querySelectorAll('[role="radiogroup"]').forEach((group) => {
       const selected = group.querySelector('[aria-checked="true"]') || group.firstElementChild;
       for (const radio of group.children) radio.tabIndex = radio === selected ? 0 : -1;
@@ -137,7 +139,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     const stepBtn = e.target.closest('[data-step]');
     if (playBtn) {
       update({ play: Number(playBtn.dataset.playmode) });
-    } else if (presetBtn) {
+    } else if (presetBtn && presetBtn.getAttribute('aria-checked') !== 'true') {
       const preset = presets.find((p) => p.id === presetBtn.dataset.preset);
       update(Object.fromEntries(fields.filter((f) => f.key in preset).map((f) => [f.key, preset[f.key]])));
     } else if (stepBtn) {
