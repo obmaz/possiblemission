@@ -65,7 +65,7 @@ function renderPlayerIcons(players) {
 function renderHero(root) {
   root.innerHTML = `
     <div class="hero-banner__media">
-      <img class="hero-banner__bg" src="./assets/hero-arcade.jpg" alt="네온 아케이드 파티 배너" />
+      <img class="hero-banner__bg" src="./assets/hero-arcade.jpg" alt="Possible Mission 배너" />
       <div class="hero-banner__scrim" aria-hidden="true"></div>
     </div>
     <div class="hero-banner__brand">
