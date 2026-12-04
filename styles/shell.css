@@ -289,91 +289,82 @@
 
 /* === Start countdown (3 · 2 · 1) === */
 .stage-countdown {
+  --dial: min(63vmin, 53dvh, 460px);
   position: fixed;
-  inset: calc(var(--hud-height) + var(--hud-top-gap)) 0 0 0;
+  inset: calc(var(--hud-height) + var(--hud-top-gap)) 0 0;
   z-index: var(--z-countdown);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  background: var(--bg-obsidian);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(8px, 2vh, 22px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, #1b4777 0, transparent 59%),
+    repeating-linear-gradient(135deg, transparent 0 38px, #ffffff06 38px 39px),
+    #0d1930;
 }
-
-.stage-countdown[hidden] {
-  display: none;
-}
-
+.stage-countdown[hidden] { display: none; }
 .stage-countdown__label {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
+  color: #b4e9fe;
+  font: 800 clamp(.9rem, 2vmin, 1.25rem) var(--font-sans);
+  letter-spacing: .16em;
 }
-
 .stage-countdown__circle {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  width: 160px;
-  height: 160px;
+  width: var(--dial);
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--bg-surface-deep);
-  box-shadow: var(--shadow-card);
+  background: radial-gradient(circle, #193753 32%, #102339 70%);
+  box-shadow: 0 0 0 1px #80cdfb4a, 0 0 60px #3181dd33;
 }
-
+.stage-countdown__circle::before, .stage-countdown__circle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.stage-countdown__circle::before {
+  background: conic-gradient(from 0deg, #67e8f9 0deg, #4597ff var(--countdown-arc), #294561 var(--countdown-arc));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), black calc(100% - 5px));
+}
+.stage-countdown__circle::after {
+  inset: 4%;
+  background: repeating-conic-gradient(#b0dffc85 0 1deg, transparent 1deg 6deg);
+  mask: radial-gradient(farthest-side, transparent 94%, black 95%);
+}
 .stage-countdown__circle span {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  color: var(--text-primary);
-  font-family: var(--font-display);
-  font-size: 5rem;
-  font-weight: 800;
+  position: relative;
+  z-index: 1;
+  color: #f7fbff;
+  font: 900 calc(var(--dial) * .68)/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 .025em 0 #2672b1, 0 0 .2em #57c7ff55;
 }
-
-.stage-countdown__circle span.is-tick {
-  animation: countdown-pop 900ms ease-out;
-}
-
-/* "Go!": the backdrop and circle fall away while the word grows and fades */
-.stage-countdown.is-go {
-  background: transparent;
-  pointer-events: none;
-}
-
-.stage-countdown.is-go .stage-countdown__label,
-.stage-countdown.is-go .stage-countdown__circle {
-  background: transparent;
-  box-shadow: none;
-  color: transparent;
-}
-
+.stage-countdown__circle span.is-tick { animation: countdown-pop 620ms cubic-bezier(.16, 1, .3, 1); }
+.stage-countdown.is-go { background: transparent; pointer-events: none; }
+.stage-countdown.is-go .stage-countdown__label { visibility: hidden; }
+.stage-countdown.is-go .stage-countdown__circle { background: transparent; box-shadow: none; }
+.stage-countdown.is-go .stage-countdown__circle::before, .stage-countdown.is-go .stage-countdown__circle::after { display: none; }
 .stage-countdown__circle span.is-go {
-  color: var(--btn-primary);
-  font-size: 4.2rem;
+  color: #1855c8;
+  font-size: calc(var(--dial) * .5);
+  text-shadow: 0 .025em 0 white, 0 0 .08em white;
   animation: countdown-go 650ms ease-out forwards;
 }
-
-@keyframes countdown-go {
-  0% { transform: scale(0.8); opacity: 1; }
-  60% { opacity: 1; }
-  100% { transform: scale(2.6); opacity: 0; }
-}
-
 @keyframes countdown-pop {
-  0% { transform: scale(0.7); opacity: 0; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35); }
-  25% { transform: scale(1.05); opacity: 1; }
-  100% { transform: scale(1); box-shadow: 0 0 0 22px rgba(37, 99, 235, 0); }
+  from { transform: scale(1.24); }
+  to { transform: scale(1); }
 }
-
+@keyframes countdown-go {
+  from { transform: scale(.85); opacity: 1; }
+  to { transform: scale(1.35); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .stage-countdown__circle span.is-tick,
-  .stage-countdown__circle span.is-go {
-    animation: none;
-  }
+  .stage-countdown__circle span.is-tick, .stage-countdown__circle span.is-go { animation: none; }
 }
 
 /* === Pause / Anti-Cheat Curtain === */

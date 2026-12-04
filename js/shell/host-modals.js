@@ -2,7 +2,50 @@
 import * as audio from '../core/audio.js';
 import * as ui from '../core/ui.js';
 import { escapeHtml } from '../core/dom.js';
+import { dateSeed, getSeedHistory } from '../core/storage.js';
+import { getSeed, randomSeed, setSeed } from './room.js';
 import { renderQrCode } from '../core/qr.js';
+
+export function openSeedModal() {
+  const form = document.createElement('form');
+  const today = dateSeed();
+  const presets = [today, 'MISSION-1', 'ROUND-1', 'ROUND-2', 'ROUND-3', 'ROUND-4', 'ROUND-5'];
+  const recent = getSeedHistory().filter((seed) => !presets.includes(seed)).slice(0, 3);
+  form.className = 'seed-form';
+  form.innerHTML = `
+    <label class="workshop-field__label" for="seed-input">룸 시드</label>
+    <div class="seed-input-wrap">
+      <input id="seed-input" class="arcade-input arcade-input--mono" maxlength="16" autocomplete="off" spellcheck="false" />
+      <button type="submit" class="btn-neon-primary">적용</button>
+    </div>
+    <div class="seed-chips" role="group" aria-label="빠른 시드">
+      ${[...presets, ...recent].map((seed) => `<button type="button" class="seed-chip" data-seed="${escapeHtml(seed)}">${seed === today ? '오늘' : escapeHtml(seed)}</button>`).join('')}
+      <button type="button" class="seed-chip" data-seed-random>랜덤</button>
+    </div>`;
+  const input = form.querySelector('input');
+  function syncChips() {
+    for (const chip of form.querySelectorAll('[data-seed]')) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.seed === input.value.trim().toUpperCase()));
+    }
+  }
+  input.value = getSeed();
+  syncChips();
+  input.addEventListener('input', syncChips);
+  form.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-seed], [data-seed-random]');
+    if (!chip) return;
+    input.value = chip.dataset.seed ?? randomSeed();
+    syncChips();
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    audio.playClick();
+    setSeed(input.value);
+    ui.closeModal();
+  });
+  ui.openModal({ title: '시드 설정', contentEl: form, initialFocus: input });
+  input.select();
+}
 
 export function openQrModal(seed) {
   const shareUrl = ui.buildShareUrl(seed);
@@ -41,7 +84,7 @@ const MC_STEPS = [
   },
   {
     title: 'MC의 "3, 2, 1, 출격!" 카운트다운에 맞춰 동시 플레이',
-    desc: '참가자들은 닉네임과 팀명을 입력한 뒤 지정된 게임의 <strong>시작하기</strong>를 누릅니다. 같은 문제를 받으려면 플레이 방식, 난이도와 세부 설정을 맞추세요. 진행자의 신호에 맞춰 시작합니다.',
+    desc: '참가자들은 지정된 게임의 <strong>시작하기</strong>를 누릅니다. 같은 문제를 받으려면 플레이 방식, 난이도와 세부 설정을 맞추세요. 진행자의 신호에 맞춰 시작합니다.',
   },
   {
     title: '결과 화면의 점수로 순위 발표!',

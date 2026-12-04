@@ -13,7 +13,7 @@
 | 난이도 프리셋 라벨 | `label` / `ko` | `'EASY'`/`'쉬움'`, `'MEDIUM'`/`'보통'`, `'HARD'`/`'어려움'` | 기본 프리셋(`*_DEFAULT_PRESET`)은 `'easy'`, 저장값과 무관하게 새 설정 화면에서 적용 |
 | 모드 ID | `mode` | `'setup'` · `'<preset>'` · `'<preset>-party'` · `'custom-...'` | URL `?mode=` 및 `ctx.rng` 시드에 사용 |
 | 마지막 설정 저장 키 | `LAST_MODE_PREF` | `'<camelCase>LastMode'` | `ctx.storage.getPref/setPref` 사용 |
-| 룸 시드 | `seed` | 대문자 `[A-Z0-9-_]`, 기본 `'MISSION-1'` | 같은 시드·모드 = 100% 동일 문제 |
+| 룸 시드 | `seed` | 대문자 `[A-Z0-9-_]`, 기본 기기 현지 날짜 `YYMMDD` | 같은 시드·모드 = 100% 동일 문제 |
 
 ## 2. 파일·심볼 네이밍 (`games/<id>/`)
 

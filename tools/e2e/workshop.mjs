@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 const SEED = 'WORKSHOP-42';
 const afterCountdown = (page) => page.waitForFunction(() => !document.getElementById('game-stage').inert);
 
+const layoutOf = (page, selector) => page.locator(selector).evaluateAll((elements) => elements.map((el) => {
+  const { x, y, width, height } = el.getBoundingClientRect();
+  return [x, y, width, height];
+}));
+
 async function checkLobbyAndDefaults(page, base) {
   await page.goto(base);
   await page.locator('.game-card:visible').first().waitFor();
@@ -13,6 +18,22 @@ async function checkLobbyAndDefaults(page, base) {
   assert.equal(await page.locator('#hero-games-toggle').textContent(), '인기 게임 보기');
   await page.click('#hero-games-toggle');
   assert.equal((await visible()).length, 5);
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return [d.getFullYear() % 100, d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('');
+  });
+  const seed = page.locator('#hero-seed-btn');
+  assert.equal(await seed.locator('strong').textContent(), today);
+  assert.equal(await page.locator('#player-nick-input, #player-team-input').count(), 0);
+  await seed.click();
+  await page.fill('#seed-input', 'draft');
+  await page.keyboard.press('Escape');
+  assert.equal(await seed.locator('strong').textContent(), today);
+  await seed.click();
+  await page.fill('#seed-input', 'room 15');
+  await page.locator('#seed-input').press('Enter');
+  assert.equal(await seed.locator('strong').textContent(), 'ROOM-15');
+  assert.equal(new URL(page.url()).searchParams.get('seed'), 'ROOM-15');
   const preferences = {
     'spot-difference': 'spotDiffLastMode', dobble: 'dobbleLastMode',
     'flash-anzan': 'anzanLastMode', 'memory-match': 'memoryMatchLastMode',
@@ -65,15 +86,20 @@ async function checkNumericAnswers(page, base) {
       const run = (anzan ? game.generateAnzanRun : game.generateFlashCountRun)(createRng(`${seed}::${id}::easy-party`), parsed);
       return anzan ? run[0].total : run[0].targetCount;
     }, { id, seed: SEED, anzan });
-    const input = page.locator(anzan ? '[data-input]' : '[data-count-input]');
+    const input = page.locator('.number-entry input');
     await input.waitFor();
     await input.fill(String(answer + 1));
+    const controls = '.number-entry input, .number-entry button, [data-mc-next]';
+    const before = await layoutOf(page, controls);
     await input.press('Enter');
-    await page.locator(anzan ? '[data-answer-feedback]' : '[data-count-feedback]').filter({ hasText: '오답' }).waitFor();
+    await page.locator('.number-entry__feedback').filter({ hasText: '오답' }).waitFor();
+    assert.deepEqual(await layoutOf(page, controls), before, id + ' keeps input and controls in place');
     assert.equal(await input.isVisible(), true, `${id} allows immediate retry`);
     assert.equal(await page.locator('[data-mc-reveal]').isEnabled(), true, `${id} does not reveal an incorrect answer`);
-    await input.fill(String(answer));
-    await input.press('Enter');
+    for (const digit of String(answer)) await page.locator(`[data-key="${digit}"]`).click();
+    assert.equal(await input.inputValue(), String(answer));
+    assert.equal(await page.locator('.number-entry__feedback').textContent(), '');
+    await page.locator('.number-entry__submit').click();
     await page.locator(anzan ? '.fa-counter' : '.fc-solution').filter({ hasText: '정답!' }).waitFor();
     assert.equal(await page.locator('[data-mc-reveal]').isDisabled(), true);
     assert.equal(await page.locator(anzan ? '.fa-caption' : '.fc-review__picture .fc-icon-grid').isVisible(), true, `${id} keeps the problem visible beside the solution`);
@@ -82,9 +108,9 @@ async function checkNumericAnswers(page, base) {
     assert.match(await page.locator(anzan ? '[data-problem]' : '[data-fc-round]').textContent(), /2\s*\//);
   }
   await page.goto(`${base}/?game=flash-count&mode=easy&seed=${SEED}`);
-  await page.locator('[data-count-input]').waitFor();
-  await page.fill('[data-count-input]', '999');
-  await page.locator('[data-count-input]').press('Enter');
+  await page.locator('.number-entry input').waitFor();
+  await page.fill('.number-entry input', '999');
+  await page.locator('.number-entry input').press('Enter');
   await page.locator('.fc-solution').filter({ hasText: '오답' }).waitFor();
 }
 
@@ -109,7 +135,10 @@ async function checkCombinedAnswers(page, base) {
   const wrong = letters[2] === 'Z' ? 'Y' : 'Z';
   await page.fill('[data-box="2"]', wrong);
   const score = await page.locator('[data-pm-score]').textContent();
+  const controls = '[data-box], [data-party-check], [data-df-hint], [data-df-canvas]';
+  const before = await layoutOf(page, controls);
   await button.click();
+  assert.deepEqual(await layoutOf(page, controls), before);
   assert.equal(await page.locator('[data-party-feedback]').textContent(), '오답입니다.');
   assert.equal(await page.locator('.df-target.is-solved, .df-target.is-wrong, .df-target input:disabled').count(), 0, 'no partial correctness is disclosed');
   assert.deepEqual(await page.locator('[data-box]').evaluateAll((boxes) => boxes.map((box) => box.value)), [letters[0], letters[1], wrong]);
@@ -185,11 +214,11 @@ async function checkTouchLayout(browser, base) {
     await page.click('[data-mm-preview-skip]');
     assert.equal(await withinScreen('.mm-card'), true, 'all cards fit after the preview');
     await page.goto(`${base}/?game=flash-count&mode=easy-party`);
-    await page.locator('[data-count-input]').waitFor();
+    await page.locator('.number-entry input').waitFor();
     assert.equal(await page.locator('[data-fc-status]').innerText(), '');
-    await page.fill('[data-count-input]', '999');
-    await page.locator('[data-count-input]').press('Enter');
-    assert.equal(await withinScreen('[data-count-input], [data-count-feedback], [data-mc-reveal], [data-mc-next]'), true);
+    await page.fill('.number-entry input', '999');
+    await page.locator('.number-entry input').press('Enter');
+    assert.equal(await withinScreen('.number-entry input, .number-entry__feedback, [data-mc-reveal], [data-mc-next]'), true);
   } finally {
     await context.close();
   }
@@ -269,22 +298,22 @@ async function checkTogetherControls(browser, base) {
     assert.equal(await page.locator('[data-party-check]').isEnabled(), true);
 
     await page.goto(`${base}/?game=flash-anzan&mode=easy-party&seed=${SEED}`);
-    await page.locator('[data-answer]:not([hidden])').waitFor();
-    assert.equal(await page.locator('.fa-keypad').isVisible(), true);
-    assert.equal(await page.locator('[data-input]').getAttribute('readonly'), '');
+    await page.locator('.number-entry:not([hidden])').waitFor();
+    assert.equal(await page.locator('.number-entry__keys').isVisible(), true);
+    assert.equal(await page.locator('.number-entry input').getAttribute('inputmode'), 'none');
     await page.click('[data-key="7"]');
     await page.click('[data-key="8"]');
     await page.click('[data-key="⌫"]');
-    assert.equal(await page.locator('[data-input]').inputValue(), '7');
+    assert.equal(await page.locator('.number-entry input').inputValue(), '7');
     await page.click('[data-key="C"]');
     await page.click('[data-key="0"]');
-    await page.click('.fa-answer__ok');
-    assert.match(await page.locator('[data-answer-feedback]').textContent(), /오답/);
+    await page.click('.number-entry__submit');
+    assert.match(await page.locator('.number-entry__feedback').textContent(), /오답/);
     await page.click('[data-key="2"]');
-    assert.equal(await page.locator('[data-input]').inputValue(), '2');
-    assert.equal(await page.locator('[data-answer-feedback]').textContent(), '');
+    assert.equal(await page.locator('.number-entry input').inputValue(), '2');
+    assert.equal(await page.locator('.number-entry__feedback').textContent(), '');
     await page.setViewportSize({ width: 375, height: 580 });
-    assert.equal(await page.locator('.fa-keypad').isVisible(), true);
+    assert.equal(await page.locator('.number-entry__keys').isVisible(), true);
   } finally {
     await context.close();
   }

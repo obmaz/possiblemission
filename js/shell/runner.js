@@ -116,6 +116,7 @@ export function createRunner({ view, stage, hooks = {} }) {
         countdownTimer = window.setTimeout(stopCountdown, COUNTDOWN_GO_MS);
         return undefined;
       }
+      overlays.countdown.style.setProperty('--countdown-arc', `${n * 360 / COUNTDOWN_FROM}deg`);
       num.textContent = String(n);
       restartAnimation('is-tick');
       audio.playTick();

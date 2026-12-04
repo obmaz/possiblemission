@@ -25,10 +25,11 @@ let ignoreNextPopState = false;
  * Mirrors the screen into the address bar. `push` adds a history entry (lobby → game) so the
  * browser Back button returns to the lobby instead of leaving the site.
  */
-function syncUrl({ game, mode, push = false } = {}) {
+function syncUrl({ game, mode, push = false, pinSeed = false } = {}) {
   try {
     const url = new URL(window.location.href);
-    url.searchParams.set('seed', getSeed());
+    // Keep a fresh lobby URL date-free so reloading tomorrow picks the new daily seed.
+    if (game || pinSeed || url.searchParams.has('seed')) url.searchParams.set('seed', getSeed());
     if (game) {
       url.searchParams.set('game', game);
       url.searchParams.set('mode', mode);
@@ -132,7 +133,6 @@ async function init() {
   createLobby({
     mounts: {
       hero: document.getElementById('hero-banner'),
-      workshop: document.getElementById('workshop-bar'),
       grid: document.getElementById('game-grid'),
     },
     games,
@@ -141,7 +141,7 @@ async function init() {
   syncMuteButtons();
 
   onSeedChange(() => {
-    if (!current) syncUrl();
+    if (!current) syncUrl({ pinSeed: true });
   });
   window.addEventListener('popstate', handlePopState);
 

@@ -12,7 +12,10 @@ const KEYS = {
 };
 
 const MAX_SEEDS = 10;
-const DEFAULT_SEED = 'MISSION-1';
+export function dateSeed(date = new Date()) {
+  const two = (value) => String(value).padStart(2, '0');
+  return two(date.getFullYear() % 100) + two(date.getMonth() + 1) + two(date.getDate());
+}
 const DEFAULT_NICKNAME = '익명요원';
 const NICKNAME_MAX = 12;
 const TEAM_MAX = 10;
@@ -62,7 +65,7 @@ export function normalizeSeed(rawSeed) {
     .replace(/\s+/g, '-')
     .replace(/[^A-Z0-9-_]/g, '')
     .slice(0, 16);
-  return cleaned || DEFAULT_SEED;
+  return cleaned || dateSeed();
 }
 
 /** @returns {{ nickname: string, team: string }} */

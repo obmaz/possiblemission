@@ -286,10 +286,10 @@ const sums = await page.evaluate(async (seed) => {
   return generateAnzanRun(createRng(`${seed}::flash-anzan::easy`), parseAnzanMode('easy')).map((p) => p.total);
 }, SEED);
 for (const total of sums) {
-  await page.waitForSelector('[data-answer]:not([hidden])', { timeout: 15000 });
-  await page.fill('[data-input]', String(total));
+  await page.waitForSelector('.number-entry:not([hidden])', { timeout: 15000 });
+  await page.fill('.number-entry input', String(total));
   await page.keyboard.press('Enter');
-  await page.waitForSelector('[data-answer]', { state: 'hidden' });
+  await page.waitForSelector('.number-entry', { state: 'hidden' });
 }
 await page.waitForSelector('.arcade-modal', { timeout: 8000 }).catch(() => {});
 out.anzan = `${await resultStatus()} · ${(await page.$$eval('.result-stat-box', (els) => els.map((e) => e.textContent.trim()))).join(' / ')}`;

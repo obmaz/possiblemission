@@ -406,3 +406,80 @@
     transition: none !important;
   }
 }
+
+/* Numeric answer entry */
+.number-entry {
+  display: grid;
+  width: min(100%, 540px);
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr);
+  grid-template-areas: 'field keys' 'feedback keys' 'submit keys';
+  align-content: center;
+  align-items: center;
+  column-gap: clamp(10px, 2vw, 24px);
+  margin: 0;
+}
+.number-entry[hidden] { display: none; }
+.number-entry__field {
+  grid-area: field;
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-weight: 800;
+}
+.number-entry__field input {
+  width: 100%;
+  min-width: 0;
+  height: clamp(44px, 7vh, 60px);
+  border: 2px solid var(--neon-cyan);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-soft);
+  color: var(--text-primary);
+  font: 800 clamp(1.5rem, 3.5vw, 2rem) var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.number-entry__field input[aria-invalid="true"] { border-color: #bb3434; }
+.number-entry__feedback {
+  grid-area: feedback;
+  min-height: 1.3em;
+  margin: 3px 0;
+  color: #ad3030;
+  font-size: .82rem;
+  line-height: 1.3;
+  font-weight: 700;
+  text-align: center;
+}
+.number-entry__submit, .number-entry__keys button {
+  height: clamp(44px, 6.8vh, 52px);
+  min-width: 0;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font: 800 1.15rem var(--font-display);
+  touch-action: manipulation;
+}
+.number-entry__submit {
+  grid-area: submit;
+  background: var(--btn-primary);
+  color: white;
+}
+.number-entry__keys {
+  grid-area: keys;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.number-entry__keys button {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-deep);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .09);
+  color: var(--text-primary);
+}
+.number-entry__keys button[data-key="⌫"], .number-entry__keys button[data-key="C"] {
+  background: var(--bg-surface-soft);
+  color: var(--text-secondary);
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .number-entry__keys { gap: 3px; }
+  .number-entry__keys button { height: clamp(32px, 10.5dvh, 44px); }
+}

@@ -269,8 +269,8 @@ function mountGame(container, ctx, settings) {
           <button type="submit" class="btn-neon-primary" data-party-check disabled>정답 확인</button>
         </form>
         <button type="button" class="btn-neon-ghost" data-df-hint>힌트 보기</button>
+        ${isParty ? '<p class="df-feedback" data-party-feedback role="status"></p>' : ''}
       </div>
-      <p class="df-feedback" data-party-feedback role="status"></p>
       <div class="df-timebar" aria-hidden="true" ${isParty ? 'hidden' : ''}><span data-df-timebar></span></div>
     </header>
     <div class="df-wall-wrap" data-df-wrap${settings.spiral ? ' data-spiral' : ''}>
@@ -1066,6 +1066,7 @@ function mountGame(container, ctx, settings) {
     const box = boxes[i];
     const value = [...box.value.trim().toUpperCase()].pop() || '';
     box.value = value;
+    if (isParty) partyFeedback.textContent = '';
     if (!value) {
       if (isParty) partyCheck.disabled = true;
       return;

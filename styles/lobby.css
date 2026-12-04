@@ -110,7 +110,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 760px;
 }
 
 .hero-banner__title {
@@ -142,41 +141,45 @@
   margin-top: 4px;
 }
 
-/* === Workshop Quick-Setup Bar === */
-
-.workshop-bar {
-  position: relative;
-  z-index: var(--z-content);
+/* The seed stays at the trailing edge of the banner, including on narrow screens. */
+.hero-banner__seed {
+  min-width: 0;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-specular);
+  border-radius: var(--radius-pill);
   background: var(--bg-surface-deep);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  font-weight: 700;
   box-shadow: var(--shadow-card);
-  padding: clamp(14px, 2vw, 20px);
+}
+.hero-banner__seed strong {
+  color: #8a5709;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-banner__library {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+  max-width: 100%;
 }
-
-.workshop-bar__row {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 12px;
-  align-items: end;
-}
+.hero-banner__library button { white-space: nowrap; }
+.hero-banner__library .btn-neon-ghost { flex-shrink: 0; background: var(--bg-surface-deep); }
+.seed-form { display: grid; gap: 8px; }
+.seed-form .seed-chips { margin-top: 8px; }
 
 .workshop-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
-.workshop-field--nick { grid-column: span 3; }
-
-.workshop-field--team { grid-column: span 3; }
-
-.workshop-field--seed { grid-column: span 6; }
 
 .workshop-field__label {
   font-size: var(--text-caption);
@@ -266,22 +269,6 @@
   gap: 8px;
 }
 
-.workshop-more__seeds {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
-}
-
-.workshop-more__label {
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-dim);
-  text-transform: uppercase;
-}
-
 .seed-chips {
   display: flex;
   flex-wrap: wrap;
@@ -302,22 +289,12 @@
   transition: all var(--dur-fast) var(--ease-arcade);
 }
 
+.seed-chip[aria-pressed="true"] { border-color: #ab751b; background: #fff4dc; color: #754b0f; }
+
 .seed-chip:hover {
   border-color: rgba(251, 191, 36, 0.55);
   color: var(--text-primary);
   background: rgba(251, 191, 36, 0.12);
-}
-
-.seed-chip.is-active {
-  background: rgba(251, 191, 36, 0.2);
-  border-color: var(--neon-gold);
-  color: var(--neon-gold);
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.25);
-}
-
-.seed-chip--history {
-  border-style: dashed;
-  color: var(--neon-cyan);
 }
 
 .workshop-tool-btn {
@@ -590,12 +567,6 @@
   .game-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .workshop-field--nick { grid-column: span 6; }
-
-  .workshop-field--team { grid-column: span 6; }
-
-  .workshop-field--seed { grid-column: span 12; }
 }
 
 @media (max-width: 639px), (pointer: coarse) {
@@ -611,21 +582,6 @@
 @media (max-width: 639px) {
   .game-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 479px) {
-  .workshop-bar__row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .workshop-field--nick,
-  .workshop-field--team {
-    grid-column: span 1;
-  }
-
-  .workshop-field--seed {
-    grid-column: span 2;
   }
 }
 

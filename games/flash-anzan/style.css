@@ -58,8 +58,7 @@
   min-width: 0;
 }
 
-.game-flash-anzan .fa-stage[hidden],
-.game-flash-anzan .fa-answer[hidden] {
+.game-flash-anzan .fa-stage[hidden] {
   display: none;
 }
 
@@ -116,104 +115,6 @@
   font-size: clamp(1.25rem, 3.2cqw, 2.6rem);
   font-weight: 700;
 }
-
-/* --- Answer --------------------------------------------------------------- */
-
-.game-flash-anzan .fa-answer {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: min(100%, 320px);
-}
-
-.game-flash-anzan .fa-answer__title {
-  margin: 0;
-  color: var(--text-secondary);
-  font-weight: 700;
-}
-
-.game-flash-anzan .fa-answer__feedback {
-  margin: 0;
-  color: var(--neon-crimson);
-  font-weight: 800;
-  text-align: center;
-}
-
-.game-flash-anzan .fa-answer__feedback:empty { display: none; }
-
-.game-flash-anzan.is-party .fa-answer {
-  width: min(100%, 600px);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  grid-template-areas: 'title keypad' 'input keypad' 'submit keypad' 'feedback feedback';
-  align-items: center;
-}
-.game-flash-anzan.is-party .fa-answer__title { grid-area: title; font-size: 1.4rem; }
-.game-flash-anzan.is-party .fa-answer__input { grid-area: input; }
-.game-flash-anzan.is-party .fa-answer__ok { grid-area: submit; }
-.game-flash-anzan.is-party .fa-answer__feedback { grid-area: feedback; }
-.game-flash-anzan.is-party .fa-keypad { grid-area: keypad; }
-.game-flash-anzan.is-party .fa-key { height: 44px; }
-
-.game-flash-anzan .fa-answer__input {
-  width: 100%;
-  height: 60px;
-  border: 2px solid var(--fa-accent);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface-soft);
-  color: var(--text-primary);
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 800;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.game-flash-anzan .fa-answer__input.is-shake {
-  animation: fa-shake 300ms ease;
-}
-
-.game-flash-anzan .fa-keypad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  width: 100%;
-}
-
-.game-flash-anzan .fa-key {
-  height: 52px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface-deep);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 700;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  cursor: pointer;
-}
-
-.game-flash-anzan .fa-key:hover {
-  background: var(--bg-surface-hover);
-}
-
-.game-flash-anzan .fa-answer__ok {
-  width: 100%;
-  height: 52px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--btn-primary);
-  color: #ffffff;
-  font: inherit;
-  font-size: 1.1rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.game-flash-anzan .fa-answer__ok:hover {
-  background: var(--btn-primary-hover);
-}
-
-/* --- Setup screen --------------------------------------------------------- */
 
 .game-flash-anzan .fa-party-panel {
   display: flex;
@@ -283,18 +184,12 @@
     right: 12px;
   }
 
-  .game-flash-anzan .fa-stage,
-  .game-flash-anzan .fa-answer,
-  .game-flash-anzan .fa-keypad {
+  .game-flash-anzan .fa-stage {
     gap: 6px;
   }
 
   .game-flash-anzan .fa-number {
     font-size: clamp(3.75rem, min(16vw, 26dvh), 7rem);
-  }
-
-  .game-flash-anzan :is(.fa-answer__input, .fa-key, .fa-answer__ok) {
-    height: 44px;
   }
 
   .game-flash-anzan.is-party .fa-stage .fa-number { font-size: clamp(3rem, 12cqw, 6rem); }
@@ -304,30 +199,6 @@
   }
   .game-flash-anzan.is-party .fa-party-panel { padding: 6px; gap: 6px; }
   .game-flash-anzan.is-party .fa-mc-btn { min-height: 40px; padding: 8px; }
-}
-
-@media (max-height: 520px) and (min-width: 520px) {
-  .game-flash-anzan .fa-answer {
-    width: min(100%, 560px);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-    grid-template-areas:
-      'title keypad'
-      'input keypad'
-      'submit keypad';
-    column-gap: 16px;
-    align-items: center;
-  }
-
-  .game-flash-anzan .fa-answer__title { grid-area: title; }
-  .game-flash-anzan .fa-answer__input { grid-area: input; }
-  .game-flash-anzan .fa-keypad { grid-area: keypad; }
-  .game-flash-anzan .fa-answer__ok { grid-area: submit; }
-}
-
-@keyframes fa-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
 }
 
 /* === Lobby card artwork === */

@@ -1,9 +1,8 @@
 /** Room seed store: the one value every player in a room shares. */
 import { addSeedHistory, normalizeSeed } from '../core/storage.js';
 
-const DEFAULT_SEED = 'MISSION-1';
 const listeners = new Set();
-let seed = DEFAULT_SEED;
+let seed = normalizeSeed();
 
 export const getSeed = () => seed;
 
@@ -12,7 +11,7 @@ export const getSeed = () => seed;
  * @returns {string} the normalized seed
  */
 export function setSeed(next) {
-  const normalized = normalizeSeed(next || DEFAULT_SEED);
+  const normalized = normalizeSeed(next);
   addSeedHistory(normalized);
   if (normalized !== seed) {
     seed = normalized;

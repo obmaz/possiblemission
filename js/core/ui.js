@@ -206,6 +206,7 @@ export function openModal({
   initialFocus = null,
   // false → no ✕, no Esc, no backdrop close: the content's own buttons are the only way out
   dismissible = true,
+  showCloseButton = dismissible,
 }) {
   const root = document.getElementById('modal-root');
   if (!root) return;
@@ -252,7 +253,7 @@ export function openModal({
   closeBtn.addEventListener('click', () => closeModal());
 
   header.append(titles);
-  if (dismissible) header.append(closeBtn);
+  if (showCloseButton) header.append(closeBtn);
   dialog.appendChild(header);
 
   const body = document.createElement('div');

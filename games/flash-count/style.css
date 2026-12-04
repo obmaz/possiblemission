@@ -200,28 +200,6 @@
   flex-shrink: 0;
 }
 
-.game-flash-count .fc-answer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  font-weight: 800;
-}
-.game-flash-count .fc-answer input {
-  width: 100px;
-  min-width: 0;
-  height: 44px;
-  border: 2px solid var(--fc-accent);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface-deep);
-  font: 800 1.6rem var(--font-display);
-  text-align: center;
-}
-.game-flash-count .fc-answer p { width: 100%; margin: 0; color: var(--neon-crimson); text-align: center; }
-.game-flash-count .fc-answer p:empty { display: none; }
-
 .game-flash-count .fc-choices {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -306,6 +284,29 @@
   .game-flash-count .fc-party-controls { padding: 4px; }
   .game-flash-count .fc-bottom { gap: 6px; }
   .game-flash-count .fc-solution { gap: 3px; padding: 4px; }
+}
+
+/* Keep the target and all twelve keys in view while entering a count. */
+.game-flash-count:has(.number-entry) .fc-arena { min-height: 94px; }
+.game-flash-count:has(.number-entry) .fc-question { flex-direction: row; gap: 8px; padding: 8px; }
+.game-flash-count:has(.number-entry) .fc-question__icon { width: clamp(38px, 8vh, 70px); flex: none; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .game-flash-count:has(.number-entry) {
+    display: grid;
+    grid-template: 'header header' auto 'arena entry' minmax(0, 1fr) 'actions actions' auto / minmax(0, .85fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: 4px 12px;
+    padding: 6px 10px;
+    justify-content: stretch;
+  }
+  .game-flash-count:has(.number-entry) .fc-header { grid-area: header; }
+  .game-flash-count:has(.number-entry) .fc-arena { grid-area: arena; height: 100%; min-height: 0; }
+  .game-flash-count:has(.number-entry) .fc-question { flex-direction: column; }
+  .game-flash-count:has(.number-entry) .fc-bottom { display: contents; }
+  .game-flash-count .number-entry { grid-area: entry; justify-self: center; }
+  .game-flash-count :is(.fc-party-controls, .fc-choices) { grid-area: actions; }
+  .game-flash-count .fc-choice { min-height: 38px; padding: 3px 8px; }
 }
 
 /* === Lobby card artwork === */

@@ -7,6 +7,7 @@
  * - Party (`play: 1`): Giant projector prompt + MC Reveal (`Space`) showing highlighted
  *   targets + Next (`Enter`/`→`).
  */
+import { createNumberEntry } from '../../js/core/number-entry.js';
 import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
@@ -207,6 +208,10 @@ function mountGame(container, ctx, settings) {
   const meterEl = root.querySelector('[data-fc-meter]');
   const bottomEl = root.querySelector('[data-fc-bottom]');
 
+  const entry = createNumberEntry({
+    label: '개수 입력', maxDigits: 3, onSubmit: submitCount, onKeyClick: ctx.audio.playClick,
+  });
+
   function computeTotalScore() {
     if (isParty) return roundIndex * 200;
     return score;
@@ -262,20 +267,12 @@ function mountGame(container, ctx, settings) {
   function renderBottom() {
     const p = problems[roundIndex];
     if (!p) return;
-    const inputForm = `<form class="fc-answer" data-count-form autocomplete="off">
-      <label for="fc-count-input">개수 입력</label>
-      <input id="fc-count-input" data-count-input inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="아이콘 개수 입력" placeholder="?" />
-      <button type="submit" class="fc-mc-btn fc-mc-btn--next">확인</button>
-      <p data-count-feedback role="status"></p>
-    </form>`;
-
     if (!isParty) {
       if (phase !== 'ask') {
         bottomEl.replaceChildren();
         return;
       }
       bottomEl.innerHTML = `
-        ${inputForm}
         <div class="fc-choices" role="group" aria-label="개수 선택지">
           ${p.choices
             .map(
@@ -288,11 +285,11 @@ function mountGame(container, ctx, settings) {
             .join('')}
         </div>
       `;
+      bottomEl.prepend(entry.form);
       return;
     }
 
     bottomEl.innerHTML = `
-      ${phase === 'ask' && !partyRevealed ? inputForm : ''}
       <div class="fc-party-controls">
         <div class="fc-party-actions">
           <button type="button" class="fc-mc-btn" data-mc-reveal ${phase !== 'ask' || partyRevealed ? 'disabled' : ''}>
@@ -304,6 +301,7 @@ function mountGame(container, ctx, settings) {
         </div>
       </div>
     `;
+    if (phase === 'ask' && !partyRevealed) bottomEl.prepend(entry.form);
   }
 
   function enterPhase(next) {
@@ -322,6 +320,7 @@ function mountGame(container, ctx, settings) {
     } else if (next === 'flash') {
       ctx.audio.playTick();
     } else if (next === 'ask') {
+      entry.reset();
       answerStartMs = activePlayMs;
       if (meterEl) meterEl.style.width = '0%';
     }
@@ -395,13 +394,8 @@ function mountGame(container, ctx, settings) {
     else enterPhase('ready');
   }
 
-  const onCountSubmit = (e) => {
-    e.preventDefault();
+  function submitCount(picked) {
     if (isPaused || finished || phase !== 'ask' || partyRevealed) return;
-    const input = bottomEl.querySelector('[data-count-input]');
-    const raw = input.value.trim();
-    if (!/^\d+$/.test(raw)) return;
-    const picked = Number(raw);
     if (!isParty) {
       handleSoloAnswer(picked);
     } else if (picked === problems[roundIndex].targetCount) {
@@ -409,14 +403,9 @@ function mountGame(container, ctx, settings) {
       revealPartyAnswer();
     } else {
       ctx.audio.playError();
-      bottomEl.querySelector('[data-count-feedback]').textContent = '오답입니다. 다시 입력하세요.';
-      input.select();
+      entry.showError();
     }
-  };
-
-  const onCountInput = () => {
-    bottomEl.querySelector('[data-count-feedback]').textContent = '';
-  };
+  }
 
   const onClick = (e) => {
     if (isPaused || finished) return;
@@ -453,8 +442,6 @@ function mountGame(container, ctx, settings) {
   };
 
   root.addEventListener('click', onClick);
-  root.addEventListener('submit', onCountSubmit);
-  bottomEl.addEventListener('input', onCountInput);
   window.addEventListener('keydown', onKeyDown);
 
   const offPause = ctx.onPause((paused) => {
@@ -495,8 +482,6 @@ function mountGame(container, ctx, settings) {
       unmounted = true;
       if (rafId) cancelAnimationFrame(rafId);
       root.removeEventListener('click', onClick);
-      root.removeEventListener('submit', onCountSubmit);
-      bottomEl.removeEventListener('input', onCountInput);
       window.removeEventListener('keydown', onKeyDown);
       offPause();
     },

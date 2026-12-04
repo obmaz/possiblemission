@@ -94,7 +94,7 @@ export function createGameView({ view, runner, onExit, onRestart, onToggleMute }
     });
     ui.openModal({
       title: '미션을 중단할까요?',
-      subtitle: 'EXIT CONFIRMATION',
+      showCloseButton: false,
       contentEl: body,
       onClose: () => {
         const current = runner.active;

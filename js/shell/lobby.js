@@ -1,15 +1,13 @@
-/** Lobby screen: hero banner, player / room-seed form and the game cards built from the registry. */
+/** Lobby screen: hero banner, room seed and the game cards built from the registry. */
 import * as audio from '../core/audio.js';
 import * as storage from '../core/storage.js';
 import * as ui from '../core/ui.js';
 import { escapeHtml } from '../core/dom.js';
 import { syncFullscreenButtons } from './screen-mode.js';
-import { openBannerTitleModal, openMcGuideModal, openQrModal } from './host-modals.js';
-import { getSeed, onSeedChange, randomSeed, setSeed } from './room.js';
+import { openBannerTitleModal, openMcGuideModal, openQrModal, openSeedModal } from './host-modals.js';
+import { getSeed, onSeedChange } from './room.js';
 import { ICON_SOUND_ON, syncMuteButtons, toggleMute } from './sound.js';
 
-const PRESET_SEEDS = ['MISSION-1', 'ROUND-1', 'ROUND-2', 'ROUND-3', 'ROUND-4', 'ROUND-5'];
-const HISTORY_CHIPS = 3;
 const DEFAULT_HERO_TITLE = { lead: '미니게임으로', accent: '스트레스 해소!' };
 const PREF_HERO_TITLE_CUSTOM = 'hero_title_custom';
 const PREF_HERO_TITLE_LEAD = 'hero_title_lead';
@@ -84,10 +82,6 @@ function renderHero(root) {
             <button class="workshop-tool-btn workshop-tool-btn--mc" type="button" data-open="mc">🎙️ MC 가이드</button>
             <button class="workshop-tool-btn" type="button" data-open="banner-title">✏️ 배너 타이틀</button>
           </div>
-          <div class="workshop-more__seeds">
-            <span class="workshop-more__label">빠른 시드</span>
-            <div class="seed-chips" data-seed-chips role="group" aria-label="프리셋 룸 시드"></div>
-          </div>
         </div>
       </details>
     </div>
@@ -98,29 +92,9 @@ function renderHero(root) {
       </p>
       <div class="hero-banner__actions">
         <button id="hero-random-play-btn" class="btn-neon-primary" type="button">⚡ 랜덤 미션 바로 시작</button>
-        <button id="hero-games-toggle" class="btn-neon-ghost" type="button" aria-controls="game-grid" aria-pressed="false">모든 게임 보기</button>
-      </div>
-    </div>
-  `;
-}
-
-function renderWorkshopBar(root) {
-  const profile = storage.getProfile();
-  root.innerHTML = `
-    <div class="workshop-bar__row">
-      <label class="workshop-field workshop-field--nick">
-        <span class="workshop-field__label"><span>요원 닉네임</span></span>
-        <input id="player-nick-input" class="arcade-input" type="text" maxlength="12" placeholder="익명요원" value="${escapeHtml(profile.nickname)}" />
-      </label>
-      <label class="workshop-field workshop-field--team">
-        <span class="workshop-field__label"><span>소속 팀명 (선택)</span></span>
-        <input id="player-team-input" class="arcade-input" type="text" maxlength="10" placeholder="예: A조, 프로덕트팀" value="${escapeHtml(profile.team)}" />
-      </label>
-      <div class="workshop-field workshop-field--seed">
-        <label class="workshop-field__label" for="seed-input"><span>룸 시드 (같은 시드 = 같은 문제)</span></label>
-        <div class="seed-input-wrap">
-          <input id="seed-input" class="arcade-input arcade-input--mono" type="text" maxlength="16" spellcheck="false" autocomplete="off" value="${escapeHtml(getSeed())}" />
-          <button id="seed-apply-btn" class="btn-neon-ghost" type="button">적용</button>
+        <div class="hero-banner__library">
+          <button id="hero-games-toggle" class="btn-neon-ghost" type="button" aria-controls="game-grid" aria-pressed="false">모든 게임 보기</button>
+          <button id="hero-seed-btn" class="hero-banner__seed" type="button" aria-haspopup="dialog">시드 <strong></strong></button>
         </div>
       </div>
     </div>
@@ -157,15 +131,14 @@ function renderCard(game) {
 }
 
 /**
- * Builds the lobby inside its three placeholder sections.
+ * Builds the lobby inside its hero and game grid.
  * @param {object} opts
- * @param {{ hero: HTMLElement, workshop: HTMLElement, grid: HTMLElement }} opts.mounts
+ * @param {{ hero: HTMLElement, grid: HTMLElement }} opts.mounts
  * @param {object[]} opts.games  registry manifests
  * @param {(game: object) => void} opts.onLaunch  start a game (its default mode)
  */
 export function createLobby({ mounts, games, onLaunch }) {
   renderHero(mounts.hero);
-  renderWorkshopBar(mounts.workshop);
   mounts.grid.replaceChildren(...games.map(renderCard));
   let showAll = false;
   const visibleGames = () => games.filter((game) => showAll || game.popular !== false);
@@ -187,53 +160,24 @@ export function createLobby({ mounts, games, onLaunch }) {
   syncMuteButtons();
   syncFullscreenButtons();
 
-  const seedInput = mounts.workshop.querySelector('#seed-input');
-  const chipsEl = mounts.hero.querySelector('[data-seed-chips]');
-
-  /* --- seed chips: rebuilt each time the panel opens, highlighted in place otherwise --- */
-  function renderSeedChips() {
-    const history = storage.getSeedHistory().filter((s) => !PRESET_SEEDS.includes(s)).slice(0, HISTORY_CHIPS);
-    const chip = (seed, label, cls = '') =>
-      `<button type="button" class="seed-chip ${cls}" data-seed="${escapeHtml(seed)}">${escapeHtml(label)}</button>`;
-    chipsEl.innerHTML =
-      PRESET_SEEDS.map((s) => chip(s, s)).join('') +
-      history.map((s) => chip(s, `#${s}`, 'seed-chip--history')).join('') +
-      '<button type="button" class="seed-chip" data-seed-random>🎲 랜덤</button>';
-    markActiveChip();
-  }
-
-  function markActiveChip() {
-    chipsEl.querySelectorAll('[data-seed]').forEach((el) => el.classList.toggle('is-active', el.dataset.seed === getSeed()));
-  }
-
-  const announceSeed = (seed) => ui.showToast(`룸 시드가 #${seed} 로 동기화되었습니다!`, 'success');
-
-  chipsEl.addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-seed], [data-seed-random]');
-    if (!chip) return;
+  const seedButton = mounts.hero.querySelector('#hero-seed-btn');
+  const seedValue = seedButton.querySelector('strong');
+  seedValue.textContent = getSeed();
+  onSeedChange((seed) => { seedValue.textContent = seed; });
+  seedButton.addEventListener('click', () => {
     audio.playClick();
-    announceSeed(setSeed(chip.dataset.seed ?? randomSeed()));
-  });
-  mounts.hero.querySelector('.workshop-more').addEventListener('toggle', (e) => {
-    if (e.target.open) renderSeedChips();
-  });
-  renderSeedChips();
-
-  onSeedChange(() => {
-    seedInput.value = getSeed();
-    markActiveChip();
+    openSeedModal();
   });
 
   /* --- hero actions --- */
   mounts.hero.querySelector('#hero-random-play-btn').addEventListener('click', () => {
     audio.playClick();
-    commitSeedInput();
     const pool = visibleGames();
     onLaunch(pool[Math.floor(Math.random() * pool.length)]);
   });
   mounts.hero.querySelector('[data-open="qr"]').addEventListener('click', () => {
     audio.playClick();
-    openQrModal(commitSeedInput());
+    openQrModal(getSeed());
   });
   mounts.hero.querySelector('[data-open="mc"]').addEventListener('click', () => {
     audio.playClick();
@@ -260,41 +204,11 @@ export function createLobby({ mounts, games, onLaunch }) {
   });
   mounts.hero.querySelector('#lobby-mute-btn').addEventListener('click', toggleMute);
 
-  /* --- player profile + room seed form --- */
-  const nickInput = mounts.workshop.querySelector('#player-nick-input');
-  const teamInput = mounts.workshop.querySelector('#player-team-input');
-  const saveProfile = () => storage.saveProfile({ nickname: nickInput.value, team: teamInput.value });
-  [nickInput, teamInput].forEach((input) => {
-    input.addEventListener('change', saveProfile);
-    input.addEventListener('blur', saveProfile);
-  });
-
-  /** Applies whatever is typed in the seed box (normalizing it) and returns the room seed. */
-  function commitSeedInput() {
-    const seed = setSeed(seedInput.value);
-    seedInput.value = seed;
-    return seed;
-  }
-
-  const applySeed = () => {
-    audio.playClick();
-    announceSeed(commitSeedInput());
-  };
-  mounts.workshop.querySelector('#seed-apply-btn').addEventListener('click', applySeed);
-  seedInput.addEventListener('change', commitSeedInput);
-  seedInput.addEventListener('blur', commitSeedInput);
-  seedInput.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    applySeed();
-  });
-
   /* --- game cards --- */
   mounts.grid.addEventListener('click', (e) => {
     const card = e.target.closest('.game-card');
     if (!card || !e.target.closest('[data-launch-game]')) return;
     audio.playClick();
-    commitSeedInput();
     onLaunch(games.find((g) => g.id === card.dataset.gameId));
   });
 
@@ -306,6 +220,4 @@ export function createLobby({ mounts, games, onLaunch }) {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') tools.open = false;
   });
-
-  return { commitSeedInput };
 }

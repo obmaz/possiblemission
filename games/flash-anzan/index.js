@@ -11,6 +11,7 @@
  */
 import { ANZAN_DEFAULT_PRESET, ANZAN_FIELDS, ANZAN_PRESETS, anzanModeId, matchAnzanPreset, parseAnzanMode } from './settings.js';
 import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
+import { createNumberEntry } from '../../js/core/number-entry.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
 
@@ -89,17 +90,6 @@ function mountGame(container, ctx, settings) {
       <div class="fa-number" data-number aria-live="off"></div>
       <p class="fa-caption" data-caption></p>
     </div>
-    <form class="fa-answer" data-answer hidden autocomplete="off">
-      <p class="fa-answer__title">합계를 입력하세요</p>
-      <input class="fa-answer__input" data-input inputmode="numeric" maxlength="${MAX_ANSWER_DIGITS}" placeholder="?" aria-label="합계 입력" />
-      <div class="fa-keypad">
-        ${['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', 'C']
-          .map((k) => `<button type="button" class="fa-key" data-key="${k}">${k}</button>`)
-          .join('')}
-      </div>
-      <button type="submit" class="fa-answer__ok">확인</button>
-      <p class="fa-answer__feedback" data-answer-feedback role="status"></p>
-    </form>
     <div class="fa-party-panel" data-party-panel hidden>
       <div class="fa-party-panel__actions">
         <button type="button" class="fa-mc-btn" data-mc-reveal>👁️ 정답 공개 (Space)</button>
@@ -115,15 +105,14 @@ function mountGame(container, ctx, settings) {
   const counterEl = root.querySelector('[data-counter]');
   const numberEl = root.querySelector('[data-number]');
   const captionEl = root.querySelector('[data-caption]');
-  const answerForm = root.querySelector('[data-answer]');
-  const answerInput = root.querySelector('[data-input]');
-  const answerFeedback = root.querySelector('[data-answer-feedback]');
   const partyPanel = root.querySelector('[data-party-panel]');
   const mcRevealBtn = root.querySelector('[data-mc-reveal]');
   const mcNextBtn = root.querySelector('[data-mc-next]');
   const finePointer = !window.matchMedia?.('(pointer: coarse)').matches;
-  // On touch screens the on-screen keypad replaces the native keyboard
-  if (!finePointer) answerInput.readOnly = true;
+  const entry = createNumberEntry({
+    label: '합계 입력', maxDigits: MAX_ANSWER_DIGITS, onSubmit: submit, onKeyClick: ctx.audio.playClick,
+  });
+  partyPanel.before(entry.form);
 
   let problemIdx = 0;
   let phase = 'ready'; // ready | flash | answer | feedback | ended
@@ -162,7 +151,7 @@ function mountGame(container, ctx, settings) {
     if (next === 'ready') {
       shownIdx = -1;
       partyRevealed = false;
-      answerForm.hidden = true;
+      entry.form.hidden = true;
       partyPanel.hidden = true;
       stageEl.hidden = false;
       setStage(`문제 ${problemIdx + 1} / ${problems.length}`, '준비', describe(settings), 'ready');
@@ -171,9 +160,8 @@ function mountGame(container, ctx, settings) {
       setStage('', '', '');
     } else if (next === 'answer') {
       answerStartMs = activeMs;
-      answerInput.value = '';
-      answerFeedback.textContent = '';
-      answerForm.hidden = false;
+      entry.reset();
+      entry.form.hidden = false;
       stageEl.hidden = true;
       if (isParty) {
         partyPanel.hidden = false;
@@ -181,7 +169,7 @@ function mountGame(container, ctx, settings) {
         if (mcNextBtn) mcNextBtn.textContent = problemIdx + 1 >= problems.length ? '🏁 결과 보기 (Enter)' : '다음 문제 → (Enter)';
       } else {
         partyPanel.hidden = true;
-        if (finePointer) answerInput.focus({ preventScroll: true });
+        if (finePointer) entry.input.focus({ preventScroll: true });
       }
     }
     syncStatus();
@@ -190,7 +178,7 @@ function mountGame(container, ctx, settings) {
   function revealPartyAnswer() {
     if (!isParty || phase !== 'answer' || partyRevealed) return;
     partyRevealed = true;
-    answerForm.hidden = true;
+    entry.form.hidden = true;
     stageEl.hidden = false;
     ctx.audio.playMatch(1);
     if (mcRevealBtn) mcRevealBtn.disabled = true;
@@ -236,25 +224,17 @@ function mountGame(container, ctx, settings) {
     });
   }
 
-  function submit() {
-    if (phase !== 'answer' || isPaused || finished) return;
-    const raw = answerInput.value.trim();
-    if (!/^\d+$/.test(raw)) {
-      answerInput.classList.remove('is-shake');
-      void answerInput.offsetWidth;
-      answerInput.classList.add('is-shake');
-      return;
-    }
+  function submit(value) {
+    if (phase !== 'answer' || isPaused || finished || partyRevealed) return;
     const took = activeMs - answerStartMs;
-    const ok = Number(raw) === problem().total;
+    const ok = value === problem().total;
     if (isParty) {
       if (ok) {
         revealPartyAnswer();
         counterEl.textContent = '정답!';
       } else {
         ctx.audio.playError();
-        answerFeedback.textContent = '오답입니다. 다시 입력하세요.';
-        answerInput.select();
+        entry.showError();
       }
       return;
     }
@@ -270,10 +250,10 @@ function mountGame(container, ctx, settings) {
       streak = 0;
       ctx.audio.playError();
     }
-    answerForm.hidden = true;
+    entry.form.hidden = true;
     stageEl.hidden = false;
     setStage(
-      ok ? '정답!' : `오답 · 입력 ${Number(raw).toLocaleString('en-US')}`,
+      ok ? '정답!' : `오답 · 입력 ${value.toLocaleString('en-US')}`,
       problem().total.toLocaleString('en-US'),
       problem().numbers.map((n) => n.toLocaleString('en-US')).join(' + '),
       ok ? 'correct' : 'wrong'
@@ -316,25 +296,6 @@ function mountGame(container, ctx, settings) {
   }
 
   // --- Input -------------------------------------------------------------------------
-  const onSubmit = (e) => {
-    e.preventDefault();
-    submit();
-  };
-  const onKeypad = (e) => {
-    const key = e.target.closest('[data-key]')?.dataset.key;
-    if (!key || phase !== 'answer' || isPaused || finished) return;
-    ctx.audio.playClick();
-    if (key === '⌫') answerInput.value = answerInput.value.slice(0, -1);
-    else if (key === 'C') answerInput.value = '';
-    else if (answerFeedback.textContent) answerInput.value = key;
-    else if (answerInput.value.length < MAX_ANSWER_DIGITS) answerInput.value += key;
-    answerFeedback.textContent = '';
-    if (finePointer) answerInput.focus({ preventScroll: true });
-  };
-  const onInput = () => {
-    answerFeedback.textContent = '';
-    answerInput.value = answerInput.value.replace(/\D/g, '').slice(0, MAX_ANSWER_DIGITS);
-  };
   const offPause = ctx.onPause((paused) => {
     isPaused = paused;
     if (!paused) lastTs = performance.now();
@@ -356,9 +317,6 @@ function mountGame(container, ctx, settings) {
     }
   };
 
-  answerForm.addEventListener('submit', onSubmit);
-  answerForm.addEventListener('click', onKeypad);
-  answerInput.addEventListener('input', onInput);
   partyPanel.addEventListener('click', onPartyClick);
   window.addEventListener('keydown', onPartyKey);
 
@@ -369,9 +327,6 @@ function mountGame(container, ctx, settings) {
     unmount() {
       unmounted = true;
       cancelAnimationFrame(rafId);
-      answerForm.removeEventListener('submit', onSubmit);
-      answerForm.removeEventListener('click', onKeypad);
-      answerInput.removeEventListener('input', onInput);
       partyPanel.removeEventListener('click', onPartyClick);
       window.removeEventListener('keydown', onPartyKey);
       offPause();

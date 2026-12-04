@@ -54,8 +54,23 @@
 .game-hide-seek .df-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .game-hide-seek .df-actions button { white-space: nowrap; }
 .game-hide-seek .df-actions button:disabled { opacity: 0.5; cursor: default; }
-.game-hide-seek .df-feedback { flex-basis: 100%; margin: 0; font-weight: 800; text-align: center; }
-.game-hide-seek .df-feedback:empty { display: none; }
+.game-hide-seek.is-party .df-actions button { transform: none; }
+.game-hide-seek.is-party .df-actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 8px;
+}
+.game-hide-seek .df-feedback {
+  grid-column: 1 / -1;
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--neon-crimson);
+  font-size: .82rem;
+  line-height: 1.3;
+  font-weight: 700;
+  text-align: center;
+}
+.game-hide-seek .df-console:has(.is-solved) .df-feedback { color: var(--neon-emerald); }
 .game-hide-seek.is-party .df-console { padding: 12px; gap: 12px; }
 .game-hide-seek.is-party .df-overlay__body { font-size: clamp(1.4rem, 3vw, 2.8rem); font-weight: 800; }
 
@@ -103,6 +118,8 @@
     0 10px 22px rgba(14, 36, 31, 0.28);
   transform: translateY(-2px);
 }
+
+.game-hide-seek.is-party .df-target { transform: none; }
 
 .game-hide-seek .df-target.is-hinted:not(.is-solved) { border-color: #e3a72f; }
 .game-hide-seek .df-target.is-hinted:not(.is-solved) .df-target__num { color: #ffe18a; }
@@ -350,7 +367,7 @@
 }
 
 @container (max-width: 480px) {
-  .game-hide-seek.is-party .df-actions { flex-direction: column; gap: 6px; }
+  .game-hide-seek.is-party .df-actions { grid-template-columns: auto; }
   .game-hide-seek.is-party .df-target { flex-direction: column; gap: 2px; min-width: 56px; padding: 4px; }
   .game-hide-seek.is-party .df-target__num { font-size: 1rem; }
   .game-hide-seek.is-party .df-actions button { min-height: 36px; padding: 6px 10px; font-size: 0.8rem; }
@@ -375,6 +392,8 @@
 }
 
 @media (orientation: landscape) and (max-height: 640px) {
+  .game-hide-seek.df-play.is-party { min-height: 0; }
+
   .game-hide-seek.df-play:not(.is-party) {
     grid-template-columns: 122px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
