@@ -1,15 +1,21 @@
 /**
- * 200 curated 4:3 images for 모자이크 줌아웃 (PIXEL REVEAL).
- * 8 bespoke illustrations + 92 existing images + 100 freely licensed Commons photos,
- * all pre-optimized locally under ./assets/ for zero CORS issues and instant loading.
+ * 111 curated 4:3 images for 모자이크 줌아웃 (PIXEL REVEAL): illustrations, a few custom
+ * additions, and freely licensed Commons photos (credits in photo-credits.json /
+ * credits.html), all pre-optimized locally under ./assets/ for zero CORS issues and
+ * instant loading. Section headers below are just for grouping/same-category
+ * distractor choices in index.js — add or remove an id freely, no counts to keep in sync.
  */
 
 const RAW_ITEMS = [
-  // --- 8 Bespoke Illustrations ---
+  // --- Custom ---
+  ['krri', '한국철도연구원', 'custom'],
+  ['kring', '크링', 'custom'],
+
+  // --- Bespoke Illustrations ---
   ['panda', '판다', 'animal'],
   ['eiffel', '에펠탑', 'landmark'],
 
-  // --- Animals (28) ---
+  // --- Animals ---
   ['elephant', '코끼리', 'animal'],
   ['lion', '사자', 'animal'],
   ['tiger', '호랑이', 'animal'],
@@ -31,7 +37,7 @@ const RAW_ITEMS = [
   ['swan', '백조', 'animal'],
   ['ladybug', '무당벌레', 'animal'],
 
-  // --- Food & Fruits (22) ---
+  // --- Food & Fruits ---
   ['croissant', '크루아상', 'food'],
   ['donut', '도넛', 'food'],
   ['pancake', '팬케이크', 'food'],
@@ -45,7 +51,7 @@ const RAW_ITEMS = [
   ['apple', '사과', 'food'],
   ['chocolate', '초콜릿', 'food'],
 
-  // --- Landmarks & Nature (20) ---
+  // --- Landmarks & Nature ---
   ['pyramid', '피라미드', 'landmark'],
   ['colosseum', '콜로세움', 'landmark'],
   ['taj-mahal', '타지마할', 'landmark'],
@@ -61,7 +67,7 @@ const RAW_ITEMS = [
   ['cherry-blossom', '벚꽃', 'nature'],
   ['earth', '지구', 'nature'],
 
-  // --- Vehicles & Instruments & Objects (22) ---
+  // --- Vehicles & Instruments & Objects ---
   ['airplane', '여객기', 'vehicle'],
   ['helicopter', '헬리콥터', 'vehicle'],
   ['bicycle', '자전거', 'vehicle'],

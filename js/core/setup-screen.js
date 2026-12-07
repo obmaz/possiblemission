@@ -33,6 +33,7 @@ const formatValue = (field, value) =>
  * @param {(values: object) => object} [cfg.normalize]  fix up values after every change
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
  * @param {(field: object, values: object) => string | null} [cfg.disabledText]  text when a field is inactive
+ * @param {(values: object) => void} [cfg.onChange]  called after every render with the live values
  */
 export function mountSetupScreen(container, ctx, cfg) {
   const { fields, presets } = cfg;
@@ -125,6 +126,7 @@ export function mountSetupScreen(container, ctx, cfg) {
         inactive !== null || idx >= f.options.length - 1 || cfg.canStep?.(f, 1, values) === false;
     }
     root.querySelector('[data-summary]').textContent = `${match ? `${match.label} · ` : '커스텀 · '}${cfg.describe(values)}`;
+    cfg.onChange?.(values);
   }
 
   const update = (next) => {

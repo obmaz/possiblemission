@@ -17,9 +17,11 @@ import {
   PIXEL_REVEAL_DEFAULT_PRESET,
   PIXEL_REVEAL_FIELDS,
   PIXEL_REVEAL_PRESETS,
+  encodePixelRevealPicks,
   matchPixelRevealPreset,
   parsePixelRevealMode,
   pixelRevealModeId,
+  pixelRevealPicksOf,
 } from './settings.js';
 
 export { REVEAL_ITEMS };
@@ -30,9 +32,42 @@ const ANSWER_WINDOW_SEC = 3;
 const CANVAS_W = 800;
 const CANVAS_H = 600;
 
+/**
+ * Places `settings.picks` (from the setup screen's image picker) into the round list,
+ * honoring any pinned round number, then fills the rest with a seeded random draw.
+ * `picks` entries pointing at an unknown id, or past `settings.rounds`, are dropped.
+ */
+function pickRoundItems(rng, settings) {
+  const total = settings.rounds;
+  const byId = new Map(REVEAL_ITEMS.map((it) => [it.id, it]));
+  const seenIds = new Set();
+  const picks = (settings.picks || []).filter((p) => byId.has(p.id) && !seenIds.has(p.id) && seenIds.add(p.id));
+
+  const slots = new Array(total).fill(null);
+  const floating = [];
+  for (const p of picks) {
+    const idx = p.position - 1;
+    if (idx >= 0 && idx < total && !slots[idx]) slots[idx] = byId.get(p.id);
+    else floating.push(p);
+  }
+
+  const usedIds = new Set(slots.filter(Boolean).map((it) => it.id));
+  const openIndexes = shuffleSeeded(rng, slots.map((_, i) => i).filter((i) => !slots[i]));
+  for (const p of floating) {
+    if (usedIds.has(p.id) || openIndexes.length === 0) continue;
+    slots[openIndexes.shift()] = byId.get(p.id);
+    usedIds.add(p.id);
+  }
+
+  const filler = shuffleSeeded(rng, REVEAL_ITEMS.filter((it) => !usedIds.has(it.id)));
+  let next = 0;
+  for (let i = 0; i < total; i += 1) if (!slots[i]) slots[i] = filler[next++];
+  return slots;
+}
+
 /** Deterministic round sequence and 4-choice options for a given seed + settings. */
 export function generatePixelRevealRun(rng, settings) {
-  const picked = shuffleSeeded(rng, REVEAL_ITEMS).slice(0, settings.rounds);
+  const picked = pickRoundItems(rng, settings);
   return picked.map((item) => {
     const sameCat = REVEAL_ITEMS.filter((x) => x.id !== item.id && x.category === item.category);
     const pool = sameCat.length >= 3 ? sameCat : REVEAL_ITEMS.filter((x) => x.id !== item.id);
@@ -53,11 +88,25 @@ function describe(s) {
 
 export function mount(container, ctx) {
   const settings = parsePixelRevealMode(ctx.mode);
-  return settings ? mountGame(container, ctx, settings) : mountSetup(container, ctx);
+  return settings ? mountGame(container, ctx, { ...settings, picks: pixelRevealPicksOf(ctx.mode) }) : mountSetup(container, ctx);
 }
 
+const CATEGORY_LABEL = { animal: '동물', food: '음식', landmark: '랜드마크', nature: '자연', vehicle: '탈것', object: '사물', custom: '기타' };
+
+/**
+ * Lets the player pin specific images into the round list before starting: each pick is
+ * either "랜덤" (guaranteed to appear, order unspecified) or a fixed round number. Picks
+ * live outside the stepper `fields` — `modeId`/`parseMode` below carry them as a mode-id
+ * suffix (see settings.js) so they survive a shared link without becoming a difficulty axis.
+ */
 function mountSetup(container, ctx) {
-  return mountSetupScreen(container, ctx, {
+  const validIds = new Set(REVEAL_ITEMS.map((it) => it.id));
+  const restoreFrom = ctx.previousMode ?? ctx.storage.getPref(LAST_MODE_PREF, '');
+  let picks = pixelRevealPicksOf(restoreFrom).filter((p) => validIds.has(p.id));
+  let currentRounds = (PIXEL_REVEAL_PRESETS.find((p) => p.id === PIXEL_REVEAL_DEFAULT_PRESET) ?? PIXEL_REVEAL_PRESETS[0]).rounds;
+  let renderPicker = () => {};
+
+  const setup = mountSetupScreen(container, ctx, {
     gameId: 'pixel-reveal',
     title: '모자이크 줌아웃 · 난이도',
     intro: `선명해지는 <b>그림의 정체</b>를 맞히세요. <a href="${new URL('./credits.html', import.meta.url).href}" target="_blank" rel="noopener">사진 출처</a>`,
@@ -65,13 +114,115 @@ function mountSetup(container, ctx) {
     presets: PIXEL_REVEAL_PRESETS,
     defaultPreset: PIXEL_REVEAL_DEFAULT_PRESET,
     presetMeta: (p) => `${p.rounds}문제 · ${p.revealSec}초 · ${p.startGrid}칸`,
-    describe,
+    describe: (values) => describe(values) + (picks.length ? ` · 지정 이미지 ${picks.length}개` : ''),
     parseMode: parsePixelRevealMode,
-    modeId: pixelRevealModeId,
+    modeId: (values) => encodePixelRevealPicks(pixelRevealModeId(values), picks),
     matchPreset: matchPixelRevealPreset,
     prefKey: LAST_MODE_PREF,
     playSwitch: true,
+    onChange: (values) => {
+      currentRounds = values.rounds;
+      renderPicker();
+    },
   });
+
+  const pickerEl = document.createElement('div');
+  pickerEl.className = 'pr-pick';
+  pickerEl.innerHTML = `
+    <div class="pr-pick__head">
+      <span class="setup-field__label">정답으로 꼭 넣을 이미지</span>
+      <span class="pr-pick__count" data-pr-pick-count></span>
+    </div>
+    <div class="pr-pick__add">
+      <select class="pr-pick__select" data-pr-pick-select aria-label="추가할 이미지"></select>
+      <button type="button" class="setup-stepper__btn" data-pr-pick-add>+ 추가</button>
+    </div>
+    <ul class="pr-pick__list" data-pr-pick-list></ul>
+  `;
+  container.querySelector('.setup-options').appendChild(pickerEl);
+
+  const selectEl = pickerEl.querySelector('[data-pr-pick-select]');
+  const listEl = pickerEl.querySelector('[data-pr-pick-list]');
+  const countEl = pickerEl.querySelector('[data-pr-pick-count]');
+  const addBtn = pickerEl.querySelector('[data-pr-pick-add]');
+
+  function positionOptionsHtml(selected) {
+    const options = ['<option value="0">랜덤</option>'];
+    for (let n = 1; n <= currentRounds; n += 1) options.push(`<option value="${n}"${selected === n ? ' selected' : ''}>${n}번째</option>`);
+    return options.join('');
+  }
+
+  renderPicker = () => {
+    for (const p of picks) if (p.position > currentRounds) p.position = 0;
+
+    const pickedIds = new Set(picks.map((p) => p.id));
+    const groups = new Map();
+    for (const item of REVEAL_ITEMS) {
+      if (pickedIds.has(item.id)) continue;
+      if (!groups.has(item.category)) groups.set(item.category, []);
+      groups.get(item.category).push(item);
+    }
+    selectEl.innerHTML = [...groups.entries()]
+      .map(([cat, items]) => `<optgroup label="${CATEGORY_LABEL[cat] || cat}">${items.map((it) => `<option value="${it.id}">${it.label}</option>`).join('')}</optgroup>`)
+      .join('');
+
+    listEl.innerHTML = picks
+      .map((p) => {
+        const item = REVEAL_ITEMS.find((it) => it.id === p.id);
+        return `
+          <li class="pr-pick__item" data-pick-id="${item.id}">
+            <span class="pr-pick__label">${item.label}</span>
+            <select class="pr-pick__pos" data-pr-pick-pos data-pick-id="${item.id}" aria-label="${item.label} 등장 순서">${positionOptionsHtml(p.position)}</select>
+            <button type="button" class="pr-pick__remove" data-pr-pick-remove data-pick-id="${item.id}" aria-label="${item.label} 제거">✕</button>
+          </li>`;
+      })
+      .join('');
+
+    countEl.textContent = `${picks.length} / ${currentRounds}개 지정됨`;
+    addBtn.disabled = picks.length >= currentRounds || selectEl.options.length === 0;
+  };
+  renderPicker();
+
+  const onPickClick = (e) => {
+    if (e.target.closest('[data-pr-pick-add]')) {
+      if (addBtn.disabled || !selectEl.value) return;
+      picks.push({ id: selectEl.value, position: 0 });
+      ctx.audio.playClick();
+      renderPicker();
+      return;
+    }
+    const removeBtn = e.target.closest('[data-pr-pick-remove]');
+    if (removeBtn) {
+      picks = picks.filter((p) => p.id !== removeBtn.dataset.pickId);
+      ctx.audio.playClick();
+      renderPicker();
+    }
+  };
+  const onPickChange = (e) => {
+    const posSelect = e.target.closest('[data-pr-pick-pos]');
+    if (!posSelect) return;
+    const mine = picks.find((p) => p.id === posSelect.dataset.pickId);
+    if (!mine) return;
+    const newPos = Number(posSelect.value);
+    // Two picks can't share a round: swap positions with whoever already holds it.
+    if (newPos !== 0) {
+      const clash = picks.find((p) => p !== mine && p.position === newPos);
+      if (clash) clash.position = mine.position;
+    }
+    mine.position = newPos;
+    renderPicker();
+  };
+  pickerEl.addEventListener('click', onPickClick);
+  pickerEl.addEventListener('change', onPickChange);
+
+  return {
+    idle: true,
+    unmount() {
+      pickerEl.removeEventListener('click', onPickClick);
+      pickerEl.removeEventListener('change', onPickChange);
+      setup.unmount();
+    },
+  };
 }
 
 /* ============================================================================

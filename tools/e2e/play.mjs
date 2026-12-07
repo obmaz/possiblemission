@@ -532,7 +532,7 @@ await page.goto(`${base}/?seed=${SEED}&game=flash-anzan&mode=easy-party`);
 await page.waitForSelector('.fa-stage');
 out.anzanParty = await page.evaluate(() => Boolean(document.querySelector('.game-flash-anzan.is-party') && document.querySelector('.fa-party-panel')));
 
-/* ---------- 모자이크 줌아웃: 109-image pool + setup → solo full play + party no-overlap layout check ---------- */
+/* ---------- 모자이크 줌아웃: 111-image pool + setup → solo full play + party no-overlap layout check ---------- */
 out.pixelRevealPool = await page.evaluate(async () => {
   const { REVEAL_ITEMS } = await import('/games/pixel-reveal/items.js');
   const ids = new Set(REVEAL_ITEMS.map((x) => x.id));
@@ -746,7 +746,7 @@ if (!out.colorTrapFocusedReveal || !out.colorTrapGod) failures.push('color-trap 
 if (!out.anzanParty) failures.push('flash-anzan party mode');
 if (!out.pixelRevealNoOverlap || !cleared(out.pixelRevealSolo)) failures.push(`pixel-reveal: overlapOk=${out.pixelRevealNoOverlap} / ${out.pixelRevealSolo}`);
 if (!out.pixelRevealAnswerWindow) failures.push('pixel-reveal: choices unavailable when picture becomes clear');
-if (out.pixelRevealPool?.count !== 109 || out.pixelRevealPool?.uniqueIds !== 109 || out.pixelRevealPool?.uniqueLabels !== 109 || !out.pixelRevealPool?.allOk) {
+if (out.pixelRevealPool?.count !== 111 || out.pixelRevealPool?.uniqueIds !== 111 || out.pixelRevealPool?.uniqueLabels !== 111 || !out.pixelRevealPool?.allOk) {
   failures.push(`pixel-reveal pool: ${JSON.stringify(out.pixelRevealPool)}`);
 }
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);

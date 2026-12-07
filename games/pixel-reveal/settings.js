@@ -32,5 +32,35 @@ const codec = createModeCodec({
 
 export const matchPixelRevealPreset = codec.matchPreset;
 export const pixelRevealModeId = codec.modeId;
-export const parsePixelRevealMode = codec.parse;
-export const pixelRevealModeLabel = codec.label;
+
+/**
+ * Picked images ride as a `~pick-<id>:<position>,...` suffix on top of the normal
+ * preset/custom mode id, so a shared link still reproduces the exact same board.
+ * `position` is 1-based (a specific round) or 0 for "somewhere, at random".
+ * `parsePixelRevealMode` / `pixelRevealModeLabel` strip it transparently, so every
+ * existing caller keeps working whether or not a mode id carries picks.
+ */
+const PICK_SUFFIX_RE = /~pick-(.+)$/;
+
+function splitPixelRevealPicks(mode) {
+  const raw = String(mode ?? '');
+  const match = raw.match(PICK_SUFFIX_RE);
+  if (!match) return { core: raw, picks: [] };
+  const picks = match[1]
+    .split(',')
+    .map((entry) => {
+      const [id, position] = entry.split(':');
+      return { id, position: Number(position) || 0 };
+    })
+    .filter((p) => p.id);
+  return { core: raw.slice(0, match.index), picks };
+}
+
+export function encodePixelRevealPicks(core, picks) {
+  if (!picks?.length) return core;
+  return `${core}~pick-${picks.map((p) => `${p.id}:${p.position}`).join(',')}`;
+}
+
+export const parsePixelRevealMode = (mode) => codec.parse(splitPixelRevealPicks(mode).core);
+export const pixelRevealModeLabel = (mode) => codec.label(splitPixelRevealPicks(mode).core);
+export const pixelRevealPicksOf = (mode) => splitPixelRevealPicks(mode).picks;
