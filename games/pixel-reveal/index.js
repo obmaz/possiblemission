@@ -12,6 +12,7 @@ import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { closeModal, openModal } from '../../js/core/ui.js';
 import { REVEAL_ITEMS } from './items.js';
 import {
   PIXEL_REVEAL_DEFAULT_PRESET,
@@ -133,18 +134,14 @@ function mountSetup(container, ctx) {
       <span class="setup-field__label">정답으로 꼭 넣을 이미지</span>
       <span class="pr-pick__count" data-pr-pick-count></span>
     </div>
-    <div class="pr-pick__add">
-      <select class="pr-pick__select" data-pr-pick-select aria-label="추가할 이미지"></select>
-      <button type="button" class="setup-stepper__btn" data-pr-pick-add>+ 추가</button>
-    </div>
+    <button type="button" class="setup-stepper__btn pr-pick__open" data-pr-pick-open>+ 이미지 선택</button>
     <ul class="pr-pick__list" data-pr-pick-list></ul>
   `;
-  container.querySelector('.setup-options').appendChild(pickerEl);
+  setup.optionsEl.appendChild(pickerEl);
 
-  const selectEl = pickerEl.querySelector('[data-pr-pick-select]');
   const listEl = pickerEl.querySelector('[data-pr-pick-list]');
   const countEl = pickerEl.querySelector('[data-pr-pick-count]');
-  const addBtn = pickerEl.querySelector('[data-pr-pick-add]');
+  const pickCountText = () => `${picks.length} / ${currentRounds}개 지정됨`;
 
   function positionOptionsHtml(selected) {
     const options = ['<option value="0">랜덤</option>'];
@@ -152,19 +149,70 @@ function mountSetup(container, ctx) {
     return options.join('');
   }
 
-  renderPicker = () => {
-    for (const p of picks) if (p.position > currentRounds) p.position = 0;
-
+  // Rebuilds the grid's checked state in place, so toggling inside the modal doesn't reopen it.
+  function syncGridChecks(gridEl) {
     const pickedIds = new Set(picks.map((p) => p.id));
+    const isFull = picks.length >= currentRounds;
+    for (const card of gridEl.querySelectorAll('[data-pick-card]')) {
+      const checked = pickedIds.has(card.dataset.pickCard);
+      card.setAttribute('aria-pressed', String(checked));
+      card.disabled = !checked && isFull;
+    }
+  }
+
+  function openPickerModal() {
+    const grid = document.createElement('div');
+    grid.className = 'pr-pick-modal';
+    const countLine = document.createElement('p');
+    countLine.className = 'pr-pick-modal__count';
+    grid.appendChild(countLine);
     const groups = new Map();
     for (const item of REVEAL_ITEMS) {
-      if (pickedIds.has(item.id)) continue;
       if (!groups.has(item.category)) groups.set(item.category, []);
       groups.get(item.category).push(item);
     }
-    selectEl.innerHTML = [...groups.entries()]
-      .map(([cat, items]) => `<optgroup label="${CATEGORY_LABEL[cat] || cat}">${items.map((it) => `<option value="${it.id}">${it.label}</option>`).join('')}</optgroup>`)
-      .join('');
+    grid.insertAdjacentHTML('beforeend', [...groups.entries()]
+      .map(
+        ([cat, items]) => `
+      <section class="pr-pick-modal__group">
+        <h3 class="pr-pick-modal__group-title">${CATEGORY_LABEL[cat] || cat}</h3>
+        <div class="pr-pick-modal__grid">
+          ${items
+            .map(
+              (it) => `
+            <button type="button" class="pr-pick-card" data-pick-card="${it.id}" aria-pressed="false">
+              <img class="pr-pick-card__thumb" src="${it.src}" alt="" loading="lazy" decoding="async" />
+              <span class="pr-pick-card__label">${it.label}</span>
+              <span class="pr-pick-card__check" aria-hidden="true">✓</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+      </section>`
+      )
+      .join(''));
+    const refresh = () => {
+      syncGridChecks(grid);
+      countLine.textContent = pickCountText();
+      renderPicker();
+    };
+    refresh();
+
+    grid.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-pick-card]');
+      if (!card || card.disabled) return;
+      const id = card.dataset.pickCard;
+      const already = picks.some((p) => p.id === id);
+      picks = already ? picks.filter((p) => p.id !== id) : [...picks, { id, position: 0 }];
+      ctx.audio.playClick();
+      refresh();
+    });
+
+    openModal({ title: '정답으로 꼭 넣을 이미지 선택', contentEl: grid, className: 'pr-pick-modal-dialog' });
+  }
+
+  renderPicker = () => {
+    for (const p of picks) if (p.position > currentRounds) p.position = 0;
 
     listEl.innerHTML = picks
       .map((p) => {
@@ -178,17 +226,14 @@ function mountSetup(container, ctx) {
       })
       .join('');
 
-    countEl.textContent = `${picks.length} / ${currentRounds}개 지정됨`;
-    addBtn.disabled = picks.length >= currentRounds || selectEl.options.length === 0;
+    countEl.textContent = pickCountText();
   };
   renderPicker();
 
   const onPickClick = (e) => {
-    if (e.target.closest('[data-pr-pick-add]')) {
-      if (addBtn.disabled || !selectEl.value) return;
-      picks.push({ id: selectEl.value, position: 0 });
+    if (e.target.closest('[data-pr-pick-open]')) {
       ctx.audio.playClick();
-      renderPicker();
+      openPickerModal();
       return;
     }
     const removeBtn = e.target.closest('[data-pr-pick-remove]');
@@ -220,6 +265,7 @@ function mountSetup(container, ctx) {
     unmount() {
       pickerEl.removeEventListener('click', onPickClick);
       pickerEl.removeEventListener('change', onPickChange);
+      closeModal(true);
       setup.unmount();
     },
   };

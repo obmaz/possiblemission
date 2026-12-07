@@ -34,6 +34,9 @@ const formatValue = (field, value) =>
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
  * @param {(field: object, values: object) => string | null} [cfg.disabledText]  text when a field is inactive
  * @param {(values: object) => void} [cfg.onChange]  called after every render with the live values
+ * @returns {{ idle: true, optionsEl: HTMLElement, unmount: () => void }}
+ *          `optionsEl` is the "세부 설정" `<details>` panel, exposed so a game can append its own
+ *          extra controls into it without reaching into this module's internal markup.
  */
 export function mountSetupScreen(container, ctx, cfg) {
   const { fields, presets } = cfg;
@@ -179,6 +182,7 @@ export function mountSetupScreen(container, ctx, cfg) {
 
   return {
     idle: true,
+    optionsEl: root.querySelector('.setup-options'),
     unmount() {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onRadioKey);
