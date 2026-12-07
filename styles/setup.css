@@ -91,6 +91,11 @@
   gap: 10px;
 }
 
+/* Three presets + CUSTOM fill one row of four. */
+.setup-presets:where(:has(> :nth-child(4):last-child)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .setup-preset {
   display: flex;
   flex-direction: column;
@@ -122,7 +127,7 @@
 .setup-preset--hard .setup-preset__name { color: var(--neon-gold); }
 .setup-preset--extreme .setup-preset__name { color: #d9692c; }
 .setup-preset--insane .setup-preset__name { color: var(--neon-crimson); }
-.setup-preset--god .setup-preset__name { color: var(--neon-violet); }
+.setup-preset--custom .setup-preset__name { color: var(--neon-violet); }
 
 .setup-preset__ko {
   color: var(--text-secondary);
@@ -264,3 +269,54 @@
   .setup-options { grid-area: 4 / 1 / 5 / 3; width: 100%; }
   .setup-playmode__btn { padding: 4px 8px; }
 }
+
+/* Extra controls a game appends inside "세부 설정". */
+.setup-extra {
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-soft);
+}
+
+.setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-list__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-deep);
+}
+
+.setup-list__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.setup-select {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-soft);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+

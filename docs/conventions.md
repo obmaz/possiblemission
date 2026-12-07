@@ -6,11 +6,11 @@
 
 | 개념 | 표준 키 / 변수명 | 표준 값 / 표기 | 비고 |
 | --- | --- | --- | --- |
-| 플레이 방식 (데이터) | `play` | `0` (혼자) · `1` (다같이) | `fields`의 첫 번째 항목(`key: 'play'`) |
+| 플레이 방식 (데이터) | `play` | `0` (혼자) · `1` (다같이) | `fields`의 첫 번째 항목(`key: 'play'`). 설정 화면 기본값은 `1` |
 | 다같이 모드 여부 (코드) | `isParty` | `boolean` (`settings.play === 1`) | CSS 상태 클래스는 `.is-party` |
 | 다같이 모드 (UI 라벨) | `혼자 (...)` / `다같이 (...)` | 예: `혼자 (선택지)` · `다같이 (한 화면)` | `setup-screen.js`의 `playSwitch` 사용 |
-| 난이도 프리셋 ID | `id` | `'easy'` · `'medium'` · `'hard'` (필수) | 확장 시 `'extreme'`, `'insane'`, `'god'` |
-| 난이도 프리셋 라벨 | `label` / `ko` | `'EASY'`/`'쉬움'`, `'MEDIUM'`/`'보통'`, `'HARD'`/`'어려움'` | 기본 프리셋(`*_DEFAULT_PRESET`)은 `'easy'`, 저장값과 무관하게 새 설정 화면에서 적용 |
+| 난이도 프리셋 ID | `id` | `'easy'` · `'medium'` · `'hard'` (필수) | 확장 시 `'extreme'`, `'insane'`. `'custom'` 카드는 설정 화면이 추가 |
+| 난이도 프리셋 라벨 | `label` / `ko` | `'EASY'`/`'쉬움'`, `'MEDIUM'`/`'보통'`, `'HARD'`/`'어려움'` | 기본 프리셋(`*_DEFAULT_PRESET`)은 `'easy'`, 저장된 선택이 없을 때 적용 |
 | 모드 ID | `mode` | `'setup'` · `'<preset>'` · `'<preset>-party'` · `'custom-...'` | URL `?mode=` 및 `ctx.rng` 시드에 사용 |
 | 마지막 설정 저장 키 | `LAST_MODE_PREF` | `'<camelCase>LastMode'` | `ctx.storage.getPref/setPref` 사용 |
 | 룸 시드 | `seed` | 대문자 `[A-Z0-9-_]`, 기본 기기 현지 날짜 `YYMMDD` | 같은 시드·모드 = 100% 동일 문제 |

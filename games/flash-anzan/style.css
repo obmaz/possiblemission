@@ -116,6 +116,71 @@
   font-weight: 700;
 }
 
+.game-flash-anzan .fa-question {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-size: clamp(1.6rem, 5cqw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* 정답 화면에서는 합계 아래에 작게 모아 보여준다. */
+.game-flash-anzan .fa-stage:is([data-tone='correct'], [data-tone='wrong']) .fa-question {
+  font-size: clamp(1.1rem, 2.4cqw, 1.8rem);
+}
+
+.game-flash-anzan .fa-boxes {
+  display: inline-flex;
+  gap: 0.1em;
+  margin-inline: 0.1em;
+  vertical-align: middle;
+}
+
+.game-flash-anzan .fa-box {
+  display: grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.25em;
+  border: 2px solid var(--fa-accent);
+  border-radius: var(--radius-sm);
+  line-height: 1;
+}
+
+.game-flash-anzan .fa-stage[data-tone='correct'] .fa-box {
+  border-color: var(--neon-emerald);
+  color: var(--neon-emerald);
+}
+
+/* --- Setup: round layout (CUSTOM) ----------------------------------------- */
+
+.game-flash-anzan.setup .fa-layout__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.game-flash-anzan.setup .fa-layout__item {
+  flex-wrap: wrap;
+}
+
+.game-flash-anzan.setup .fa-layout__label {
+  flex-basis: 150px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.game-flash-anzan.setup .fa-layout__preview {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-align: left;
+}
+
 .game-flash-anzan .fa-party-panel {
   display: flex;
   flex-direction: column;
@@ -192,6 +257,7 @@
     font-size: clamp(3.75rem, min(16vw, 26dvh), 7rem);
   }
 
+  .game-flash-anzan .fa-question { font-size: 1.3rem; }
   .game-flash-anzan.is-party .fa-stage .fa-number { font-size: clamp(3rem, 12cqw, 6rem); }
   .game-flash-anzan .fa-stage:is([data-tone='correct'], [data-tone='wrong']) .fa-caption {
     font-size: clamp(1rem, 3.2cqw, 1.25rem);

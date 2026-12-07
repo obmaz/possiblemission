@@ -1,8 +1,20 @@
 /**
- * Shared difficulty/setup screen: solo-party switch (optional), preset cards, stepper fields,
- * a summary line and a start button. Each game passes its own presets/fields and mode-id codec;
- * difficulty starts from the default preset on each visit; other options can be remembered.
+ * Shared difficulty/setup screen: solo-party switch (optional), preset cards plus a CUSTOM card,
+ * stepper fields, a summary line and a start button. Each game passes its own presets/fields and
+ * mode-id codec. Every choice is saved in the browser and restored on the next visit.
+ * CUSTOM starts with the default preset's values; changing any detail setting selects it.
+ * Games with the switch open in party mode until the player chooses otherwise.
  */
+const CUSTOM_ID = 'custom';
+const CUSTOM_PRESET = { id: CUSTOM_ID, label: 'CUSTOM', ko: '커스텀' };
+
+function readState(storage, key) {
+  try {
+    return JSON.parse(storage.getPref(key, '')) ?? {};
+  } catch {
+    return {};
+  }
+}
 
 const PLAY_MODES = [
   { id: 0, label: '혼자 (선택지)', desc: '버튼이나 키보드로 직접 정답 선택' },
@@ -21,22 +33,22 @@ const formatValue = (field, value) =>
  * @param {string} cfg.intro           HTML for the one-line intro (use <b> for highlights)
  * @param {object[]} cfg.fields        `{ key, label, unit, options, valueLabels? }`
  * @param {object[]} cfg.presets       `{ id, label, ko, ...field values }`
- * @param {string} cfg.defaultPreset   initial difficulty on every visit
+ * @param {string} cfg.defaultPreset   difficulty before the player has chosen one
  * @param {(p: object, values: object) => string} cfg.presetMeta  text under a preset name
- * @param {(values: object) => string} cfg.describe  summary shown below the fields
+ * @param {(values: object, isCustom: boolean) => string} cfg.describe  summary shown below the fields
  * @param {(mode: string) => object | null} cfg.parseMode
- * @param {(values: object) => string} cfg.modeId
- * @param {(values: object) => object | null} cfg.matchPreset
- * @param {string} cfg.prefKey         storage key for the last chosen mode
+ * @param {(values: object, isCustom: boolean) => string} cfg.modeId
+ * @param {string} cfg.prefKey         prefix of the storage key for the saved choices
  * @param {boolean | { label?: string, desc?: string, partyLabel?: string, partyDesc?: string }} [cfg.playSwitch]
  *        show the play-mode switch, optionally overriding either mode's label and description
  * @param {(values: object) => object} [cfg.normalize]  fix up values after every change
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
  * @param {(field: object, values: object) => string | null} [cfg.disabledText]  text when a field is inactive
  * @param {(values: object) => void} [cfg.onChange]  called after every render with the live values
- * @returns {{ idle: true, optionsEl: HTMLElement, unmount: () => void }}
+ * @returns {{ idle: true, optionsEl: HTMLElement, markCustom: () => void, unmount: () => void }}
  *          `optionsEl` is the "세부 설정" `<details>` panel, exposed so a game can append its own
- *          extra controls into it without reaching into this module's internal markup.
+ *          extra controls into it without reaching into this module's internal markup. Such a
+ *          control calls `markCustom()` after the player changes it.
  */
 export function mountSetupScreen(container, ctx, cfg) {
   const { fields, presets } = cfg;
@@ -44,9 +56,32 @@ export function mountSetupScreen(container, ctx, cfg) {
   const normalize = cfg.normalize || ((v) => v);
 
   const previous = cfg.parseMode(ctx.previousMode);
-  const last = previous ?? cfg.parseMode(ctx.storage.getPref(cfg.prefKey, ''));
-  const source = { ...last, ...presets.find((p) => p.id === cfg.defaultPreset), play: previous?.play ?? 0 };
-  let values = Object.fromEntries(fields.map((f) => [f.key, source[f.key] ?? f.options[0]]));
+  const stateKey = `${cfg.prefKey}Setup`;
+  const saved = readState(ctx.storage, stateKey);
+  const cards = [...presets, CUSTOM_PRESET];
+  const settingFields = fields.filter((f) => f.key !== 'play');
+  // Keeps only values that are still offered, so an old save never produces an invalid mode.
+  const settingsOf = (source) =>
+    Object.fromEntries(settingFields.filter((f) => f.options.includes(source?.[f.key])).map((f) => [f.key, source[f.key]]));
+
+  const defaults = presets.find((p) => p.id === cfg.defaultPreset);
+  const base = {
+    ...Object.fromEntries(settingFields.map((f) => [f.key, f.options[0]])),
+    ...settingsOf(previous),
+    ...settingsOf(defaults),
+  };
+  let custom = { ...base, ...settingsOf(saved.custom) };
+  let selected = cards.some((c) => c.id === saved.selected) ? saved.selected : cfg.defaultPreset;
+  let values = {
+    ...base,
+    ...settingsOf(saved.values),
+    ...(selected === CUSTOM_ID ? custom : settingsOf(presets.find((p) => p.id === selected))),
+  };
+  if (fields.some((f) => f.key === 'play')) {
+    const fallback = cfg.playSwitch ? 1 : 0;
+    values.play = previous?.play ?? ([0, 1].includes(saved.play) ? saved.play : fallback);
+  }
+  values = normalize(values);
 
   const playLabels = typeof cfg.playSwitch === 'object' ? cfg.playSwitch : {};
   const playSwitchHtml = cfg.playSwitch
@@ -71,7 +106,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     </div>
     ${playSwitchHtml}
     <div class="setup-presets" role="radiogroup" aria-label="난이도 프리셋">
-      ${presets.map((p) => `
+      ${cards.map((p) => `
         <button type="button" class="setup-preset setup-preset--${p.id}" role="radio" data-preset="${p.id}">
           <span class="setup-preset__name">${p.label}</span>
           <span class="setup-preset__ko">${p.ko}</span>
@@ -106,17 +141,20 @@ export function mountSetupScreen(container, ctx, cfg) {
     btn.setAttribute('aria-checked', String(on));
   };
 
+  const save = () =>
+    ctx.storage.setPref(stateKey, JSON.stringify({ selected, play: values.play, values: settingsOf(values), custom }));
+
   function render() {
-    const match = cfg.matchPreset(values);
     root.querySelectorAll('[data-playmode]').forEach((btn) => setChecked(btn, Number(btn.dataset.playmode) === values.play));
     root.querySelectorAll('[data-preset]').forEach((btn, i) => {
-      setChecked(btn, match?.id === presets[i].id);
-      btn.querySelector('.setup-preset__meta').textContent = cfg.presetMeta(presets[i], values);
+      const card = cards[i].id === CUSTOM_ID ? { ...cards[i], ...custom } : cards[i];
+      setChecked(btn, selected === card.id);
+      btn.querySelector('.setup-preset__meta').textContent = cfg.presetMeta(card, values);
     });
-    root.querySelector('[data-custom-label]').textContent = match ? '' : ' · 커스텀';
+    root.querySelector('[data-custom-label]').textContent = selected === CUSTOM_ID ? ' · 커스텀' : '';
     root.querySelectorAll('[role="radiogroup"]').forEach((group) => {
-      const selected = group.querySelector('[aria-checked="true"]') || group.firstElementChild;
-      for (const radio of group.children) radio.tabIndex = radio === selected ? 0 : -1;
+      const checked = group.querySelector('[aria-checked="true"]') || group.firstElementChild;
+      for (const radio of group.children) radio.tabIndex = radio === checked ? 0 : -1;
     });
     for (const f of stepperFields) {
       const row = root.querySelector(`[data-field="${f.key}"]`);
@@ -128,14 +166,26 @@ export function mountSetupScreen(container, ctx, cfg) {
       row.querySelector('[data-step="1"]').disabled =
         inactive !== null || idx >= f.options.length - 1 || cfg.canStep?.(f, 1, values) === false;
     }
-    root.querySelector('[data-summary]').textContent = `${match ? `${match.label} · ` : '커스텀 · '}${cfg.describe(values)}`;
+    const name = selected === CUSTOM_ID ? '커스텀' : presets.find((p) => p.id === selected).label;
+    root.querySelector('[data-summary]').textContent = `${name} · ${cfg.describe(values, selected === CUSTOM_ID)}`;
     cfg.onChange?.(values);
   }
+
+  const commit = () => {
+    if (selected === CUSTOM_ID) custom = settingsOf(values);
+    render();
+    save();
+  };
+
+  const markCustom = () => {
+    selected = CUSTOM_ID;
+    commit();
+  };
 
   const update = (next) => {
     values = normalize({ ...values, ...next });
     ctx.audio.playClick();
-    render();
+    commit();
   };
 
   const onClick = (e) => {
@@ -145,17 +195,18 @@ export function mountSetupScreen(container, ctx, cfg) {
     if (playBtn) {
       update({ play: Number(playBtn.dataset.playmode) });
     } else if (presetBtn && presetBtn.getAttribute('aria-checked') !== 'true') {
-      const preset = presets.find((p) => p.id === presetBtn.dataset.preset);
-      update(Object.fromEntries(fields.filter((f) => f.key in preset).map((f) => [f.key, preset[f.key]])));
+      selected = presetBtn.dataset.preset;
+      update(selected === CUSTOM_ID ? custom : settingsOf(presets.find((p) => p.id === selected)));
     } else if (stepBtn) {
       const field = fields.find((f) => f.key === stepBtn.closest('[data-field]').dataset.field);
       const idx = field.options.indexOf(values[field.key]) + Number(stepBtn.dataset.step);
-      if (idx >= 0 && idx < field.options.length) update({ [field.key]: field.options[idx] });
+      if (idx >= 0 && idx < field.options.length) {
+        selected = CUSTOM_ID;
+        update({ [field.key]: field.options[idx] });
+      }
     } else if (e.target.closest('[data-start]')) {
       ctx.audio.playClick();
-      const mode = cfg.modeId(values);
-      ctx.storage.setPref(cfg.prefKey, mode);
-      ctx.switchMode(mode);
+      ctx.switchMode(cfg.modeId(values, selected === CUSTOM_ID));
     }
   };
 
@@ -183,6 +234,7 @@ export function mountSetupScreen(container, ctx, cfg) {
   return {
     idle: true,
     optionsEl: root.querySelector('.setup-options'),
+    markCustom,
     unmount() {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onRadioKey);

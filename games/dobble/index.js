@@ -262,7 +262,6 @@ function mountSetup(container, ctx) {
     describe,
     parseMode: parseDobbleMode,
     modeId: dobbleModeId,
-    matchPreset: matchDobblePreset,
     prefKey: LAST_MODE_PREF,
   });
 }

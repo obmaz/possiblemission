@@ -42,7 +42,7 @@ export const SPOT_FIELDS = [
 
 const DIFF_ALIAS = { normal: 'medium' };
 
-export function matchSpotPreset(values) {
+function matchSpotPreset(values) {
   return SPOT_DIFFICULTIES.find((p) => p.count === values.count && (values.play === 1 || p.timeSec === values.timeSec)) || null;
 }
 

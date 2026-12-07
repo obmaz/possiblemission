@@ -2,15 +2,16 @@
  * Game: 사진 주관식 퀴즈 (PHOTO QUIZ)
  *
  * 사진을 보고 단어나 문장을 맞힙니다. 사진이 여러 장이면 3초마다 넘어가고, 누르면 확대됩니다.
- * - Solo (`play: 0`): 직접 입력, 문제당 제한 시간, 초성 힌트(점수 차감).
- * - Party (`play: 1`): 한 화면 진행. Hint(`H`), Reveal(`Space`), Next(`Enter`/`→`).
+ * 정답이 적힌 부분은 이미지 힌트를 쓰기 전까지 흐리게 보입니다.
+ * - Solo (`play: 0`): 직접 입력, 문제당 제한 시간, 초성·이미지 힌트(점수 차감).
+ * - Party (`play: 1`): 한 화면 진행. 초성(`H`), 이미지(`I`), Reveal(`Space`), Next(`Enter`/`→`).
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
-import { answerSlots, hiddenCount, isCorrectAnswer } from './answer.js';
+import { answerSlots, hiddenCount, isCorrectAnswer, plainAnswer } from './answer.js';
 import { QUIZ_ITEMS } from './items.js';
 import {
   PHOTO_QUIZ_DEFAULT_PRESET,
@@ -27,6 +28,7 @@ const FEEDBACK_MS = 2200;
 const BASE_POINTS = 200;
 const SPEED_POINTS = 200;
 const HINT_COST = 40;
+const IMAGE_HINT_COST = 80;
 const MIN_POINTS = 50;
 const ZOOM_SCALE = 3;
 
@@ -53,7 +55,6 @@ function mountSetup(container, ctx) {
       v.play === 1 ? `다같이 한 화면 진행 · ${QUIZ_ITEMS.length}문제` : `혼자 주관식 · ${QUIZ_ITEMS.length}문제 · 문제당 ${v.timeSec}초`,
     parseMode: parsePhotoQuizMode,
     modeId: photoQuizModeId,
-    matchPreset: matchPhotoQuizPreset,
     disabledText: (f, v) => (f.key === 'timeSec' && v.play === 1 ? '제한 없음' : null),
     prefKey: LAST_MODE_PREF,
     playSwitch: { label: '혼자 (주관식)', desc: '정답을 직접 입력' },
@@ -78,6 +79,7 @@ function mountGame(container, ctx, settings) {
   let activePlayMs = 0;
   let cooldownUntilMs = 0;
   let hints = 0;
+  let imageHintUsed = false;
   let totalHints = 0;
   let correctCount = 0;
   let wrongCount = 0;
@@ -110,13 +112,15 @@ function mountGame(container, ctx, settings) {
         isParty
           ? `<div class="pq-controls">
               <button type="button" class="pq-btn" data-pq-hint>💡 초성 힌트 (H)</button>
+              <button type="button" class="pq-btn" data-pq-image-hint>🔍 이미지 힌트 (I)</button>
               <button type="button" class="pq-btn" data-pq-reveal>👁️ 정답 공개 (Space)</button>
               <button type="button" class="pq-btn pq-btn--primary" data-pq-next></button>
             </div>`
           : `<form class="pq-form" data-pq-form autocomplete="off">
               <input class="pq-input" data-pq-input type="text" maxlength="40" placeholder="정답 입력" aria-label="정답 입력" enterkeyhint="done" />
               <button type="submit" class="pq-btn pq-btn--primary" data-pq-submit>확인</button>
-              <button type="button" class="pq-btn" data-pq-hint>💡 힌트</button>
+              <button type="button" class="pq-btn" data-pq-hint>💡 초성 힌트</button>
+              <button type="button" class="pq-btn" data-pq-image-hint>🔍 이미지 힌트</button>
             </form>`
       }
       <button type="button" class="pq-btn pq-btn--primary" data-pq-retry hidden>사진 다시 불러오기</button>
@@ -135,6 +139,7 @@ function mountGame(container, ctx, settings) {
   const formEl = $('[data-pq-form]');
   const inputEl = $('[data-pq-input]');
   const hintBtn = $('[data-pq-hint]');
+  const imageHintBtn = $('[data-pq-image-hint]');
   const retryBtn = $('[data-pq-retry]');
   const setTimer = bindClock($('[data-pm-timer]'));
   const setScore = bindScore($('[data-pm-score]'));
@@ -150,24 +155,47 @@ function mountGame(container, ctx, settings) {
   }
 
   function renderAnswer(revealed) {
-    const words = answerSlots(item(), hints, revealed);
-    answerEl.innerHTML = words
-      .map(
-        (word) =>
-          `<span class="pq-word">${word
-            .map((slot) => `<span class="pq-slot" data-state="${slot.state}">${slot.text}</span>`)
-            .join('')}</span>`
-      )
-      .join('');
+    const lines = answerSlots(item(), hints, revealed);
+    const slotHtml = (slot) => `<span class="pq-slot" data-state="${slot.state}">${slot.text}</span>`;
+    const wordHtml = (word) => `<span class="pq-word">${word.map(slotHtml).join('')}</span>`;
+    answerEl.innerHTML = lines.map((line) => `<div class="pq-line">${line.map(wordHtml).join('')}</div>`).join('');
+    answerEl.dataset.lines = lines.length;
     answerEl.setAttribute(
       'aria-label',
-      words.map((word) => word.map((slot) => slot.text || '□').join('')).join(' ')
+      lines.map((line) => line.map((word) => word.map((slot) => slot.text || '□').join('')).join(' ')).join(' / ')
     );
+  }
+
+  function unblur() {
+    photoEl.classList.add('is-unblurred');
+  }
+
+  /** 사진 한 장과, 가릴 영역만큼 잘라 흐리게 겹친 복사본. */
+  function createSlide({ src, blur }, index) {
+    const slide = document.createElement('div');
+    slide.className = 'pq-slide';
+    const img = new Image();
+    img.alt = `문제 사진 ${index + 1}`;
+    img.draggable = false;
+    img.src = src;
+    slide.appendChild(img);
+    for (const [x, y, w, h] of blur) {
+      const region = document.createElement('span');
+      region.className = 'pq-blur';
+      region.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+      const copy = img.cloneNode();
+      copy.alt = '';
+      copy.style.cssText = `left:${(-x / w) * 100}%;top:${(-y / h) * 100}%;width:${10000 / w}%;height:${10000 / h}%`;
+      region.appendChild(copy);
+      slide.appendChild(region);
+    }
+    return slide;
   }
 
   function syncControls() {
     const playing = roundState === 'playing';
     hintBtn.disabled = !playing || partyRevealed || hints >= hiddenCount(item());
+    imageHintBtn.disabled = !playing || partyRevealed || imageHintUsed || !item().images.some((i) => i.blur.length);
     retryBtn.hidden = roundState !== 'load-error';
     if (isParty) {
       const nextBtn = $('[data-pq-next]');
@@ -184,7 +212,7 @@ function mountGame(container, ctx, settings) {
     slideIndex = index;
     slideElapsedMs = 0;
     photoEl.classList.remove('is-zoomed');
-    slides.forEach((img, i) => img.classList.toggle('is-active', i === index));
+    slides.forEach((slide, i) => slide.classList.toggle('is-active', i === index));
     [...dotsEl.children].forEach((dot, i) => dot.classList.toggle('is-active', i === index));
   }
 
@@ -198,18 +226,13 @@ function mountGame(container, ctx, settings) {
     roundElapsedMs = 0;
     feedbackElapsedMs = 0;
     hints = 0;
+    imageHintUsed = false;
     partyRevealed = false;
+    photoEl.classList.remove('is-unblurred');
     bannerEl.hidden = true;
     roundEl.textContent = `${roundIndex + 1} / ${totalRounds}`;
     statusEl.textContent = '사진을 불러오는 중…';
-    slides = item().images.map((src, i) => {
-      const img = new Image();
-      img.className = 'pq-slide';
-      img.alt = `문제 사진 ${i + 1}`;
-      img.draggable = false;
-      img.src = src;
-      return img;
-    });
+    slides = item().images.map(createSlide);
     slidesEl.replaceChildren(...slides);
     dotsEl.innerHTML = slides.length > 1 ? slides.map(() => '<i></i>').join('') : '';
     if (inputEl) inputEl.value = '';
@@ -220,8 +243,9 @@ function mountGame(container, ctx, settings) {
   }
 
   function startWhenImagesAreReady() {
-    if (!slides.every((img) => img.complete)) return;
-    if (slides.some((img) => !img.naturalWidth)) {
+    const images = slides.map((slide) => slide.querySelector('img'));
+    if (!images.every((img) => img.complete)) return;
+    if (images.some((img) => !img.naturalWidth)) {
       roundState = 'load-error';
       statusEl.textContent = '사진을 불러오지 못했습니다.';
     } else {
@@ -243,6 +267,7 @@ function mountGame(container, ctx, settings) {
     feedbackElapsedMs = 0;
     statusEl.textContent = '';
     renderAnswer(true);
+    unblur();
     showBanner(correct ? 'success' : 'error', text);
     syncControls();
     syncStatus();
@@ -286,13 +311,23 @@ function mountGame(container, ctx, settings) {
     focusInput();
   }
 
+  function useImageHint() {
+    if (isPaused || imageHintBtn.disabled) return;
+    imageHintUsed = true;
+    totalHints += 1;
+    ctx.audio.playHint();
+    unblur();
+    syncControls();
+    focusInput();
+  }
+
   function submitAnswer() {
     if (isPaused || finished || roundState !== 'playing') return;
     if (activePlayMs < cooldownUntilMs || !inputEl.value.trim()) return;
 
     if (isCorrectAnswer(item(), inputEl.value)) {
       const speed = Math.round(SPEED_POINTS * Math.max(0, 1 - roundElapsedMs / timeLimitMs));
-      const gained = Math.max(MIN_POINTS, BASE_POINTS + speed - hints * HINT_COST);
+      const gained = Math.max(MIN_POINTS, BASE_POINTS + speed - hints * HINT_COST - (imageHintUsed ? IMAGE_HINT_COST : 0));
       score += gained;
       correctCount += 1;
       ctx.audio.playMatch(correctCount);
@@ -318,7 +353,8 @@ function mountGame(container, ctx, settings) {
     statusEl.textContent = '';
     ctx.audio.playHint();
     renderAnswer(true);
-    showBanner('success', `정답: ${item().answer}`);
+    unblur();
+    showBanner('success', `정답: ${plainAnswer(item())}`);
     syncControls();
   }
 
@@ -329,7 +365,7 @@ function mountGame(container, ctx, settings) {
   }
 
   function toggleZoom(event) {
-    const img = slides[slideIndex];
+    const slide = slides[slideIndex];
     if (isZoomed()) {
       photoEl.classList.remove('is-zoomed');
       slideElapsedMs = 0;
@@ -338,14 +374,15 @@ function mountGame(container, ctx, settings) {
     const rect = slidesEl.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * 100;
     const y = ((event.clientY - rect.top) / rect.height) * 100;
-    img.style.transformOrigin = `${x}% ${y}%`;
-    img.style.setProperty('--pq-zoom', ZOOM_SCALE);
+    slide.style.transformOrigin = `${x}% ${y}%`;
+    slide.style.setProperty('--pq-zoom', ZOOM_SCALE);
     photoEl.classList.add('is-zoomed');
   }
 
   const onClick = (e) => {
     if (isPaused || finished) return;
     if (e.target.closest('[data-pq-hint]')) useHint();
+    else if (e.target.closest('[data-pq-image-hint]')) useImageHint();
     else if (e.target.closest('[data-pq-reveal]')) revealPartyAnswer();
     else if (e.target.closest('[data-pq-next]')) advancePartyRound();
     else if (e.target.closest('[data-pq-retry]')) startRound();
@@ -368,6 +405,9 @@ function mountGame(container, ctx, settings) {
     } else if (e.code === 'KeyH') {
       e.preventDefault();
       useHint();
+    } else if (e.code === 'KeyI') {
+      e.preventDefault();
+      useImageHint();
     }
   };
 

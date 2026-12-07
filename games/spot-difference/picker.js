@@ -8,7 +8,6 @@ import {
   SPOT_DEFAULT_PRESET,
   SPOT_DIFFICULTIES,
   SPOT_FIELDS,
-  matchSpotPreset,
   parseSpotMode,
   spotModeId,
   stageChoiceLabel,
@@ -38,7 +37,6 @@ export function mountPicker(container, ctx) {
     describe,
     parseMode: parseSpotMode,
     modeId: spotModeId,
-    matchPreset: matchSpotPreset,
     prefKey: LAST_MODE_PREF,
     playSwitch: {
       label: '혼자 (좌우 비교)',

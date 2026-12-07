@@ -64,7 +64,7 @@ games/<id>/
 | `seed.js` | `createRng`(FNV-1a 해시 + Mulberry32), `shuffleSeeded`, `pickSeeded`, `pickDispersed` |
 | `clock.js` | `frameDeltaMs`는 프레임 간격을 0~120ms로 제한한다. `bindClock`과 `bindScore`는 표시할 값이 바뀔 때만 DOM을 갱신한다. |
 | `mode-codec.js` | 설정형 게임의 모드 id 코덱(`matchPreset`·`modeId`·`parse`·`label`). 게임은 필드·프리셋만 선언 |
-| `setup-screen.js` | 프리셋 카드 + 스테퍼 + (선택) 혼자/다같이 스위치 + 시작 버튼. 매번 EASY로 시작하며 그림 선택 같은 프리셋 외 설정은 기억함. 게임이 프리셋·필드·모드 코덱을 넘김. `styles/setup.css`와 한 쌍 |
+| `setup-screen.js` | 프리셋 카드 + 스테퍼 + (선택) 혼자/다같이 스위치 + 시작 버튼. 고른 값은 브라우저에 저장해 복원하고, 처음에는 EASY. 세부 설정을 바꾸면 CUSTOM(기본값은 EASY와 동일). 게임이 프리셋·필드·모드 코덱을 넘김. `styles/setup.css`와 한 쌍 |
 | `rules.js` | 공정성 상수: 오답 후 입력 잠금 `WRONG_INPUT_COOLDOWN_MS`, 터치 여유 `TOUCH_HIT_SLOP` |
 | `storage.js` | 프로필, 최고 기록, 시드 이력, 음소거, 게임별 선호값(메모리 폴백 포함) |
 | `ui.js`, `qr.js`, `audio.js`, `dom.js` | 토스트·컨페티·모달, QR 인코더, 효과음 합성, `escapeHtml` |
@@ -77,7 +77,7 @@ games/<id>/
 - 상세 용어·파일·네이밍 규칙은 [`docs/conventions.md`](./conventions.md)를 따릅니다.
 - **난이도·플레이 방식 선택 화면 통일**:
   - 모든 게임의 시작 전 설정 화면은 반드시 `js/core/setup-screen.js`(`mountSetupScreen`)와 `styles/setup.css`(`.game-root.setup`)를 사용합니다. 게임별로 독자적인 난이도/모드 선택 UI를 만들지 않습니다.
-  - 기본 난이도 프리셋에는 최소한 **`EASY`(쉬움), `MEDIUM`(보통), `HARD`(어려움)**(`id: 'easy' | 'medium' | 'hard'`)이 포함되어야 합니다(필요 시 `EXTREME`, `INSANE`, `GOD` 확장 가능).
+  - 기본 난이도 프리셋에는 최소한 **`EASY`(쉬움), `MEDIUM`(보통), `HARD`(어려움)**(`id: 'easy' | 'medium' | 'hard'`)이 포함되어야 합니다(필요 시 `EXTREME`, `INSANE` 확장 가능). `CUSTOM` 카드는 설정 화면이 자동으로 추가합니다.
   - 혼자하기·다같이 모드를 모두 지원하는 게임(`players: 'both'`)은 `setup-screen.js`의 `playSwitch` 옵션(`.setup-playmode` 2열 라디오 스위치)으로 플레이 방식을 선택합니다.
 - 결과 팝업(`js/shell/result-modal.js`, `styles/components.css`):
   - 모든 게임은 종료 시 반드시 `ctx.completeGame(...)`을 호출해 공통 결과 팝업을 사용합니다. 게임별로 자체 결과 화면을 만들거나 `.result-*` 레이아웃·버튼 패딩/여백을 임의로 오버라이드하지 않습니다.

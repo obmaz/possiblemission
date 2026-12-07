@@ -34,7 +34,6 @@ const codec = createModeCodec({
   customLabel: (v) => `${MEMORY_GRIDS[v.grid]?.label || '4×4'} 커스텀`,
 });
 
-export const matchMemoryPreset = codec.matchPreset;
 export const memoryModeId = codec.modeId;
 
 export function parseMemoryMode(mode) {

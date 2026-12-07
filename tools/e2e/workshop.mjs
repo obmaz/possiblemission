@@ -8,16 +8,65 @@ const layoutOf = (page, selector) => page.locator(selector).evaluateAll((element
   return [x, y, width, height];
 }));
 
+/** Choices survive a reload; changing a detail selects CUSTOM, which starts as a copy of EASY. */
+async function checkSavedSettings(browser, base) {
+  const page = await browser.newPage();
+  const checked = (selector) => page.getAttribute(selector, 'aria-checked');
+  const value = (key) => page.textContent(`[data-field="${key}"] [data-value]`);
+  try {
+    await page.goto(`${base}/?game=flash-anzan&mode=setup`);
+    await page.locator('.setup').waitFor();
+    assert.deepEqual(await page.$$eval('[data-preset]', (els) => els.map((el) => el.dataset.preset)),
+      ['easy', 'medium', 'hard', 'extreme', 'insane', 'custom']);
+    assert.equal(await page.textContent('[data-preset="custom"] .setup-preset__meta'),
+      await page.textContent('[data-preset="easy"] .setup-preset__meta'));
+    await page.click('[data-playmode="0"]');
+    await page.click('[data-preset="medium"]');
+    await page.reload();
+    await page.locator('.setup').waitFor();
+    assert.equal(await checked('[data-playmode="0"]'), 'true');
+    assert.equal(await checked('[data-preset="medium"]'), 'true');
+    await page.click('.setup-options > summary');
+    await page.click('[data-field="count"] [data-step="1"]');
+    assert.equal(await checked('[data-preset="custom"]'), 'true');
+    await page.click('[data-field="problems"] [data-step="1"]');
+    assert.equal(await value('problems'), '6문제', 'question count moves one at a time');
+    await page.check('[data-fa-pick="founded"]');
+    await page.reload();
+    await page.locator('.setup').waitFor();
+    await page.click('.setup-options > summary');
+    assert.equal(await checked('[data-preset="custom"]'), 'true');
+    assert.equal(await value('count'), '10개');
+    assert.equal(await page.isChecked('[data-fa-pick="founded"]'), true);
+    await page.click('[data-preset="easy"]');
+    assert.equal(await value('count'), '5개');
+    await page.click('[data-preset="custom"]');
+    assert.equal(await value('count'), '10개', 'CUSTOM keeps its own values');
+
+    await page.goto(base);
+    await page.click('.workshop-more summary');
+    await page.click('[data-open="banner-title"]');
+    await page.fill('#banner-title-lead-input', '저장되는');
+    await page.fill('#banner-title-accent-input', '타이틀');
+    await page.press('#banner-title-accent-input', 'Enter');
+    await page.reload();
+    await page.locator('.hero-banner__title').waitFor();
+    assert.equal((await page.textContent('.hero-banner__title')).trim(), '저장되는 타이틀');
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkLobbyAndDefaults(page, base) {
   await page.goto(base);
   await page.locator('.game-card:visible').first().waitFor();
   const visible = () => page.locator('.game-card:visible').evaluateAll((cards) => cards.map((card) => card.dataset.gameId));
-  assert.deepEqual(await visible(), ['flash-anzan', 'hide-seek', 'color-trap', 'pixel-reveal', 'flash-count', 'photo-quiz']);
+  assert.deepEqual(await visible(), ['flash-anzan', 'pixel-reveal', 'photo-quiz', 'flash-count', 'hide-seek']);
   await page.click('#hero-games-toggle');
   assert.equal((await visible()).length, 9);
   assert.equal(await page.locator('#hero-games-toggle').textContent(), '인기 게임 보기');
   await page.click('#hero-games-toggle');
-  assert.equal((await visible()).length, 6);
+  assert.equal((await visible()).length, 5);
   const today = await page.evaluate(() => {
     const d = new Date();
     return [d.getFullYear() % 100, d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('');
@@ -34,23 +83,19 @@ async function checkLobbyAndDefaults(page, base) {
   await page.locator('#seed-input').press('Enter');
   assert.equal(await seed.locator('strong').textContent(), 'ROOM-15');
   assert.equal(new URL(page.url()).searchParams.get('seed'), 'ROOM-15');
-  const preferences = {
-    'spot-difference': 'spotDiffLastMode', dobble: 'dobbleLastMode',
-    'flash-anzan': 'anzanLastMode', 'memory-match': 'memoryMatchLastMode',
-    'hide-seek': 'hideSeekLastMode', 'color-trap': 'colorTrapLastMode',
-    'pixel-reveal': 'pixelRevealLastMode', 'flash-count': 'flashCountLastMode',
-    'photo-quiz': 'photoQuizLastMode',
-  };
-  await page.evaluate(async (prefs) => {
-    const storage = await import('/js/core/storage.js');
-    for (const key of Object.values(prefs)) storage.setPref(key, 'hard');
-  }, preferences);
+  const gameIds = [
+    'spot-difference', 'dobble', 'flash-anzan', 'memory-match', 'hide-seek',
+    'color-trap', 'pixel-reveal', 'flash-count', 'photo-quiz',
+  ];
   await page.setViewportSize({ width: 375, height: 667 });
-  for (const id of Object.keys(preferences)) {
+  for (const id of gameIds) {
     await page.goto(`${base}/?game=${id}&mode=setup`);
     await page.locator('.setup').waitFor();
-    assert.equal(await page.getAttribute('[data-preset="easy"]', 'aria-checked'), 'true', `${id} starts at EASY after a saved HARD run`);
+    assert.equal(await page.getAttribute('[data-preset="easy"]', 'aria-checked'), 'true', `${id} starts at EASY before the player chooses`);
     assert.equal(await page.locator('.setup-options').getAttribute('open'), null);
+    if (await page.locator('[data-playmode]').count()) {
+      assert.equal(await page.getAttribute('[data-playmode="1"]', 'aria-checked'), 'true', `${id} opens in party mode`);
+    }
     const start = await page.locator('[data-start]').boundingBox();
     assert.ok(start.y >= 0 && start.y + start.height <= 667, `${id} has a visible quick start`);
     if (id === 'spot-difference') {
@@ -192,7 +237,7 @@ async function checkTouchLayout(browser, base) {
     const panels = await page.locator('.ct-review-panel').evaluateAll((els) => els.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })));
     assert.ok(Math.abs(panels[0].width - panels[1].width) <= 1 && Math.abs(panels[0].height - panels[1].height) <= 1);
     await page.setViewportSize({ width: 667, height: 375 });
-    await page.goto(`${base}/?game=color-trap&mode=god-party&seed=${SEED}`);
+    await page.goto(`${base}/?game=color-trap&mode=custom-1-20-190-5&seed=${SEED}`);
     await page.locator('.ct-stage').waitFor();
     await afterCountdown(page);
     await page.click('[data-mc-next]');
@@ -202,7 +247,7 @@ async function checkTouchLayout(browser, base) {
       const panel = el.closest('.ct-review-panel').getBoundingClientRect();
       return rect.top >= panel.top && rect.bottom <= panel.bottom + 1 && parseFloat(getComputedStyle(el).fontSize) <= rect.height;
     }));
-    assert.equal(gridFits, true, 'the revealed GOD grid and answer fit their panels in short landscape');
+    assert.equal(gridFits, true, 'the revealed largest grid and answer fit their panels in short landscape');
     const withinScreen = (selector) => page.locator(selector).evaluateAll((els) =>
       els.length > 0 && els.every((el) => {
         const rect = el.getBoundingClientRect();
@@ -368,6 +413,7 @@ export async function verifyWorkshopPaths(browser, base) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   try {
+    await checkSavedSettings(browser, base);
     await checkLobbyAndDefaults(page, base);
     await checkNumericAnswers(page, base);
     await checkCombinedAnswers(page, base);

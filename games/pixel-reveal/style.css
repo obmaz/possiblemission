@@ -241,18 +241,6 @@
 
 /* === Setup: pin specific images into the round list === */
 
-.game-pixel-reveal.setup .pr-pick {
-  width: 100%;
-  margin-top: 10px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface-soft);
-}
-
 .game-pixel-reveal.setup .pr-pick__head {
   display: flex;
   align-items: center;
@@ -273,44 +261,10 @@
   font-size: 0.85rem;
 }
 
-.game-pixel-reveal.setup .pr-pick__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.game-pixel-reveal.setup .pr-pick__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface-deep);
-}
-
 .game-pixel-reveal.setup .pr-pick__label {
-  flex: 1 1 auto;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.game-pixel-reveal.setup .pr-pick__pos {
-  flex-shrink: 0;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface-soft);
-  color: var(--text-primary);
-  font-size: 0.82rem;
 }
 
 .game-pixel-reveal.setup .pr-pick__remove {

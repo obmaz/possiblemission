@@ -51,6 +51,7 @@ for (const { id: stageId, shortKo } of stages) {
   await page.goto(`${base}/?seed=${SEED}`);
   await launchCard(page, 'spot-difference');
   await page.waitForSelector('.setup');
+  await page.click('[data-playmode="0"]');
   await selectSpotStage(shortKo);
   await page.click('[data-preset="hard"]');
   await page.click('[data-start]');
@@ -78,6 +79,7 @@ for (const { id: stageId, shortKo } of stages) {
   await page.goto(`${base}/?seed=${SEED}`);
   await launchCard(page, 'spot-difference');
   await page.waitForSelector('.setup');
+  await page.click('[data-playmode="0"]');
   await selectSpotStage('카페');
   await page.click('[data-preset="easy"]');
   await page.click('[data-start]');
@@ -130,6 +132,7 @@ for (const { id: stageId, shortKo } of stages) {
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'spot-difference');
 await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
 await page.waitForSelector('[data-sd-canvas="orig"]');
@@ -137,6 +140,7 @@ const quickMode1 = new URL(page.url()).searchParams.get('mode');
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'spot-difference');
 await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
 await page.waitForSelector('[data-sd-canvas="orig"]');
@@ -241,9 +245,9 @@ out.dobbleMathValid = await page.evaluate(async () => {
     }
     return true;
   });
-  const godRun = generateDobbleRun(createRng('X::dobble::god'), parseDobbleMode('god'));
-  const godIds = new Set(godRun.flatMap((r) => [...r.left, ...r.right].map((x) => x.symbol.id)));
-  return uniformRounds && hasKrriKtx && decksOk && godRun[0].left.length === 17 && godIds.has('krri') && godIds.has('ktx');
+  const maxRun = generateDobbleRun(createRng('X::dobble::max'), parseDobbleMode('custom-17-15-110-1'));
+  const maxIds = new Set(maxRun.flatMap((r) => [...r.left, ...r.right].map((x) => x.symbol.id)));
+  return uniformRounds && hasKrriKtx && decksOk && maxRun[0].left.length === 17 && maxIds.has('krri') && maxIds.has('ktx');
 });
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
@@ -274,6 +278,7 @@ out.resultButtons = await page.evaluate(() => {
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'flash-anzan');
 await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
 await page.waitForSelector('.fa-stage');
@@ -294,6 +299,70 @@ for (const total of sums) {
 await page.waitForSelector('.arcade-modal', { timeout: 8000 }).catch(() => {});
 out.anzan = `${await resultStatus()} · ${(await page.$$eval('.result-stat-box', (els) => els.map((e) => e.textContent.trim()))).join(' / ')}`;
 
+/* ---------- 플래시 암산 커스텀 구성: per-round sizes, questions at chosen round/order, flashed then summed ---------- */
+await page.goto(`${base}/?seed=${SEED}&game=flash-anzan&mode=setup`);
+await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
+await page.click('[data-preset="custom"]');
+await page.click('.setup-options > summary');
+await page.click('[data-field="problems"] [data-step="-1"]');
+await page.click('[data-field="problems"] [data-step="-1"]');
+await page.click('[data-field="problems"] [data-step="-1"]');
+for (const [round, delta, times] of [[1, -1, 2], [2, 1, 1]]) {
+  for (let i = 0; i < times; i += 1) await page.click(`[data-fa-size="${round}"][data-delta="${delta}"]`);
+}
+// 문제 문구는 자주 바뀌므로 목록에서 읽어 검사한다.
+const [first, second, third] = await page.evaluate(async () => (await import('/games/flash-anzan/questions.js')).ANZAN_QUESTIONS
+  .slice(0, 3).map(({ id, label }) => ({ id, label })));
+for (const [id, round, order] of [[first.id, 1, 1], [second.id, 1, 3], [third.id, 2, 6]]) {
+  await page.check(`[data-fa-pick="${id}"]`);
+  await page.selectOption(`[data-fa-round="${id}"]`, String(round));
+  await page.selectOption(`[data-fa-order="${id}"]`, String(order));
+}
+await page.click('[data-start]');
+await page.waitForSelector('.fa-stage');
+await afterCountdown();
+const customMode = new URL(page.url()).searchParams.get('mode');
+const customRun = await page.evaluate(async ({ seed, mode }) => {
+  const { createRng } = await import('/js/core/seed.js');
+  const { generateAnzanRun } = await import('/games/flash-anzan/index.js');
+  const { parseAnzanMode } = await import('/games/flash-anzan/settings.js');
+  const { splitLayout } = await import('/games/flash-anzan/layout.js');
+  const settings = { ...parseAnzanMode(mode), layout: splitLayout(mode).layout };
+  return generateAnzanRun(createRng(`${seed}::flash-anzan::${mode}`), settings)
+    .map((r) => ({ total: r.total, shape: r.items.map((i) => i.question?.id ?? 'n').join(',') }));
+}, { seed: SEED, mode: customMode });
+await page.evaluate(() => {
+  window.flashed = [];
+  new MutationObserver(() => {
+    const counter = document.querySelector('[data-counter]')?.textContent;
+    const question = document.querySelector('[data-question]');
+    if (!/^\d+ \/ \d+$/.test(counter)) return;
+    const shown = question.hidden ? 'n' : question.getAttribute('aria-label');
+    if (window.flashed.at(-1)?.counter !== counter) window.flashed.push({ counter, shown });
+  }).observe(document.querySelector('.fa-stage'), { subtree: true, childList: true, characterData: true, attributes: true });
+});
+for (const { total } of customRun) {
+  await page.waitForSelector('.number-entry:not([hidden])', { timeout: 25000 });
+  await page.fill('.number-entry input', String(total));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.number-entry', { state: 'hidden' });
+}
+await page.waitForSelector('.arcade-modal', { timeout: 8000 }).catch(() => {});
+const flashed = await page.evaluate(() => window.flashed.slice(0, 3).map((f) => f.shown));
+// 빈칸이 여러 곳인 문제의 값은 각 칸의 합: [5]동 [1]층 [5]명홀 → 11
+const hallTotal = await page.evaluate(async () => (await import('/games/flash-anzan/questions.js')).ANZAN_QUESTIONS
+  .find((q) => q.id === 'hall')?.total);
+out.anzanCustom = hallTotal === 11 && customRun.map((r) => r.shape).join('|') === `${first.id},n,${second.id}|n,n,n,n,n,${third.id}`
+  && flashed.join('|') === `${first.label}|n|${second.label}`
+  && /^성공/.test((await resultStatus()) || '');
+// Presets stay pure sums even while a CUSTOM layout is saved
+await page.goto(`${base}/?seed=${SEED}&game=flash-anzan&mode=setup`);
+await page.click('[data-preset="easy"]');
+await page.click('[data-start]');
+await page.waitForSelector('.fa-stage');
+out.anzanPresetPure = !new URL(page.url()).searchParams.get('mode').includes('~');
+
 /* ---------- 메모리 매치: lobby → in-game difficulty ---------- */
 await page.goto(`${base}/?seed=${SEED}`);
 out.lobbyHasSelect = await page.evaluate(() => Boolean(document.querySelector('.game-card select, #hall-of-fame, .game-card__pb-pill')));
@@ -308,6 +377,7 @@ out.memoryMode = new URL(page.url()).searchParams.get('mode');
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'hide-seek');
 await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
 out.hideSeekPresets = await page.$$eval('[data-preset]', (els) => els.map((e) => e.dataset.preset).join(','));
 await page.click('[data-preset="hard"]');
 // One step longer reveal turns the HARD preset into custom settings
@@ -347,30 +417,30 @@ out.resultStats = await page.$$eval('.result-stat-box', (els) => els.map((e) => 
 // "난이도 바꾸기" goes back to the setup screen
 await page.click('#result-change-btn');
 out.hideSeekChangeDifficulty = Boolean(await page.waitForSelector('.setup', { timeout: 4000 }).catch(() => null));
-// Same symbol → same number on every tile; GOD mixes Hangul
+// Same symbol → same number on every tile; the largest board mixes Hangul
 out.hideSeekRules = await page.evaluate(async () => {
   const { createRng } = await import('/js/core/seed.js');
   const { generateHideSeekRun } = await import('/games/hide-seek/index.js');
   const { parseHideSeekMode } = await import('/games/hide-seek/settings.js');
-  const run = generateHideSeekRun(createRng('X::hide-seek::god'), parseHideSeekMode('god'));
+  const run = generateHideSeekRun(createRng('X::hide-seek::max'), parseHideSeekMode('custom-0-104-4-40-7-28-5-120-1-1'));
   const map = new Map();
   const consistent = run.tiles.every((t) => (map.has(t.letter) ? map.get(t.letter) === t.number : (map.set(t.letter, t.number), true)));
   const hangul = run.tiles.some((t) => /[가-힣]/.test(t.letter));
   const easy = generateHideSeekRun(createRng('X::hide-seek::easy'), parseHideSeekMode('easy'));
   const noHangulOnEasy = easy.tiles.every((t) => /[A-Z]/.test(t.letter));
   const { tilePeekAt } = await import('/games/hide-seek/index.js');
-  const godCfg = parseHideSeekMode('god');
+  const maxCfg = parseHideSeekMode('custom-0-104-4-40-7-28-5-120-1-1');
   const ranks = new Set(run.tiles.map((t) => t.hideRank));
-  const fullReveal = run.tiles.every((t) => tilePeekAt(run, godCfg, t, 0.5) === 1);
-  const paced = ranks.size === run.tiles.length && godCfg.revealSec >= 1.5 && run.hideBatch === godCfg.hideBatch && run.hideBatch < run.tiles.length && fullReveal;
+  const fullReveal = run.tiles.every((t) => tilePeekAt(run, maxCfg, t, 0.5) === 1);
+  const paced = ranks.size === run.tiles.length && maxCfg.revealSec >= 1.5 && run.hideBatch === maxCfg.hideBatch && run.hideBatch < run.tiles.length && fullReveal;
   return consistent && hangul && noHangulOnEasy && paced;
 });
 // A fresh launch from the lobby always starts in setup.
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'hide-seek');
 out.hideSeekSetupAgain = Boolean(await page.waitForSelector('.setup', { timeout: 4000 }).catch(() => null));
-// Every new setup starts at EASY, including after a custom run
-out.hideSeekStartsEasy = (await page.getAttribute('[data-preset="easy"]', 'aria-checked')) === 'true';
+// The setup screen comes back with the custom settings used last
+out.hideSeekRestoresCustom = (await page.getAttribute('[data-preset="custom"]', 'aria-checked')) === 'true';
 
 /* ---------- Determinism: same seed+mode twice → same layout ---------- */
 out.deterministic = await page.evaluate(async () => {
@@ -378,9 +448,9 @@ out.deterministic = await page.evaluate(async () => {
   const df = await import('/games/hide-seek/index.js');
   const sd = await import('/games/spot-difference/round.js');
   const { parseHideSeekMode } = await import('/games/hide-seek/settings.js');
-  const god = parseHideSeekMode('god');
-  const a = JSON.stringify(df.generateHideSeekRun(createRng('X::hide-seek::god'), god));
-  const b = JSON.stringify(df.generateHideSeekRun(createRng('X::hide-seek::god'), god));
+  const max = parseHideSeekMode('custom-0-104-4-40-7-28-5-120-1-1');
+  const a = JSON.stringify(df.generateHideSeekRun(createRng('X::hide-seek::max'), max));
+  const b = JSON.stringify(df.generateHideSeekRun(createRng('X::hide-seek::max'), max));
   const cfg = sd.parseModeConfig('cafe-hard');
   const pick = () => JSON.stringify(sd.resolveRoundData(createRng('X::spot-difference::cafe-hard'), cfg.stage, 9, 'hard').anomalies.map((s) => s.id));
   return a === b && pick() === pick();
@@ -465,6 +535,7 @@ out.hideSeekWaveInvariant = await page.evaluate(async () => {
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'color-trap');
 await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
 await page.click('[data-preset="easy"]');
 await page.click('[data-start]');
 await page.waitForSelector('.ct-stage');
@@ -510,14 +581,14 @@ out.colorTrapYellow = await page.evaluate(() => {
 });
 
 await page.setViewportSize({ width: 667, height: 375 });
-await page.goto(`${base}/?seed=${SEED}&game=color-trap&mode=god-party`);
+await page.goto(`${base}/?seed=${SEED}&game=color-trap&mode=custom-1-20-190-5`);
 await page.waitForSelector('.ct-word');
 await afterCountdown();
 await page.focus('[data-mc-reveal]');
 await page.keyboard.press('Enter');
 out.colorTrapFocusedReveal = await page.locator('.ct-solution .ct-reveal-pill').isVisible();
 await page.click('[data-mc-next]');
-out.colorTrapGod = await page.locator('.ct-stage').evaluate((stage) => {
+out.colorTrapMax = await page.locator('.ct-stage').evaluate((stage) => {
   const tiles = [...stage.querySelectorAll('.ct-grid-tile')];
   const frame = stage.getBoundingClientRect();
   return tiles.length === 16 && tiles.every((tile) => {
@@ -593,6 +664,7 @@ out.pixelRevealSolo = `${await resultStatus()} · ${prAnswers.length}q`;
 await page.goto(`${base}/?seed=${SEED}`);
 await launchCard(page, 'flash-count');
 await page.waitForSelector('.setup');
+await page.click('[data-playmode="0"]');
 await page.click('[data-preset="easy"]');
 await page.click('.setup-options > summary');
 await page.click('[data-field="flashSec"] [data-step="1"]');
@@ -614,12 +686,12 @@ await page.waitForSelector('.arcade-modal', { timeout: 5000 }).catch(() => {});
 out.flashCountSolo = `${await resultStatus()} · ${fcAnswers.length}q`;
 
 await page.setViewportSize({ width: 844, height: 390 });
-await page.goto(`${base}/?seed=${SEED}&game=flash-count&mode=god-party`);
+await page.goto(`${base}/?seed=${SEED}&game=flash-count&mode=custom-1-10-45-26-5`);
 await page.waitForSelector('.fc-arena');
 await afterCountdown();
 await page.keyboard.press('Enter');
 await page.waitForSelector('.fc-icon-grid');
-out.flashCountGod = await page.evaluate(() => {
+out.flashCountMax = await page.evaluate(() => {
   const boxes = [...document.querySelectorAll('.fc-icon svg')].map((icon) => icon.getBoundingClientRect());
   const overlaps = boxes.some((box, i) => boxes.slice(i + 1).some((other) =>
     box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom));
@@ -634,17 +706,19 @@ await afterCountdown();
 const quiz = await page.evaluate(async ({ seed }) => {
   const { createRng } = await import('/js/core/seed.js');
   const { generatePhotoQuizRun } = await import('/games/photo-quiz/index.js');
-  const { answerSlots, hiddenCount, isCorrectAnswer } = await import('/games/photo-quiz/answer.js');
+  const { answerSlots, hiddenCount, isCorrectAnswer, plainAnswer } = await import('/games/photo-quiz/answer.js');
   const { QUIZ_ITEMS } = await import('/games/photo-quiz/items.js');
-  const render = (item, hints) => answerSlots(item, hints).map((w) => w.map((s) => s.text || '□').join('')).join(' ');
-  const [hanbit, stone1, stone2] = QUIZ_ITEMS;
+  const render = (item, hints) => answerSlots(item, hints)
+    .map((line) => line.map((w) => w.map((s) => s.text || '□').join('')).join(' ')).join(' / ');
+  const [hanvit, stone1, stone2] = QUIZ_ITEMS;
   return {
-    rules: render(hanbit, 0) === '□□' && render(hanbit, 1) === 'ㅎ□' && render(hanbit, 2) === 'ㅎㅂ'
-      && render(stone1, 0) === '더 □□ 더 □□□' && render(stone1, 3) === '더 ㅃㄹ 더 ㅇ□□' && hiddenCount(stone1) === 5
-      && render(stone2, 0) === '□□ □□ □□'
+    rules: render(hanvit, 0) === '□□' && render(hanvit, 1) === 'ㅎ□' && render(hanvit, 2) === 'ㅎㅂ'
+      && render(stone1, 0) === '더 □□ 더 □□□ / 인간과 함께하는 철도기술'
+      && render(stone1, 3) === '더 ㅃㄹ 더 ㅇ□□ / 인간과 함께하는 철도기술' && hiddenCount(stone1) === 5
+      && render(stone2, 0) === '□□하는 연구원 / □□하는 연구원 / □□하는 연구원'
       && isCorrectAnswer(stone1, '더빠른 더 안전한') && isCorrectAnswer(stone1, '빠른 안전한')
       && isCorrectAnswer(stone2, '선도, 봉사, 변화') && !isCorrectAnswer(stone2, '봉사 선도 변화'),
-    run: generatePhotoQuizRun(createRng(`${seed}::photo-quiz::easy`)).map((i) => ({ answer: i.answer, photos: i.images.length })),
+    run: generatePhotoQuizRun(createRng(`${seed}::photo-quiz::easy`)).map((i) => ({ answer: plainAnswer(i), photos: i.images.length })),
   };
 }, { seed: SEED });
 out.photoQuizRules = quiz.rules;
@@ -666,8 +740,11 @@ await afterCountdown();
 await page.waitForSelector('[data-pq-reveal]:not([disabled])');
 await page.keyboard.press('h');
 const partyHint = await page.locator('.pq-slot[data-state="hint"]').count();
+const blurred = await page.locator('.pq-slide.is-active .pq-blur').first().isVisible();
+await page.keyboard.press('i');
+const unblurred = blurred && !(await page.locator('.pq-slide.is-active .pq-blur').first().isVisible());
 await page.keyboard.press('Space');
-out.photoQuizParty = partyHint === 1
+out.photoQuizParty = partyHint === 1 && unblurred
   && (await page.locator('.pq-slot[data-state="blank"], .pq-slot[data-state="hint"]').count()) === 0
   && (await page.isVisible('[data-pq-banner]'));
 
@@ -765,7 +842,7 @@ if (!out.hideSeekChangeDifficulty) failures.push('result "난이도 바꾸기" d
 if (!out.hideSeekSetupAgain) failures.push('lobby start skipped the hide & seek setup');
 if (!out.countdownShown) failures.push('no start countdown');
 if (!/^성공 · 🧮 5\/5 정답/.test(out.anzan || '')) failures.push(`flash anzan: ${out.anzan}`);
-if (out.spotCardHasSelect || out.spotPresets !== 'easy,medium,hard' || !out.pickerExitNoConfirm) failures.push('spot setup flow');
+if (out.spotCardHasSelect || out.spotPresets !== 'easy,medium,hard,custom' || !out.pickerExitNoConfirm) failures.push('spot setup flow');
 if (!out.spotCafeEasyExact) failures.push('spot cafe-easy 1:1 visual/logic match');
 if (!out.spotPartyMemory?.ok) failures.push(`spot party memory mode: ${JSON.stringify(out.spotPartyMemory)}`);
 if (!out.dobbleMathValid || !cleared(out.dobble)) failures.push(`dobble: ${out.dobbleMathValid} / ${out.dobble}`);
@@ -775,10 +852,10 @@ if (out.resultButtons?.labels?.join(',') !== '로비,난이도 변경,재도전'
   failures.push(`resultButtons: ${JSON.stringify(out.resultButtons)}`);
 }
 if (!out.deterministic) failures.push('determinism');
-if (out.hideSeekPresets !== 'easy,medium,hard,extreme,insane,god') failures.push('hide & seek presets');
+if (out.hideSeekPresets !== 'easy,medium,hard,extreme,insane,custom') failures.push('hide & seek presets');
 if (!/^custom-0-60-3-50-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
 if (out.hideSeekWaveInvariant !== 'ok') failures.push(`hide & seek wave invariant: ${out.hideSeekWaveInvariant}`);
-if (!out.hideSeekStartsEasy) failures.push('hide & seek setup did not reset to EASY');
+if (!out.hideSeekRestoresCustom) failures.push('hide & seek setup did not reset to EASY');
 if (!cleared(out.colorTrapSolo) || !out.colorTrapParty) failures.push(`color-trap: ${out.colorTrapSolo} / party=${out.colorTrapParty}`);
 const brightYellow = 'rgb(255, 229, 0)';
 if (out.colorTrapYellow.word !== brightYellow || !out.colorTrapYellow.outlined || out.colorTrapYellow.answer !== brightYellow) {
@@ -786,7 +863,8 @@ if (out.colorTrapYellow.word !== brightYellow || !out.colorTrapYellow.outlined |
 }
 const orange = 'rgb(224, 106, 0)';
 if (out.colorTrapOrange?.word !== orange || out.colorTrapOrange?.swatch !== orange) failures.push('color-trap orange');
-if (!out.colorTrapFocusedReveal || !out.colorTrapGod) failures.push('color-trap keyboard reveal or GOD board');
+if (!out.colorTrapFocusedReveal || !out.colorTrapMax) failures.push('color-trap keyboard reveal or largest board');
+if (!out.anzanCustom || !out.anzanPresetPure) failures.push('flash-anzan custom layout');
 if (!out.anzanParty) failures.push('flash-anzan party mode');
 if (!out.pixelRevealNoOverlap || !cleared(out.pixelRevealSolo)) failures.push(`pixel-reveal: overlapOk=${out.pixelRevealNoOverlap} / ${out.pixelRevealSolo}`);
 if (!out.pixelRevealAnswerWindow) failures.push('pixel-reveal: choices unavailable when picture becomes clear');
@@ -797,7 +875,7 @@ if (!out.photoQuizRules || !cleared(out.photoQuizSolo) || !out.photoQuizParty) {
   failures.push(`photo-quiz: rules=${out.photoQuizRules} solo=${out.photoQuizSolo} party=${out.photoQuizParty}`);
 }
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);
-if (!out.flashCountGod) failures.push('flash-count GOD: icons overlap or Enter skipped the prompt');
+if (!out.flashCountMax) failures.push('flash-count largest board: icons overlap or Enter skipped the prompt');
 if (!out.chrome?.hudMatchesStageWidth || !out.chrome?.noSharedTimerOrScore || !out.chrome?.gameOwnsTimer) failures.push(`game owns timer/score or width mismatch: ${JSON.stringify(out.chrome)}`);
 if (!out.chrome?.fullscreenButton || !out.chrome?.layoutButtonNextToFullscreen) failures.push(`fullscreen / layout buttons: ${JSON.stringify(out.chrome)}`);
 if (out.chrome?.fullscreenEntered === false || out.chrome?.fullscreenExited === false) failures.push(`fullscreen toggle: ${JSON.stringify(out.chrome)}`);

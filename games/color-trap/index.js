@@ -146,7 +146,6 @@ function mountSetup(container, ctx) {
     describe,
     parseMode: parseColorTrapMode,
     modeId: colorTrapModeId,
-    matchPreset: matchColorTrapPreset,
     prefKey: LAST_MODE_PREF,
     playSwitch: true,
     // Party rounds are paced by the host, so the time limit does not apply

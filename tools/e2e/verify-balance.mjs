@@ -55,11 +55,11 @@ for (const preset of COLOR_TRAP_PRESETS) {
   }
 }
 
-assert.deepEqual(COLOR_TRAP_PRESETS.map((preset) => preset.modeMix), [0, 1, 2, 3, 4, 5]);
+assert.deepEqual(COLOR_TRAP_PRESETS.map((preset) => preset.modeMix), [0, 1, 2, 3, 4]);
 assert.ok(ANZAN_PRESETS.every(({ digits, intervalSec }) => intervalSec >= (digits === 3 ? 2 : 1.2)));
 assert.ok(FLASH_COUNT_PRESETS.every(({ totalIcons, flashSec }) => flashSec >= totalIcons / 7));
 assert.ok(PIXEL_REVEAL_PRESETS.every(({ startGrid }, i, presets) => i === 0 || startGrid < presets[i - 1].startGrid));
-assert.equal(parsePixelRevealMode('god').revealSec, parsePixelRevealMode('insane').revealSec);
+assert.equal(parsePixelRevealMode('extreme').revealSec, parsePixelRevealMode('insane').revealSec);
 assert.ok(SPOT_DIFFICULTIES.every(({ timeSec }, i, presets) => i === 0 || timeSec >= presets[i - 1].timeSec));
 
 for (const { id, totalIcons } of FLASH_COUNT_PRESETS) {

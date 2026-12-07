@@ -1,5 +1,5 @@
 /**
- * 도블 (DOBBLE) difficulty: 6 presets plus custom values (symbols per card, rounds, time, rotation).
+ * 도블 (DOBBLE) difficulty: 5 presets plus custom values (symbols per card, rounds, time, rotation).
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
 import { createModeCodec } from '../../js/core/mode-codec.js';
@@ -19,7 +19,6 @@ export const DOBBLE_PRESETS = [
   { id: 'hard', label: 'HARD', ko: '어려움', symbolsPerCard: 10, rounds: 15, timeSec: 85, rotate: 1 },
   { id: 'extreme', label: 'EXTREME', ko: '극한', symbolsPerCard: 12, rounds: 15, timeSec: 90, rotate: 1 },
   { id: 'insane', label: 'INSANE', ko: '광기', symbolsPerCard: 14, rounds: 15, timeSec: 100, rotate: 1 },
-  { id: 'god', label: 'GOD', ko: '신', symbolsPerCard: 17, rounds: 15, timeSec: 110, rotate: 1 },
 ];
 
 export const DOBBLE_DEFAULT_PRESET = 'easy';

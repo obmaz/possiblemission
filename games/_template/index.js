@@ -32,7 +32,6 @@ function mountSetup(container, ctx) {
     describe: (v) => `${v.play === 1 ? '다같이' : '혼자'} · ${v.rounds}문제 · 제한 ${v.timeSec}초`,
     parseMode: parseTemplateMode,
     modeId: templateModeId,
-    matchPreset: matchTemplatePreset,
     prefKey: LAST_MODE_PREF,
     playSwitch: true,
   });

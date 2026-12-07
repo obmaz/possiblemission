@@ -9,6 +9,7 @@
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
+import { encodePicks, placePicks, splitPicks } from './picks.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
@@ -18,52 +19,27 @@ import {
   PIXEL_REVEAL_DEFAULT_PRESET,
   PIXEL_REVEAL_FIELDS,
   PIXEL_REVEAL_PRESETS,
-  encodePixelRevealPicks,
   matchPixelRevealPreset,
   parsePixelRevealMode,
   pixelRevealModeId,
-  pixelRevealPicksOf,
 } from './settings.js';
 
 export { REVEAL_ITEMS };
 
 const LAST_MODE_PREF = 'pixelRevealLastMode';
+const PICKS_PREF = 'pixelRevealPicks';
 const FEEDBACK_MS = 1050;
 const ANSWER_WINDOW_SEC = 3;
 const CANVAS_W = 800;
 const CANVAS_H = 600;
 
-/**
- * Places `settings.picks` (from the setup screen's image picker) into the round list,
- * honoring any pinned round number, then fills the rest with a seeded random draw.
- * `picks` entries pointing at an unknown id, or past `settings.rounds`, are dropped.
- */
+/** Pinned images first (see ./picks.js), the rest a seeded random draw. */
 function pickRoundItems(rng, settings) {
-  const total = settings.rounds;
-  const byId = new Map(REVEAL_ITEMS.map((it) => [it.id, it]));
-  const seenIds = new Set();
-  const picks = (settings.picks || []).filter((p) => byId.has(p.id) && !seenIds.has(p.id) && seenIds.add(p.id));
-
-  const slots = new Array(total).fill(null);
-  const floating = [];
-  for (const p of picks) {
-    const idx = p.position - 1;
-    if (idx >= 0 && idx < total && !slots[idx]) slots[idx] = byId.get(p.id);
-    else floating.push(p);
-  }
-
-  const usedIds = new Set(slots.filter(Boolean).map((it) => it.id));
-  const openIndexes = shuffleSeeded(rng, slots.map((_, i) => i).filter((i) => !slots[i]));
-  for (const p of floating) {
-    if (usedIds.has(p.id) || openIndexes.length === 0) continue;
-    slots[openIndexes.shift()] = byId.get(p.id);
-    usedIds.add(p.id);
-  }
-
-  const filler = shuffleSeeded(rng, REVEAL_ITEMS.filter((it) => !usedIds.has(it.id)));
+  const slots = placePicks(rng, settings.rounds, settings.picks, REVEAL_ITEMS);
+  const used = new Set(slots.filter(Boolean).map((it) => it.id));
+  const filler = shuffleSeeded(rng, REVEAL_ITEMS.filter((it) => !used.has(it.id)));
   let next = 0;
-  for (let i = 0; i < total; i += 1) if (!slots[i]) slots[i] = filler[next++];
-  return slots;
+  return slots.map((slot) => slot ?? filler[next++]);
 }
 
 /** Deterministic round sequence and 4-choice options for a given seed + settings. */
@@ -91,7 +67,7 @@ function describe(s) {
 
 export function mount(container, ctx) {
   const settings = parsePixelRevealMode(ctx.mode);
-  return settings ? mountGame(container, ctx, { ...settings, picks: pixelRevealPicksOf(ctx.mode) }) : mountSetup(container, ctx);
+  return settings ? mountGame(container, ctx, { ...settings, picks: splitPicks(ctx.mode).picks }) : mountSetup(container, ctx);
 }
 
 const CATEGORY_LABEL = { animal: '동물', food: '음식', landmark: '랜드마크', nature: '자연', vehicle: '탈것', object: '사물', custom: '기타' };
@@ -104,8 +80,8 @@ const CATEGORY_LABEL = { animal: '동물', food: '음식', landmark: '랜드마�
  */
 function mountSetup(container, ctx) {
   const validIds = new Set(REVEAL_ITEMS.map((it) => it.id));
-  const restoreFrom = ctx.previousMode ?? ctx.storage.getPref(LAST_MODE_PREF, '');
-  let picks = pixelRevealPicksOf(restoreFrom).filter((p) => validIds.has(p.id));
+  const restoreFrom = ctx.previousMode ?? ctx.storage.getPref(PICKS_PREF, '');
+  let picks = splitPicks(restoreFrom).picks.filter((p) => validIds.has(p.id));
   let currentRounds = (PIXEL_REVEAL_PRESETS.find((p) => p.id === PIXEL_REVEAL_DEFAULT_PRESET) ?? PIXEL_REVEAL_PRESETS[0]).rounds;
   let renderPicker = () => {};
 
@@ -119,8 +95,7 @@ function mountSetup(container, ctx) {
     presetMeta: (p) => `${p.rounds}문제 · ${p.revealSec}초 · ${p.startGrid}칸`,
     describe: (values) => describe(values) + (picks.length ? ` · 지정 이미지 ${picks.length}개` : ''),
     parseMode: parsePixelRevealMode,
-    modeId: (values) => encodePixelRevealPicks(pixelRevealModeId(values), picks),
-    matchPreset: matchPixelRevealPreset,
+    modeId: (values) => encodePicks(pixelRevealModeId(values), picks),
     prefKey: LAST_MODE_PREF,
     playSwitch: true,
     onChange: (values) => {
@@ -130,14 +105,14 @@ function mountSetup(container, ctx) {
   });
 
   const pickerEl = document.createElement('div');
-  pickerEl.className = 'pr-pick';
+  pickerEl.className = 'setup-extra';
   pickerEl.innerHTML = `
     <div class="pr-pick__head">
       <span class="setup-field__label">정답으로 꼭 넣을 이미지</span>
       <span class="pr-pick__count" data-pr-pick-count></span>
     </div>
     <button type="button" class="setup-stepper__btn pr-pick__open" data-pr-pick-open>+ 이미지 선택</button>
-    <ul class="pr-pick__list" data-pr-pick-list></ul>
+    <ul class="setup-list" data-pr-pick-list></ul>
   `;
   setup.optionsEl.appendChild(pickerEl);
 
@@ -196,7 +171,6 @@ function mountSetup(container, ctx) {
     const refresh = () => {
       syncGridChecks(grid);
       countLine.textContent = pickCountText();
-      renderPicker();
     };
     refresh();
 
@@ -207,6 +181,7 @@ function mountSetup(container, ctx) {
       const already = picks.some((p) => p.id === id);
       picks = already ? picks.filter((p) => p.id !== id) : [...picks, { id, position: 0 }];
       ctx.audio.playClick();
+      setup.markCustom();
       refresh();
     });
 
@@ -220,15 +195,16 @@ function mountSetup(container, ctx) {
       .map((p) => {
         const item = REVEAL_ITEMS.find((it) => it.id === p.id);
         return `
-          <li class="pr-pick__item" data-pick-id="${item.id}">
-            <span class="pr-pick__label">${item.label}</span>
-            <select class="pr-pick__pos" data-pr-pick-pos data-pick-id="${item.id}" aria-label="${item.label} 등장 순서">${positionOptionsHtml(p.position)}</select>
+          <li class="setup-list__item" data-pick-id="${item.id}">
+            <span class="setup-list__label pr-pick__label">${item.label}</span>
+            <select class="setup-select" data-pr-pick-pos data-pick-id="${item.id}" aria-label="${item.label} 등장 순서">${positionOptionsHtml(p.position)}</select>
             <button type="button" class="pr-pick__remove" data-pr-pick-remove data-pick-id="${item.id}" aria-label="${item.label} 제거">✕</button>
           </li>`;
       })
       .join('');
 
     countEl.textContent = pickCountText();
+    ctx.storage.setPref(PICKS_PREF, encodePicks('', picks));
   };
   renderPicker();
 
@@ -242,7 +218,7 @@ function mountSetup(container, ctx) {
     if (removeBtn) {
       picks = picks.filter((p) => p.id !== removeBtn.dataset.pickId);
       ctx.audio.playClick();
-      renderPicker();
+      setup.markCustom();
     }
   };
   const onPickChange = (e) => {
@@ -257,7 +233,7 @@ function mountSetup(container, ctx) {
       if (clash) clash.position = mine.position;
     }
     mine.position = newPos;
-    renderPicker();
+    setup.markCustom();
   };
   pickerEl.addEventListener('click', onPickClick);
   pickerEl.addEventListener('change', onPickChange);

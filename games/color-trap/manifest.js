@@ -4,6 +4,7 @@ import { COLOR_TRAP_SETUP_MODE, canonicalColorTrapMode, colorTrapModeLabel } fro
 export default {
   id: 'color-trap',
   title: '컬러 트랩',
+  popular: false,
   accent: 'emerald',
   tag: '순발력·파티',
   players: 'both',

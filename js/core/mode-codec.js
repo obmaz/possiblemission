@@ -11,6 +11,9 @@
 const PARTY_SUFFIX = '-party';
 const SETUP_LABEL = '난이도 설정';
 
+/** 문제 수 선택지: 1개씩 조절한다. */
+export const QUESTION_COUNTS = Array.from({ length: 20 }, (_, i) => i + 1);
+
 /**
  * @param {object} cfg
  * @param {string} [cfg.setupMode='setup']

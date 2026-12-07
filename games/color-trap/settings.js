@@ -1,8 +1,8 @@
 /**
- * 컬러 트랩 (COLOR TRAP / Stroop) settings: 6 presets plus solo/party mode plus custom values.
+ * 컬러 트랩 (COLOR TRAP / Stroop) settings: 5 presets plus solo/party mode plus custom values.
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
-import { createModeCodec } from '../../js/core/mode-codec.js';
+import { QUESTION_COUNTS, createModeCodec } from '../../js/core/mode-codec.js';
 
 export const COLOR_TRAP_SETUP_MODE = 'setup';
 
@@ -17,7 +17,7 @@ export const COLOR_TRAP_RULES = [
 
 export const COLOR_TRAP_FIELDS = [
   { key: 'play', label: '플레이 방식', unit: '', options: [0, 1], valueLabels: ['혼자 (선택지)', '다같이 (한 화면)'] },
-  { key: 'rounds', label: '문제 수', unit: '문제', options: [8, 10, 12, 15, 18, 20] },
+  { key: 'rounds', label: '문제 수', unit: '문제', options: QUESTION_COUNTS },
   { key: 'timeSec', label: '제한 시간', unit: '초', options: [45, 55, 60, 75, 90, 105, 130, 155, 190] },
   {
     key: 'modeMix', label: '규칙 유형', unit: '',
@@ -32,7 +32,6 @@ export const COLOR_TRAP_PRESETS = [
   { id: 'hard', label: 'HARD', ko: '어려움', rounds: 12, timeSec: 105, modeMix: 2 },
   { id: 'extreme', label: 'EXTREME', ko: '극한', rounds: 15, timeSec: 130, modeMix: 3 },
   { id: 'insane', label: 'INSANE', ko: '광기', rounds: 18, timeSec: 155, modeMix: 4 },
-  { id: 'god', label: 'GOD', ko: '신', rounds: 20, timeSec: 190, modeMix: 5 },
 ];
 
 export const COLOR_TRAP_DEFAULT_PRESET = 'easy';

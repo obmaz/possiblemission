@@ -1,5 +1,5 @@
 /**
- * 숫자 숨바꼭질 difficulty: 6 presets plus fully custom values (tile count, reveal / hide / peek
+ * 숫자 숨바꼭질 difficulty: 5 presets plus fully custom values (tile count, reveal / hide / peek
  * timing, time limit, Hangul mix, spiral background). Shared by the manifest and the game.
  */
 import { createModeCodec } from '../../js/core/mode-codec.js';
@@ -30,7 +30,6 @@ export const HIDE_SEEK_PRESETS = [
   { id: 'hard', label: 'HARD', ko: '어려움', tiles: 60, targetCount: 3, revealSec: 4, hideBatch: 4, hideSec: 2, peekSec: 1.1, timeSec: 60, hangul: 0, spiral: 0 },
   { id: 'extreme', label: 'EXTREME', ko: '극한', tiles: 72, targetCount: 4, revealSec: 4, hideBatch: 5, hideSec: 2.2, peekSec: 0.8, timeSec: 75, hangul: 0, spiral: 0 },
   { id: 'insane', label: 'INSANE', ko: '광기', tiles: 84, targetCount: 4, revealSec: 4, hideBatch: 6, hideSec: 2.5, peekSec: 0.6, timeSec: 90, hangul: 1, spiral: 1 },
-  { id: 'god', label: 'GOD', ko: '신', tiles: 104, targetCount: 4, revealSec: 4, hideBatch: 7, hideSec: 2.8, peekSec: 0.5, timeSec: 120, hangul: 1, spiral: 1 },
 ];
 
 export const HIDE_SEEK_DEFAULT_PRESET = 'easy';
@@ -47,7 +46,6 @@ const codec = createModeCodec({
   customLabel: hideSeekCustomLabel,
 });
 
-export const matchHideSeekPreset = codec.matchPreset;
 export const hideSeekModeId = codec.modeId;
 // Older shared links predate fields added since; each tier drops the newest missing
 // field(s) and fills them with the value those links always meant.

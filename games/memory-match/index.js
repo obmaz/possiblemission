@@ -11,7 +11,6 @@ import {
   MEMORY_FIELDS,
   MEMORY_GRIDS,
   MEMORY_PRESETS,
-  matchMemoryPreset,
   memoryModeId,
   parseMemoryMode,
   resolveMemoryConfig,
@@ -651,7 +650,6 @@ function mountSetup(container, ctx) {
     describe,
     parseMode: parseMemoryMode,
     modeId: memoryModeId,
-    matchPreset: matchMemoryPreset,
     prefKey: LAST_MODE_PREF,
   });
 }

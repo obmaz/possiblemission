@@ -142,7 +142,6 @@ function mountSetup(container, ctx) {
     describe,
     parseMode: parseFlashCountMode,
     modeId: flashCountModeId,
-    matchPreset: matchFlashCountPreset,
     prefKey: LAST_MODE_PREF,
     playSwitch: true,
   });

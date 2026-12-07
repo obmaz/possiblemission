@@ -1,5 +1,6 @@
 /**
  * The only file to edit when adding a mini-game: list its folder name here.
+ * The lobby shows cards in this order.
  *
  * Each `games/<id>/` folder is self-contained and must provide:
  * - `manifest.js` default export: lobby metadata + `modeLabel(modeId)` (see js/shell/registry.js)
@@ -9,13 +10,13 @@
  * - `index.html`  standalone play page for this game alone (`js/standalone.js`)
  */
 export const GAME_IDS = [
+  'flash-anzan',
+  'pixel-reveal',
+  'photo-quiz',
+  'flash-count',
+  'hide-seek',
   'spot-difference',
   'dobble',
-  'flash-anzan',
   'memory-match',
-  'hide-seek',
   'color-trap',
-  'pixel-reveal',
-  'flash-count',
-  'photo-quiz',
 ];

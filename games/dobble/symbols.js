@@ -331,7 +331,7 @@ export const DOBBLE_SYMBOLS = [
   { id: 'barrel', label: '오크통', svg: `<ellipse cx="32" cy="32" rx="17" ry="21" fill="#b45309" ${S}/><path d="M16 23h32M16 41h32" stroke="#475569" stroke-width="3.5"/>` },
   { id: 'bucket-pop', label: '자수정', svg: `<polygon points="14,32 32,12 50,32 32,52" fill="#a855f7" ${S}/><polygon points="23,32 32,21 41,32 32,43" fill="#e9d5ff"/>` },
 
-  // === 11. Additional Unique Everyday Icons to exceed 273 (for q=16 GOD mode) ===
+  // === 11. Additional Unique Everyday Icons to exceed 273 (for q=16, the largest card) ===
   { id: 'strawberry-milk', label: '주스팩', svg: `<rect x="20" y="18" width="24" height="35" rx="3" fill="#fb923c" ${S}/><path d="M34 18l4-10h7" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="36" r="6" fill="#fef08a"/>` },
   { id: 'wine', label: '와인잔', svg: `<path d="M20 14h24v10a12 12 0 0 1-24 0z" fill="#be123c" ${S}/><path d="M32 36v17M22 53h20" fill="none" ${S}/>` },
   { id: 'spoon', label: '숟가락', svg: `<ellipse cx="32" cy="20" rx="9" ry="12" fill="#cbd5e1" ${S}/><path d="M32 32v23" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>` },
