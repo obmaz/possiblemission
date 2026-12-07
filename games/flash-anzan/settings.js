@@ -11,7 +11,7 @@ export const ANZAN_FIELDS = [
   { key: 'play', label: '플레이 방식', unit: '', options: [0, 1], valueLabels: ['혼자 (입력)', '다같이 (한 화면)'] },
   { key: 'digits', label: '자릿수', unit: '자리', options: [1, 2, 3, 4] },
   { key: 'count', label: '숫자 개수', unit: '개', options: [3, 4, 5, 6, 8, 10, 12, 15] },
-  { key: 'intervalSec', label: '표시 간격', unit: '초', options: [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2], scale: 10 },
+  { key: 'intervalSec', label: '표시 간격', unit: '초', options: [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5], scale: 10 },
   { key: 'problems', label: '문제 수', unit: '문제', options: QUESTION_COUNTS },
 ];
 

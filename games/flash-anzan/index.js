@@ -23,8 +23,6 @@ import { ANZAN_QUESTIONS } from './questions.js';
 const READY_SEC = 1.1; // "문제 2 / 5" card before each problem
 const FLASH_ON_RATIO = 0.72; // share of each interval the number is visible (rest is blank)
 const FEEDBACK_SEC = 2.2;
-const QUESTION_MIN_SEC = 3; // 문장은 숫자보다 읽는 데 오래 걸린다
-const QUESTION_ON_RATIO = 0.9;
 const LAST_MODE_PREF = 'anzanLastMode';
 const LAYOUT_PREF = 'anzanLayout';
 const MAX_ANSWER_DIGITS = 7;
@@ -58,9 +56,9 @@ export function generateAnzanRun(rng, settings) {
 /** Points for one correct answer: more digits, more numbers and faster flashes pay more. */
 const basePoints = (s) => Math.round((60 * s.digits * s.count) / Math.sqrt(s.intervalSec));
 
-function describe(s) {
+function describe(s, items = `${s.count}개`) {
   const playTxt = s.play === 1 ? '다같이 한 화면 진행' : '혼자 합계 입력';
-  return `${playTxt} · ${s.digits}자리 숫자 ${s.count}개가 ${s.intervalSec}초 간격으로 나타납니다 · ${s.problems}문제`;
+  return `${playTxt} · ${s.digits}자리 숫자 ${items}가 ${s.intervalSec}초 간격으로 나타납니다 · ${s.problems}문제`;
 }
 
 /**
@@ -91,8 +89,10 @@ function mountSetup(container, ctx) {
     fields: ANZAN_FIELDS,
     presets: ANZAN_PRESETS,
     defaultPreset: ANZAN_DEFAULT_PRESET,
-    presetMeta: (p) => `${p.digits}자리 × ${p.count}개 · ${p.intervalSec}초`,
-    describe: (values, isCustom) => describe(values) + (isCustom && hasLayout(layout) ? ' · 라운드 구성 적용' : ''),
+    presetMeta: (p) => `${p.digits}자리 ${p.id === 'custom' ? '· 라운드별' : `× ${p.count}개`} · ${p.intervalSec}초`,
+    describe: (values, isCustom) => describe(values, isCustom ? '라운드별 개수' : `${values.count}개`),
+    // CUSTOM의 개수는 아래 "라운드별 항목 수"가 정한다.
+    disabledText: (field, values, isCustom) => (isCustom && field.key === 'count' ? '라운드별 설정' : null),
     parseMode: parseAnzanMode,
     modeId: (values, isCustom) => (isCustom ? encodeLayout(anzanModeId(values), layout) : anzanModeId(values)),
     prefKey: LAST_MODE_PREF,
@@ -314,18 +314,12 @@ function mountGame(container, ctx, settings) {
     showQuestions(problem().items.flatMap((item) => (item.question ? [item.question] : [])), true);
   }
 
-  /** `elapsed`초 시점에 보여야 하는 항목. 문장은 숫자보다 오래 머문다. */
+  /** `elapsed`초 시점에 보여야 하는 항목. 숫자와 문장 모두 표시 간격을 따른다. */
   function flashAt(elapsed) {
-    let start = 0;
-    for (const [index, item] of problem().items.entries()) {
-      const duration = item.question ? Math.max(settings.intervalSec, QUESTION_MIN_SEC) : settings.intervalSec;
-      if (elapsed < start + duration) {
-        const ratio = item.question ? QUESTION_ON_RATIO : FLASH_ON_RATIO;
-        return { index, item, visible: elapsed - start < duration * ratio };
-      }
-      start += duration;
-    }
-    return null;
+    const index = Math.floor(elapsed / settings.intervalSec);
+    const item = problem().items[index];
+    if (!item) return null;
+    return { index, item, visible: elapsed - index * settings.intervalSec < settings.intervalSec * FLASH_ON_RATIO };
   }
 
   function setStage(counter, number, caption, tone = '') {

@@ -43,7 +43,7 @@ const formatValue = (field, value) =>
  *        show the play-mode switch, optionally overriding either mode's label and description
  * @param {(values: object) => object} [cfg.normalize]  fix up values after every change
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
- * @param {(field: object, values: object) => string | null} [cfg.disabledText]  text when a field is inactive
+ * @param {(field: object, values: object, isCustom: boolean) => string | null} [cfg.disabledText]  text when a field is inactive
  * @param {(values: object) => void} [cfg.onChange]  called after every render with the live values
  * @returns {{ idle: true, optionsEl: HTMLElement, markCustom: () => void, unmount: () => void }}
  *          `optionsEl` is the "세부 설정" `<details>` panel, exposed so a game can append its own
@@ -159,7 +159,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     for (const f of stepperFields) {
       const row = root.querySelector(`[data-field="${f.key}"]`);
       const idx = f.options.indexOf(values[f.key]);
-      const inactive = cfg.disabledText?.(f, values) ?? null;
+      const inactive = cfg.disabledText?.(f, values, selected === CUSTOM_ID) ?? null;
       row.classList.toggle('is-disabled', inactive !== null);
       row.querySelector('[data-value]').textContent = inactive ?? formatValue(f, values[f.key]);
       row.querySelector('[data-step="-1"]').disabled = inactive !== null || idx <= 0 || cfg.canStep?.(f, -1, values) === false;

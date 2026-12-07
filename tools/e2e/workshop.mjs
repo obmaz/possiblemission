@@ -18,8 +18,7 @@ async function checkSavedSettings(browser, base) {
     await page.locator('.setup').waitFor();
     assert.deepEqual(await page.$$eval('[data-preset]', (els) => els.map((el) => el.dataset.preset)),
       ['easy', 'medium', 'hard', 'extreme', 'insane', 'custom']);
-    assert.equal(await page.textContent('[data-preset="custom"] .setup-preset__meta'),
-      await page.textContent('[data-preset="easy"] .setup-preset__meta'));
+    assert.equal(await page.textContent('[data-preset="custom"] .setup-preset__meta'), '1자리 · 라운드별 · 1.2초');
     await page.click('[data-playmode="0"]');
     await page.click('[data-preset="medium"]');
     await page.reload();
@@ -36,12 +35,14 @@ async function checkSavedSettings(browser, base) {
     await page.locator('.setup').waitFor();
     await page.click('.setup-options > summary');
     assert.equal(await checked('[data-preset="custom"]'), 'true');
-    assert.equal(await value('count'), '10개');
+    assert.equal(await value('count'), '라운드별 설정');
+    assert.equal(await page.isDisabled('[data-field="count"] [data-step="1"]'), true);
+    assert.equal(await page.textContent('[data-fa-size-value="1"]'), '10개');
     assert.equal(await page.isChecked('[data-fa-pick="founded"]'), true);
     await page.click('[data-preset="easy"]');
     assert.equal(await value('count'), '5개');
     await page.click('[data-preset="custom"]');
-    assert.equal(await value('count'), '10개', 'CUSTOM keeps its own values');
+    assert.equal(await page.textContent('[data-fa-size-value="1"]'), '10개', 'CUSTOM keeps its own values');
 
     await page.goto(base);
     await page.click('.workshop-more summary');
