@@ -207,13 +207,13 @@ out.heroToolsInBanner = await page.evaluate(() => Boolean(
 ));
 out.compactCards = await page.evaluate(() => {
   const noOldText = !document.querySelector('.game-card__sub-en, .game-card__hook');
-  const titlesInBody = document.querySelectorAll('.game-card__body .game-card__pb-bar .game-card__title').length === 8;
-  const summaries = document.querySelectorAll('.game-card__pb-bar .game-card__summary').length === 8;
+  const titlesInBody = document.querySelectorAll('.game-card__body .game-card__pb-bar .game-card__title').length === 9;
+  const summaries = document.querySelectorAll('.game-card__pb-bar .game-card__summary').length === 9;
   const soloOnly = ['dobble', 'memory-match'].every((id) => {
     const c = document.querySelector(`.game-card[data-game-id="${id}"]`);
     return c?.querySelector('[data-player-icon="solo"]') && !c?.querySelector('[data-player-icon="group"]');
   });
-  const bothModes = ['spot-difference', 'flash-anzan', 'hide-seek', 'color-trap', 'pixel-reveal', 'flash-count'].every((id) => {
+  const bothModes = ['spot-difference', 'flash-anzan', 'hide-seek', 'color-trap', 'pixel-reveal', 'flash-count', 'photo-quiz'].every((id) => {
     const c = document.querySelector(`.game-card[data-game-id="${id}"]`);
     return c?.querySelector('[data-player-icon="solo"]') && c?.querySelector('[data-player-icon="group"]');
   });
@@ -627,6 +627,50 @@ out.flashCountGod = await page.evaluate(() => {
 });
 await page.setViewportSize({ width: 1440, height: 900 });
 
+/* ---------- 사진 주관식 퀴즈: blanks, initial-consonant hints, slideshow, solo clear + party reveal ---------- */
+await page.goto(`${base}/?seed=${SEED}&game=photo-quiz&mode=easy`);
+await page.waitForSelector('.pq-slot');
+await afterCountdown();
+const quiz = await page.evaluate(async ({ seed }) => {
+  const { createRng } = await import('/js/core/seed.js');
+  const { generatePhotoQuizRun } = await import('/games/photo-quiz/index.js');
+  const { answerSlots, hiddenCount, isCorrectAnswer } = await import('/games/photo-quiz/answer.js');
+  const { QUIZ_ITEMS } = await import('/games/photo-quiz/items.js');
+  const render = (item, hints) => answerSlots(item, hints).map((w) => w.map((s) => s.text || '□').join('')).join(' ');
+  const [hanbit, stone1, stone2] = QUIZ_ITEMS;
+  return {
+    rules: render(hanbit, 0) === '□□' && render(hanbit, 1) === 'ㅎ□' && render(hanbit, 2) === 'ㅎㅂ'
+      && render(stone1, 0) === '더 □□ 더 □□□' && render(stone1, 3) === '더 ㅃㄹ 더 ㅇ□□' && hiddenCount(stone1) === 5
+      && render(stone2, 0) === '□□ □□ □□'
+      && isCorrectAnswer(stone1, '더빠른 더 안전한') && isCorrectAnswer(stone1, '빠른 안전한')
+      && isCorrectAnswer(stone2, '선도, 봉사, 변화') && !isCorrectAnswer(stone2, '봉사 선도 변화'),
+    run: generatePhotoQuizRun(createRng(`${seed}::photo-quiz::easy`)).map((i) => ({ answer: i.answer, photos: i.images.length })),
+  };
+}, { seed: SEED });
+out.photoQuizRules = quiz.rules;
+for (const [index, { answer, photos }] of quiz.run.entries()) {
+  await page.waitForFunction((n) => document.querySelector('[data-pq-round]').textContent.startsWith(`${n} /`)
+    && !document.querySelector('[data-pq-submit]').disabled, index + 1);
+  if (photos > 1) {
+    await page.waitForFunction(() => document.querySelectorAll('.pq-slide')[1].classList.contains('is-active'), null, { timeout: 6000 });
+  }
+  await page.fill('[data-pq-input]', answer);
+  await page.press('[data-pq-input]', 'Enter');
+}
+await page.waitForSelector('.arcade-modal', { timeout: 6000 }).catch(() => {});
+out.photoQuizSolo = `${await resultStatus()} · ${quiz.run.length}q`;
+
+await page.goto(`${base}/?seed=${SEED}&game=photo-quiz&mode=easy-party`);
+await page.waitForSelector('.pq-slot');
+await afterCountdown();
+await page.waitForSelector('[data-pq-reveal]:not([disabled])');
+await page.keyboard.press('h');
+const partyHint = await page.locator('.pq-slot[data-state="hint"]').count();
+await page.keyboard.press('Space');
+out.photoQuizParty = partyHint === 1
+  && (await page.locator('.pq-slot[data-state="blank"], .pq-slot[data-state="hint"]').count()) === 0
+  && (await page.isVisible('[data-pq-banner]'));
+
 /* ---------- Shared chrome: no timer/score in the top bar, fullscreen toggle, hide / show layout ---------- */
 await page.goto(`${base}/?seed=${SEED}&game=dobble&mode=easy`);
 await page.waitForSelector('.db-card');
@@ -748,6 +792,9 @@ if (!out.pixelRevealNoOverlap || !cleared(out.pixelRevealSolo)) failures.push(`p
 if (!out.pixelRevealAnswerWindow) failures.push('pixel-reveal: choices unavailable when picture becomes clear');
 if (out.pixelRevealPool?.count !== 113 || out.pixelRevealPool?.uniqueIds !== 113 || out.pixelRevealPool?.uniqueLabels !== 112 || !out.pixelRevealPool?.allOk) {
   failures.push(`pixel-reveal pool: ${JSON.stringify(out.pixelRevealPool)}`);
+}
+if (!out.photoQuizRules || !cleared(out.photoQuizSolo) || !out.photoQuizParty) {
+  failures.push(`photo-quiz: rules=${out.photoQuizRules} solo=${out.photoQuizSolo} party=${out.photoQuizParty}`);
 }
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);
 if (!out.flashCountGod) failures.push('flash-count GOD: icons overlap or Enter skipped the prompt');

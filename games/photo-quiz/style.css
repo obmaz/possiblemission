@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Game: 사진 주관식 퀴즈 (.game-photo-quiz) — keyframes prefixed pq-
+   ========================================================================== */
+
+.game-photo-quiz {
+  --setup-accent: var(--neon-emerald);
+  --setup-accent-soft: rgba(22, 147, 106, 0.1);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(12px, 1.8vh, 18px) clamp(14px, 2.2vw, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.game-photo-quiz .pq-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.game-photo-quiz .pq-status {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.game-photo-quiz .pq-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.game-photo-quiz .pq-round-pill {
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.game-photo-quiz .pq-photo {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.game-photo-quiz .pq-photo__slides {
+  position: relative;
+  width: min(100cqw, 100cqh * 4 / 3);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #e2e8f0;
+  cursor: zoom-in;
+}
+
+.game-photo-quiz .pq-photo.is-zoomed .pq-photo__slides { cursor: zoom-out; }
+
+.game-photo-quiz .pq-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.game-photo-quiz .pq-slide.is-active { opacity: 1; }
+
+.game-photo-quiz .pq-photo.is-zoomed .pq-slide.is-active { transform: scale(var(--pq-zoom)); }
+
+.game-photo-quiz .pq-dots {
+  position: absolute;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.game-photo-quiz .pq-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 4px rgba(15, 23, 42, 0.6);
+}
+
+.game-photo-quiz .pq-dots i.is-active { background: #ffffff; transform: scale(1.3); }
+
+.game-photo-quiz .pq-banner {
+  position: absolute;
+  top: 10px;
+  max-width: calc(100% - 16px);
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  color: #ffffff;
+  font-size: clamp(1.3rem, 3vw, 2.2rem);
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+}
+
+.game-photo-quiz .pq-banner[data-tone='success'] { background: rgba(22, 147, 106, 0.94); }
+
+.game-photo-quiz .pq-banner[data-tone='error'] { background: rgba(209, 69, 69, 0.94); }
+
+.game-photo-quiz .pq-answer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  flex-shrink: 0;
+}
+
+.game-photo-quiz .pq-word { display: flex; gap: 5px; }
+
+.game-photo-quiz .pq-slot {
+  width: clamp(30px, 6vh, 52px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--text-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-deep);
+  font-size: clamp(1.1rem, 3.4vh, 1.9rem);
+  font-weight: 900;
+}
+
+.game-photo-quiz .pq-slot[data-state='hint'] { color: var(--neon-emerald); border-color: var(--neon-emerald); }
+
+.game-photo-quiz .pq-slot[data-state='shown'] { border-color: transparent; background: var(--bg-surface-soft); }
+
+.game-photo-quiz .pq-bottom {
+  width: min(100%, 660px);
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.game-photo-quiz .pq-form,
+.game-photo-quiz .pq-controls {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.game-photo-quiz .pq-controls { flex-wrap: wrap; }
+
+.game-photo-quiz .pq-form.is-shaking { animation: pq-shake 300ms ease; }
+
+@keyframes pq-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  60% { transform: translateX(7px); }
+}
+
+.game-photo-quiz .pq-input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-deep);
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.game-photo-quiz .pq-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-deep);
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.game-photo-quiz .pq-btn--primary { border-color: transparent; background: var(--btn-primary); color: #ffffff; }
+
+.game-photo-quiz .pq-btn:disabled { opacity: 0.5; cursor: default; }
+
+.game-photo-quiz .pq-btn[hidden] { display: none; }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .game-photo-quiz { gap: 6px; padding-block: 8px; }
+
+  .game-photo-quiz .pq-slot { width: 28px; font-size: 1rem; }
+
+  .game-photo-quiz .pq-btn,
+  .game-photo-quiz .pq-input { min-height: 38px; }
+}
+
+@media (max-width: 899px) and (orientation: portrait) {
+  .game-photo-quiz { height: auto; min-height: 100%; }
+
+  .game-photo-quiz .pq-photo { flex: none; container-type: normal; }
+
+  .game-photo-quiz .pq-photo__slides { width: 100%; }
+}
+
+@media (max-width: 520px) {
+  .game-photo-quiz { padding-inline: 10px; }
+
+  .game-photo-quiz .pq-btn { padding: 0 11px; }
+}
+
+/* === Lobby card artwork === */
+.game-card__photo-quiz-art {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #e2e8f0;
+}
+
+.game-card__photo-quiz-art span { font-size: 3rem; }
+
+.game-card__photo-quiz-art b {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--neon-emerald);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--neon-emerald);
+  font-size: 1.5rem;
+}

@@ -17,4 +17,5 @@ export const GAME_IDS = [
   'color-trap',
   'pixel-reveal',
   'flash-count',
+  'photo-quiz',
 ];

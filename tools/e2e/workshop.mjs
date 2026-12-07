@@ -12,12 +12,12 @@ async function checkLobbyAndDefaults(page, base) {
   await page.goto(base);
   await page.locator('.game-card:visible').first().waitFor();
   const visible = () => page.locator('.game-card:visible').evaluateAll((cards) => cards.map((card) => card.dataset.gameId));
-  assert.deepEqual(await visible(), ['flash-anzan', 'hide-seek', 'color-trap', 'pixel-reveal', 'flash-count']);
+  assert.deepEqual(await visible(), ['flash-anzan', 'hide-seek', 'color-trap', 'pixel-reveal', 'flash-count', 'photo-quiz']);
   await page.click('#hero-games-toggle');
-  assert.equal((await visible()).length, 8);
+  assert.equal((await visible()).length, 9);
   assert.equal(await page.locator('#hero-games-toggle').textContent(), '인기 게임 보기');
   await page.click('#hero-games-toggle');
-  assert.equal((await visible()).length, 5);
+  assert.equal((await visible()).length, 6);
   const today = await page.evaluate(() => {
     const d = new Date();
     return [d.getFullYear() % 100, d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('');
@@ -39,6 +39,7 @@ async function checkLobbyAndDefaults(page, base) {
     'flash-anzan': 'anzanLastMode', 'memory-match': 'memoryMatchLastMode',
     'hide-seek': 'hideSeekLastMode', 'color-trap': 'colorTrapLastMode',
     'pixel-reveal': 'pixelRevealLastMode', 'flash-count': 'flashCountLastMode',
+    'photo-quiz': 'photoQuizLastMode',
   };
   await page.evaluate(async (prefs) => {
     const storage = await import('/js/core/storage.js');
