@@ -1,5 +1,5 @@
 /**
- * 111 curated 4:3 images for 모자이크 줌아웃 (PIXEL REVEAL): illustrations, a few custom
+ * 113 curated 4:3 images for 모자이크 줌아웃 (PIXEL REVEAL): illustrations, a few custom
  * additions, and freely licensed Commons photos (credits in photo-credits.json /
  * credits.html), all pre-optimized locally under ./assets/ for zero CORS issues and
  * instant loading. Section headers below are just for grouping/same-category
@@ -9,7 +9,9 @@
 const RAW_ITEMS = [
   // --- Custom ---
   ['krri', '한국철도연구원', 'custom'],
-  ['kring', '크링', 'custom'],
+  ['krring', '크링', 'custom'],
+  ['krring_real', '크링', 'custom'],
+  ['timecapsule', '타임캡슐', 'custom'],
 
   // --- Bespoke Illustrations ---
   ['panda', '판다', 'animal'],

@@ -52,8 +52,8 @@ export async function verifyAssetExpansion(browser, base) {
       return { total: REVEAL_ITEMS.length, extras: extras.length };
     }, credits.photos.map((photo) => photo.id));
     assert.equal(imageInfo.extras, 47);
-    assert.equal(imageInfo.total, 111);
-    console.log('Asset expansion passed: 47 credited/optimized photos, 111 total, two-picture preload and SVG favicon.');
+    assert.equal(imageInfo.total, 113);
+    console.log('Asset expansion passed: 47 credited/optimized photos, 113 total, two-picture preload and SVG favicon.');
   } finally {
     await page.close();
   }

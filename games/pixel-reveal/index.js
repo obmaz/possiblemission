@@ -70,9 +70,11 @@ function pickRoundItems(rng, settings) {
 export function generatePixelRevealRun(rng, settings) {
   const picked = pickRoundItems(rng, settings);
   return picked.map((item) => {
-    const sameCat = REVEAL_ITEMS.filter((x) => x.id !== item.id && x.category === item.category);
-    const pool = sameCat.length >= 3 ? sameCat : REVEAL_ITEMS.filter((x) => x.id !== item.id);
-    const distractors = pickSeeded(rng, pool, 3).map((x) => x.label);
+    // 여러 이미지가 같은 라벨을 쓸 수 있으므로 보기는 라벨 기준으로 고른다.
+    const otherLabels = (items) => [...new Set(items.map((x) => x.label))].filter((l) => l !== item.label);
+    const sameCat = otherLabels(REVEAL_ITEMS.filter((x) => x.category === item.category));
+    const pool = sameCat.length >= 3 ? sameCat : otherLabels(REVEAL_ITEMS);
+    const distractors = pickSeeded(rng, pool, 3);
     const choices = shuffleSeeded(rng, [item.label, ...distractors]).map((label) => ({
       label,
       isCorrect: label === item.label,
