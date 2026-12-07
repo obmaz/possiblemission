@@ -97,7 +97,7 @@ assert.equal(parseSpotMode('custom-0-1.5-9-75-60'), null);
 for (const [game, oldLink, equivalent] of [
   [colorTrap, 'custom-1-10-55-0', 'custom-1-10-60-0'],
   [colorTrap, 'custom-1-8-45-0', 'easy-party'],
-  [hideSeek, 'custom-1-24-50-2-15-20-30-0-0', 'easy-party'],
+  [hideSeek, 'custom-1-24-2-40-2-15-20-30-0-0', 'easy-party'],
   [spotDifference, 'custom-1-1-5-75-45', 'cafe-easy-party-45'],
 ]) {
   assert.equal(resolveMode(game, oldLink).id, equivalent, `${game.id} ignores the unused party time limit`);

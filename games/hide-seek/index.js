@@ -28,7 +28,6 @@ import {
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const HANGUL = '가나다라마바사아자차카타파하'.split('');
-const TARGET_COUNT = 3;
 const PERFECT_BONUS = 500;
 // A wrong answer costs time, so guessing is never free
 const WRONG_PENALTY_SEC = 3;
@@ -111,11 +110,11 @@ export function generateHideSeekRun(rng, settings) {
   shuffleSeeded(rng, tiles).forEach((tile, rank) => {
     tile.hideRank = rank;
   });
-  // Three different symbols to find
+  // `targetCount` different symbols to find
   const seen = new Set();
   const targets = shuffleSeeded(rng, tiles)
     .filter((tile) => !seen.has(tile.letter) && seen.add(tile.letter))
-    .slice(0, TARGET_COUNT)
+    .slice(0, settings.targetCount)
     .map((tile) => ({ number: tile.number, letter: tile.letter, solved: false }));
   return { cols, rows, count, hideBatch, tiles, targets };
 }
@@ -198,7 +197,7 @@ function roundedRect(g, x, y, w, h, r) {
 function describe(s) {
   const extras = [s.hangul ? '한글 포함' : '', s.spiral ? '회오리 배경' : ''].filter(Boolean).join(' · ');
   const limit = s.play === 1 ? '' : ` · 제한 ${s.timeSec}초`;
-  return `타일 ${s.tiles}개 · 처음 ${s.revealSec}초 공개 · 최대 ${s.hideBatch}개가 ${s.hideSec}초씩 숨음 · 매번 ${s.peekSec}초 동안 모두 공개${limit}${extras ? ` · ${extras}` : ''}`;
+  return `타일 ${s.tiles}개 · 정답 ${s.targetCount}개 · 처음 ${s.revealSec}초 공개 · 최대 ${s.hideBatch}개가 ${s.hideSec}초씩 숨음 · 매번 ${s.peekSec}초 동안 모두 공개${limit}${extras ? ` · ${extras}` : ''}`;
 }
 
 /**
@@ -215,11 +214,11 @@ function mountSetup(container, ctx) {
   return mountSetupScreen(container, ctx, {
     gameId: 'hide-seek',
     title: '숫자 숨바꼭질 · 난이도',
-    intro: '숫자 3개가 숨어 있는 타일의 <b>글자</b>를 맞히세요.',
+    intro: '숨어 있는 숫자들의 <b>글자</b>를 맞히세요.',
     fields: HIDE_SEEK_FIELDS,
     presets: HIDE_SEEK_PRESETS,
     defaultPreset: HIDE_SEEK_DEFAULT_PRESET,
-    presetMeta: (p) => `타일 ${p.tiles} · 최대 숨김 ${p.hideBatch}개`,
+    presetMeta: (p) => `타일 ${p.tiles} · 정답 ${p.targetCount}개 · 최대 숨김 ${p.hideBatch}개`,
     describe,
     parseMode: parseHideSeekMode,
     modeId: hideSeekModeId,

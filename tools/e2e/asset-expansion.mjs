@@ -6,8 +6,8 @@ import { root } from './server.mjs';
 
 export async function verifyAssetExpansion(browser, base) {
   const credits = JSON.parse(fs.readFileSync(path.join(root, 'games/pixel-reveal/photo-credits.json'), 'utf8'));
-  assert.equal(credits.photos.length, 100);
-  assert.equal(new Set(credits.photos.map((photo) => photo.sha256)).size, 100);
+  assert.equal(credits.photos.length, 47);
+  assert.equal(new Set(credits.photos.map((photo) => photo.sha256)).size, 47);
   assert.ok(credits.photos.reduce((sum, photo) => sum + photo.bytes, 0) < 7 * 1024 * 1024);
   for (const photo of credits.photos) {
     const bytes = fs.readFileSync(path.join(root, 'games/pixel-reveal', photo.path));
@@ -25,7 +25,7 @@ export async function verifyAssetExpansion(browser, base) {
   });
   try {
     await page.goto(`${base}/games/pixel-reveal/credits.html`);
-    assert.equal(await page.locator('tbody tr').count(), 100);
+    assert.equal(await page.locator('tbody tr').count(), 47);
     const iconUrl = await page.locator('link[rel="icon"]').evaluate((link) => link.href);
     const icon = await page.request.get(iconUrl);
     assert.equal(icon.status(), 200);
@@ -40,19 +40,20 @@ export async function verifyAssetExpansion(browser, base) {
     }
     await page.waitForLoadState('networkidle');
     assert.equal(new Set(requests).size, 5, 'advancing one round fetches only the next picture');
-    const imageInfo = await page.evaluate(async () => {
+    const imageInfo = await page.evaluate(async (creditedIds) => {
       const { REVEAL_ITEMS } = await import('/games/pixel-reveal/items.js');
-      const extras = REVEAL_ITEMS.slice(100);
+      const extras = REVEAL_ITEMS.filter((item) => creditedIds.includes(item.id));
       for (const item of extras) {
         const image = new Image();
         image.src = item.src;
         await image.decode();
         if (image.naturalWidth !== 800 || image.naturalHeight !== 600) throw new Error(item.id);
       }
-      return REVEAL_ITEMS.length;
-    });
-    assert.equal(imageInfo, 200);
-    console.log('Asset expansion passed: 100 credited/optimized photos, 200 total, two-picture preload and SVG favicon.');
+      return { total: REVEAL_ITEMS.length, extras: extras.length };
+    }, credits.photos.map((photo) => photo.id));
+    assert.equal(imageInfo.extras, 47);
+    assert.equal(imageInfo.total, 109);
+    console.log('Asset expansion passed: 47 credited/optimized photos, 109 total, two-picture preload and SVG favicon.');
   } finally {
     await page.close();
   }

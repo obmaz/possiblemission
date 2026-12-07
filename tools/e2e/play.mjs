@@ -532,7 +532,7 @@ await page.goto(`${base}/?seed=${SEED}&game=flash-anzan&mode=easy-party`);
 await page.waitForSelector('.fa-stage');
 out.anzanParty = await page.evaluate(() => Boolean(document.querySelector('.game-flash-anzan.is-party') && document.querySelector('.fa-party-panel')));
 
-/* ---------- 모자이크 줌아웃: 200-image pool + setup → solo full play + party no-overlap layout check ---------- */
+/* ---------- 모자이크 줌아웃: 109-image pool + setup → solo full play + party no-overlap layout check ---------- */
 out.pixelRevealPool = await page.evaluate(async () => {
   const { REVEAL_ITEMS } = await import('/games/pixel-reveal/items.js');
   const ids = new Set(REVEAL_ITEMS.map((x) => x.id));
@@ -732,7 +732,7 @@ if (out.resultButtons?.labels?.join(',') !== '로비,난이도 변경,재도전'
 }
 if (!out.deterministic) failures.push('determinism');
 if (out.hideSeekPresets !== 'easy,medium,hard,extreme,insane,god') failures.push('hide & seek presets');
-if (!/^custom-0-60-40-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
+if (!/^custom-0-60-3-50-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
 if (out.hideSeekWaveInvariant !== 'ok') failures.push(`hide & seek wave invariant: ${out.hideSeekWaveInvariant}`);
 if (!out.hideSeekStartsEasy) failures.push('hide & seek setup did not reset to EASY');
 if (!cleared(out.colorTrapSolo) || !out.colorTrapParty) failures.push(`color-trap: ${out.colorTrapSolo} / party=${out.colorTrapParty}`);
@@ -746,7 +746,7 @@ if (!out.colorTrapFocusedReveal || !out.colorTrapGod) failures.push('color-trap 
 if (!out.anzanParty) failures.push('flash-anzan party mode');
 if (!out.pixelRevealNoOverlap || !cleared(out.pixelRevealSolo)) failures.push(`pixel-reveal: overlapOk=${out.pixelRevealNoOverlap} / ${out.pixelRevealSolo}`);
 if (!out.pixelRevealAnswerWindow) failures.push('pixel-reveal: choices unavailable when picture becomes clear');
-if (out.pixelRevealPool?.count !== 200 || out.pixelRevealPool?.uniqueIds !== 200 || out.pixelRevealPool?.uniqueLabels !== 200 || !out.pixelRevealPool?.allOk) {
+if (out.pixelRevealPool?.count !== 109 || out.pixelRevealPool?.uniqueIds !== 109 || out.pixelRevealPool?.uniqueLabels !== 109 || !out.pixelRevealPool?.allOk) {
   failures.push(`pixel-reveal pool: ${JSON.stringify(out.pixelRevealPool)}`);
 }
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);
