@@ -1,6 +1,6 @@
 /** Lobby metadata for 모자이크 줌아웃. */
 import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js?v=2';
-import { PIXEL_REVEAL_SETUP_MODE, pixelRevealModeLabel } from './settings.js';
+import { PIXEL_REVEAL_SETUP_MODE, pixelRevealModeLabel } from './settings.js?v=3';
 
 export default {
   id: 'pixel-reveal',

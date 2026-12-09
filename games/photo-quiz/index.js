@@ -14,7 +14,7 @@ import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js?v=2';
 import { answerSlots, hiddenCount, isCorrectAnswer, plainAnswer } from './answer.js';
-import { QUIZ_ITEMS } from './items.js';
+import { QUIZ_ITEMS } from './items.js?v=3';
 import {
   PHOTO_QUIZ_DEFAULT_PRESET,
   PHOTO_QUIZ_FIELDS,
@@ -22,7 +22,7 @@ import {
   parsePhotoQuizMode,
   photoQuizModeId,
   photoQuizModeLabel,
-} from './settings.js';
+} from './settings.js?v=3';
 
 const LAST_MODE_PREF = 'photoQuizLastMode';
 const PICKS_PREF = 'photoQuizPicks';

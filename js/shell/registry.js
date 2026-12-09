@@ -5,6 +5,7 @@
 import { GAME_IDS } from '../../games/registry.js';
 
 const gamesById = new Map();
+const GAME_MODULE_VERSION = 3;
 
 /** Appends a stylesheet and resolves once it has loaded (or failed, so the lobby never blocks). */
 function loadStyle(href) {
@@ -18,10 +19,14 @@ function loadStyle(href) {
   });
 }
 
+export function importGameManifest(id) {
+  return import(`../../games/${id}/manifest.js?v=${GAME_MODULE_VERSION}`);
+}
+
 async function loadGame(id) {
   const [{ default: manifest }] = await Promise.all([
-    import(`../../games/${id}/manifest.js`),
-    loadStyle(new URL(`../../games/${id}/style.css`, import.meta.url).href),
+    importGameManifest(id),
+    loadStyle(new URL(`../../games/${id}/style.css?v=${GAME_MODULE_VERSION}`, import.meta.url).href),
   ]);
   return { ...manifest, id };
 }
@@ -59,5 +64,5 @@ export function resolveMode(game, modeId) {
 
 /** Imports the game's code (`games/<id>/index.js`) on demand. */
 export function importGameModule(id) {
-  return import(`../../games/${id}/index.js`);
+  return import(`../../games/${id}/index.js?v=${GAME_MODULE_VERSION}`);
 }

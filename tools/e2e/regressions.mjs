@@ -117,12 +117,13 @@ async function checkImageRecovery(page, base) {
 async function checkPendingLaunch(page, base) {
   let release;
   const hold = new Promise((resolve) => { release = resolve; });
-  await page.route('**/games/dobble/index.js', async (route) => {
+  const isDobbleModule = (url) => new URL(url).pathname.endsWith('/games/dobble/index.js');
+  await page.route(isDobbleModule, async (route) => {
     await hold;
     await route.abort();
   });
   await page.goto(`${base}/?seed=REVIEW42`);
-  const pending = page.waitForRequest('**/games/dobble/index.js');
+  const pending = page.waitForRequest((request) => isDobbleModule(request.url()));
   await launchCard(page, 'dobble');
   await pending;
   try {
@@ -139,28 +140,31 @@ async function checkPendingLaunch(page, base) {
 
 async function checkCachedPhotoModules(page, base) {
   const oldSetupUrl = (url) => url.pathname.endsWith('/js/core/setup-screen.js') && !url.search;
-  const mosaicSettings = '**/games/pixel-reveal/settings.js';
+  const photoModules = (url) => !url.search && /\/games\/(photo-quiz|pixel-reveal)\/(index|manifest|settings)\.js$/.test(url.pathname);
   await page.route(oldSetupUrl, async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace('    refresh: render,', '');
     await route.fulfill({ response, body });
   });
-  await page.route(mosaicSettings, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace('../../js/core/image-picks.js', './picks.js');
-    await route.fulfill({ response, body });
-  });
+  await page.route(photoModules, (route) => route.abort());
   try {
     for (const [game, photo] of [['pixel-reveal', '.pr-canvas'], ['photo-quiz', '.pq-slide img']]) {
       await page.goto(`${base}/?seed=CACHECHECK`);
       await launchCard(page, game);
       await page.locator(`.game-${game}.setup`).waitFor({ timeout: 5000 });
+      if (game === 'photo-quiz') {
+        await page.click('[data-preset="custom"]');
+        await page.click('[data-image-pick-open]');
+        await page.click('[data-pick-card="stone2"]');
+        await page.keyboard.press('Escape');
+      }
       await page.click('[data-start]');
       await page.locator(photo).first().waitFor({ timeout: 5000 });
+      if (game === 'photo-quiz') assert.equal(await page.textContent('[data-pq-round]'), '1 / 1');
     }
   } finally {
     await page.unroute(oldSetupUrl);
-    await page.unroute(mosaicSettings);
+    await page.unroute(photoModules);
   }
 }
 

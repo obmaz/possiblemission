@@ -7,9 +7,9 @@ import * as ui from './core/ui.js';
 import { createGameView } from './shell/game-view.js';
 import { initFullscreen } from './shell/screen-mode.js';
 import { createLobby } from './shell/lobby.js';
-import { getGame, loadGames, resolveMode } from './shell/registry.js';
+import { getGame, loadGames, resolveMode } from './shell/registry.js?v=3';
 import { getSeed, onSeedChange, setSeed } from './shell/room.js';
-import { createRunner } from './shell/runner.js';
+import { createRunner } from './shell/runner.js?v=3';
 import { syncMuteButtons, toggleMute } from './shell/sound.js';
 
 const lobbyView = document.getElementById('lobby-view');

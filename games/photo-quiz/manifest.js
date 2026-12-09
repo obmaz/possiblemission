@@ -1,5 +1,5 @@
 /** Lobby metadata for 사진 주관식 퀴즈. */
-import { PHOTO_QUIZ_SETUP_MODE, canonicalPhotoQuizMode, photoQuizModeLabel } from './settings.js';
+import { PHOTO_QUIZ_SETUP_MODE, canonicalPhotoQuizMode, photoQuizModeLabel } from './settings.js?v=3';
 
 export default {
   id: 'photo-quiz',

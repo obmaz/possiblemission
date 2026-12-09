@@ -3,12 +3,12 @@
  * URL: `?seed=ROOM-1&mode=<mode id>` (both optional). Leaving the game returns to the arcade lobby.
  */
 import { initFullscreen } from './shell/screen-mode.js';
-import { resolveMode } from './shell/registry.js';
-import { createRunner } from './shell/runner.js';
+import { importGameManifest, resolveMode } from './shell/registry.js?v=3';
+import { createRunner } from './shell/runner.js?v=3';
 import { getSeed, setSeed } from './shell/room.js';
 
 const id = document.body.dataset.game;
-const { default: manifest } = await import(`../games/${id}/manifest.js`);
+const { default: manifest } = await importGameManifest(id);
 const game = { ...manifest, id };
 
 const params = new URLSearchParams(window.location.search);

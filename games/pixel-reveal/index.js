@@ -22,7 +22,7 @@ import {
   matchPixelRevealPreset,
   parsePixelRevealMode,
   pixelRevealModeId,
-} from './settings.js';
+} from './settings.js?v=3';
 
 export { REVEAL_ITEMS };
 
