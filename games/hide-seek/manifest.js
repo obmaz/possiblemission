@@ -1,5 +1,5 @@
 /** Lobby metadata for 숫자 숨바꼭질. */
-import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js?v=2';
 import { HIDE_SEEK_SETUP_MODE, canonicalHideSeekMode, hideSeekModeLabel } from './settings.js';
 
 export default {

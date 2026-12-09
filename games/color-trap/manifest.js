@@ -1,5 +1,5 @@
 /** Lobby metadata for 컬러 트랩. */
-import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js?v=2';
 import { COLOR_TRAP_SETUP_MODE, canonicalColorTrapMode, colorTrapModeLabel } from './settings.js';
 
 export default {

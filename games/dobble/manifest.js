@@ -1,5 +1,5 @@
 /** Lobby metadata for 도블 스피드 매치. */
-import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js?v=2';
 import { DOBBLE_SETUP_MODE, dobbleModeLabel } from './settings.js';
 
 export default {

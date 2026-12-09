@@ -13,7 +13,7 @@ import { mountImagePicker } from '../../js/core/image-picker.js';
 import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=2';
 import { REVEAL_ITEMS } from './items.js';
 import {
   PIXEL_REVEAL_DEFAULT_PRESET,

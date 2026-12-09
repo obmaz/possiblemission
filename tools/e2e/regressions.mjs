@@ -137,6 +137,33 @@ async function checkPendingLaunch(page, base) {
   assert.equal(new URL(page.url()).searchParams.get('game'), 'color-trap');
 }
 
+async function checkCachedPhotoModules(page, base) {
+  const oldSetupUrl = (url) => url.pathname.endsWith('/js/core/setup-screen.js') && !url.search;
+  const mosaicSettings = '**/games/pixel-reveal/settings.js';
+  await page.route(oldSetupUrl, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('    refresh: render,', '');
+    await route.fulfill({ response, body });
+  });
+  await page.route(mosaicSettings, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('../../js/core/image-picks.js', './picks.js');
+    await route.fulfill({ response, body });
+  });
+  try {
+    for (const [game, photo] of [['pixel-reveal', '.pr-canvas'], ['photo-quiz', '.pq-slide img']]) {
+      await page.goto(`${base}/?seed=CACHECHECK`);
+      await launchCard(page, game);
+      await page.locator(`.game-${game}.setup`).waitFor({ timeout: 5000 });
+      await page.click('[data-start]');
+      await page.locator(photo).first().waitFor({ timeout: 5000 });
+    }
+  } finally {
+    await page.unroute(oldSetupUrl);
+    await page.unroute(mosaicSettings);
+  }
+}
+
 async function checkStorage(page) {
   const values = await page.evaluate(async () => {
     const storage = await import('/js/core/storage.js');
@@ -168,6 +195,7 @@ export async function verifyRegressionPaths(browser, base) {
     await checkStorage(page);
     await checkPendingLaunch(page, base);
     await checkImageRecovery(page, base);
+    await checkCachedPhotoModules(page, base);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

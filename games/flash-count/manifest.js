@@ -1,5 +1,5 @@
 /** Lobby metadata for 찰나의 카운팅. */
-import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js?v=2';
 import { FLASH_COUNT_SETUP_MODE, flashCountModeLabel } from './settings.js';
 
 export default {

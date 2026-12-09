@@ -12,7 +12,7 @@ import { mountImagePicker } from '../../js/core/image-picker.js';
 import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=2';
 import { answerSlots, hiddenCount, isCorrectAnswer, plainAnswer } from './answer.js';
 import { QUIZ_ITEMS } from './items.js';
 import {

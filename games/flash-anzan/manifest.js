@@ -1,5 +1,5 @@
 /** Lobby metadata for 플래시 암산. */
-import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js?v=2';
 import { ANZAN_SETUP_MODE, anzanModeLabel } from './settings.js';
 
 export default {
