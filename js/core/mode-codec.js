@@ -39,8 +39,8 @@ export function createModeCodec({ setupMode = 'setup', fields, presets, customLa
     return presets.find((p) => keys.every((k) => p[k] === values[k])) ?? null;
   }
 
-  function modeId(values) {
-    const preset = matchPreset(values);
+  function modeId(values, { forceCustom = false } = {}) {
+    const preset = forceCustom ? null : matchPreset(values);
     if (preset) return hasPlay && values.play === 1 ? `${preset.id}${PARTY_SUFFIX}` : preset.id;
     const encoded = values.play === 1 ? { ...values, ...partyDefaults } : values;
     return `custom-${fields.map((f) => Math.round(encoded[f.key] * scaleOf(f))).join('-')}`;

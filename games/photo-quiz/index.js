@@ -12,7 +12,7 @@ import { mountImagePicker } from '../../js/core/image-picker.js';
 import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js?v=2';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=5';
 import { answerSlots, hiddenCount, isCorrectAnswer, plainAnswer } from './answer.js';
 import { QUIZ_ITEMS } from './items.js?v=3';
 import {
@@ -22,7 +22,7 @@ import {
   parsePhotoQuizMode,
   photoQuizModeId,
   photoQuizModeLabel,
-} from './settings.js?v=3';
+} from './settings.js?v=5';
 
 const LAST_MODE_PREF = 'photoQuizLastMode';
 const PICKS_PREF = 'photoQuizPicks';
@@ -36,10 +36,16 @@ const MIN_POINTS = 50;
 const ZOOM_SCALE = 3;
 
 /** 같은 시드면 같은 출제 순서. */
-export function generatePhotoQuizRun(rng, picks = []) {
+export function generatePhotoQuizRun(rng, picks = [], rounds) {
   const selected = QUIZ_ITEMS.filter(({ id }) => picks.some((pick) => pick.id === id));
-  if (!selected.length) return shuffleSeeded(rng, QUIZ_ITEMS);
-  return placePicks(rng, selected.length, picks, selected);
+  const total = rounds ?? (selected.length || QUIZ_ITEMS.length);
+  if (!selected.length) return shuffleSeeded(rng, QUIZ_ITEMS).slice(0, total);
+
+  const slots = placePicks(rng, total, picks, selected);
+  const used = new Set(slots.filter(Boolean));
+  const filler = shuffleSeeded(rng, QUIZ_ITEMS.filter((item) => !used.has(item)));
+  let next = 0;
+  return slots.map((slot) => slot ?? filler[next++]);
 }
 
 export function mount(container, ctx) {
@@ -50,7 +56,8 @@ export function mount(container, ctx) {
 function mountSetup(container, ctx) {
   let picker;
   let wasCustom = false;
-  const roundCount = (isCustom) => (isCustom && picker?.count()) || QUIZ_ITEMS.length;
+  let currentRounds;
+  const pickedCount = () => picker?.count() ?? 0;
   const setup = mountSetupScreen(container, ctx, {
     gameId: 'photo-quiz',
     title: '사진 주관식 퀴즈 · 난이도',
@@ -58,20 +65,20 @@ function mountSetup(container, ctx) {
     fields: PHOTO_QUIZ_FIELDS,
     presets: PHOTO_QUIZ_PRESETS,
     defaultPreset: PHOTO_QUIZ_DEFAULT_PRESET,
-    presetMeta: (p, v) => {
-      const rounds = roundCount(p.id === 'custom');
-      return v.play === 1 ? `${rounds}문제` : `${rounds}문제 · ${p.timeSec}초`;
-    },
+    presetMeta: (p, v) => v.play === 1 ? `${p.rounds}문제` : `${p.rounds}문제 · ${p.timeSec}초`,
     describe: (v, isCustom) => {
-      const rounds = roundCount(isCustom);
-      return v.play === 1 ? `다같이 한 화면 진행 · ${rounds}문제` : `혼자 주관식 · ${rounds}문제 · 문제당 ${v.timeSec}초`;
+      const run = v.play === 1 ? `다같이 한 화면 진행 · ${v.rounds}문제` : `혼자 주관식 · ${v.rounds}문제 · 문제당 ${v.timeSec}초`;
+      const random = isCustom && pickedCount() > 0 && pickedCount() < v.rounds;
+      return random ? `${run} · 남은 문제는 무작위 출제` : run;
     },
     parseMode: parsePhotoQuizMode,
-    modeId: (v, isCustom) => isCustom ? picker.modeId(photoQuizModeId(v)) : photoQuizModeId(v),
+    modeId: (v, isCustom) => isCustom ? picker.modeId(photoQuizModeId(v, true)) : photoQuizModeId(v),
+    canStep: (f, step, v) => f.key !== 'rounds' || step > 0 || v.rounds > pickedCount(),
     disabledText: (f, v) => (f.key === 'timeSec' && v.play === 1 ? '제한 없음' : null),
     prefKey: LAST_MODE_PREF,
     playSwitch: { label: '혼자 (주관식)', desc: '정답을 직접 입력' },
-    onChange: (_values, isCustom) => {
+    onChange: (values, isCustom) => {
+      currentRounds = values.rounds;
       if (!picker) return;
       if (isCustom && !wasCustom) setup.optionsEl.open = true;
       wasCustom = isCustom;
@@ -84,12 +91,12 @@ function mountSetup(container, ctx) {
   picker = mountImagePicker(ctx, setup, {
     items: QUIZ_ITEMS.map((item) => ({ ...item, src: item.images[0].src })),
     prefKey: PICKS_PREF,
-    capacity: () => QUIZ_ITEMS.length,
-    roundCount: (count) => count,
+    capacity: () => currentRounds,
     title: '출제할 사진',
     restoreFrom: previousPicks.length ? ctx.previousMode : ctx.storage.getPref(PICKS_PREF, ''),
   });
-  if (previousPicks.length && picker.count()) setup.markCustom();
+  const previous = parsePhotoQuizMode(ctx.previousMode);
+  if (previous?.presetId === null) setup.markCustom({ ...previous, rounds: Math.max(previous.rounds, picker.count()) });
   else setup.refresh();
 
   return {
@@ -103,7 +110,7 @@ function mountSetup(container, ctx) {
 
 function mountGame(container, ctx, settings) {
   const isParty = settings.play === 1;
-  const rounds = generatePhotoQuizRun(ctx.rng, splitPicks(ctx.mode).picks);
+  const rounds = generatePhotoQuizRun(ctx.rng, splitPicks(ctx.mode).picks, settings.rounds);
   const totalRounds = rounds.length;
   const modeLabel = photoQuizModeLabel(ctx.mode);
 

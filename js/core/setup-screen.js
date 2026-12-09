@@ -45,7 +45,7 @@ const formatValue = (field, value) =>
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
  * @param {(field: object, values: object, isCustom: boolean) => string | null} [cfg.disabledText]  text when a field is inactive
  * @param {(values: object, isCustom: boolean) => void} [cfg.onChange]  called after every render with the live values
- * @returns {{ idle: true, optionsEl: HTMLElement, markCustom: () => void, refresh: () => void, unmount: () => void }}
+ * @returns {{ idle: true, optionsEl: HTMLElement, markCustom: (overrides?: object) => void, refresh: () => void, unmount: () => void }}
  *          `optionsEl` is the "세부 설정" `<details>` panel, exposed so a game can append its own
  *          extra controls into it without reaching into this module's internal markup. Such a
  *          control calls `markCustom()` after the player changes it.
@@ -177,8 +177,9 @@ export function mountSetupScreen(container, ctx, cfg) {
     save();
   };
 
-  const markCustom = () => {
+  const markCustom = (overrides) => {
     selected = CUSTOM_ID;
+    if (overrides) values = normalize({ ...values, ...settingsOf(overrides) });
     commit();
   };
 

@@ -751,18 +751,26 @@ out.photoQuizParty = partyHint === 1 && unblurred
   && (await page.locator('.pq-slot[data-state="blank"], .pq-slot[data-state="hint"]').count()) === 0
   && (await page.isVisible('[data-pq-banner]'));
 
-/* ---------- 사진 주관식 퀴즈: pick a subset, pin order, reload setup and replay the shared link ---------- */
+/* ---------- 사진 주관식 퀴즈: set total, pin two photos, fill a third and replay the shared link ---------- */
 await page.goto(`${base}/?seed=${SEED}&game=photo-quiz&mode=setup`);
 await page.click('[data-preset="custom"]');
+const quizRoundsDown = page.locator('[data-field="rounds"] [data-step="-1"]');
+await quizRoundsDown.click();
+await quizRoundsDown.click();
+await quizRoundsDown.click();
 await page.click('[data-image-pick-open]');
 await page.click('[data-pick-card="hanvit1"]');
 await page.click('[data-pick-card="stone2"]');
 await page.keyboard.press('Escape');
+const quizMinimumRespected = await quizRoundsDown.isDisabled();
+await page.click('[data-field="rounds"] [data-step="1"]');
 await page.selectOption('[data-image-pick-pos][data-pick-id="stone2"]', '1');
+await page.selectOption('[data-image-pick-pos][data-pick-id="hanvit1"]', '3');
 await page.reload();
 await page.waitForSelector('[data-image-pick-open]');
 const quizPickRestored = await page.inputValue('[data-image-pick-pos][data-pick-id="stone2"]') === '1'
-  && await page.locator('[data-image-pick-list] li').count() === 2;
+  && await page.locator('[data-image-pick-list] li').count() === 2
+  && (await page.textContent('[data-field="rounds"] [data-value]')).trim() === '3문제';
 await page.click('[data-start]');
 await page.waitForSelector('.pq-slide img');
 const quizPickUrl = page.url();
@@ -770,12 +778,16 @@ await page.goto(quizPickUrl);
 await page.waitForSelector('[data-pq-reveal]:not([disabled])');
 await afterCountdown();
 const quizPickedFirst = (await page.getAttribute('.pq-slide img', 'src')).endsWith('/stone2.jpg')
-  && (await page.textContent('[data-pq-round]')).trim() === '1 / 2';
+  && (await page.textContent('[data-pq-round]')).trim() === '1 / 3';
 await page.click('[data-pq-reveal]');
 await page.click('[data-pq-next]');
-await page.waitForFunction(() => document.querySelector('[data-pq-round]').textContent.trim() === '2 / 2');
-out.photoQuizPicks = quizPickRestored && quizPickedFirst
-  && new URL(quizPickUrl).searchParams.get('mode').endsWith('~pick-hanvit1:0,stone2:1')
+await page.waitForFunction(() => document.querySelector('[data-pq-round]').textContent.trim() === '2 / 3');
+const quizRandom = !/\/(?:stone2|hanvit1_1)\.jpg$/.test(await page.getAttribute('.pq-slide img', 'src'));
+await page.click('[data-pq-reveal]');
+await page.click('[data-pq-next]');
+await page.waitForFunction(() => document.querySelector('[data-pq-round]').textContent.trim() === '3 / 3');
+out.photoQuizPicks = quizMinimumRespected && quizPickRestored && quizPickedFirst && quizRandom
+  && new URL(quizPickUrl).searchParams.get('mode') === 'custom-1-90-3~pick-hanvit1:3,stone2:1'
   && (await page.getAttribute('.pq-slide img', 'src')).endsWith('/hanvit1_1.jpg');
 
 /* ---------- Shared chrome: no timer/score in the top bar, fullscreen toggle, hide / show layout ---------- */

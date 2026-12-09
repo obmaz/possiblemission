@@ -165,6 +165,7 @@ async function checkCachedPhotoModules(page, base) {
       });
       assert.ok(labelFits, `${game} keeps the image picker label inside the button on a narrow screen`);
       if (game === 'photo-quiz') {
+        for (let i = 0; i < 4; i += 1) await page.click('[data-field="rounds"] [data-step="-1"]');
         await page.click('[data-image-pick-open]');
         await page.click('[data-pick-card="stone2"]');
         await page.keyboard.press('Escape');

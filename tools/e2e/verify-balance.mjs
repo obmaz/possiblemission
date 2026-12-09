@@ -10,6 +10,7 @@ import { FLASH_COUNT_PRESETS, parseFlashCountMode } from '../../games/flash-coun
 import { generateHideSeekRun, tilePeekAt } from '../../games/hide-seek/index.js';
 import { HIDE_SEEK_PRESETS, parseHideSeekMode } from '../../games/hide-seek/settings.js';
 import { PIXEL_REVEAL_PRESETS, parsePixelRevealMode } from '../../games/pixel-reveal/settings.js';
+import { canonicalPhotoQuizMode, parsePhotoQuizMode } from '../../games/photo-quiz/settings.js';
 import { parseSpotMode, SPOT_DIFFICULTIES } from '../../games/spot-difference/stages.js';
 import { hitTestSpot } from '../../games/spot-difference/round.js';
 import { resolveMode } from '../../js/shell/registry.js';
@@ -61,6 +62,15 @@ assert.ok(ANZAN_PRESETS.every(({ digits, intervalSec }) => intervalSec >= (digit
 assert.ok(FLASH_COUNT_PRESETS.every(({ totalIcons, flashSec }) => flashSec >= totalIcons / 7));
 assert.ok(PIXEL_REVEAL_PRESETS.every(({ startGrid }, i, presets) => i === 0 || startGrid < presets[i - 1].startGrid));
 assert.ok(PIXEL_REVEAL_PRESETS.every(({ revealSec }) => revealSec === 15));
+const legacyPhotoMode = 'easy-party~pick-stone2:1';
+assert.equal(canonicalPhotoQuizMode(legacyPhotoMode), legacyPhotoMode);
+assert.equal(parsePhotoQuizMode(legacyPhotoMode).rounds, 1);
+assert.equal(parsePhotoQuizMode('custom-0-45~pick-stone2:1').timeSec, 45);
+assert.equal(parsePhotoQuizMode('custom-0-45~pick-stone2:1').rounds, 1);
+assert.equal(parsePhotoQuizMode('custom-0-45').rounds, 5);
+const photoMode = 'custom-1-90-5~pick-stone2:1';
+assert.equal(canonicalPhotoQuizMode(photoMode), photoMode);
+assert.equal(parsePhotoQuizMode(photoMode).rounds, 5);
 assert.ok(SPOT_DIFFICULTIES.every(({ timeSec }, i, presets) => i === 0 || timeSec >= presets[i - 1].timeSec));
 
 for (const { id, totalIcons } of FLASH_COUNT_PRESETS) {
