@@ -1,4 +1,5 @@
 /** Lobby metadata for 숫자 숨바꼭질. */
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
 import { HIDE_SEEK_SETUP_MODE, canonicalHideSeekMode, hideSeekModeLabel } from './settings.js';
 
 export default {
@@ -11,7 +12,7 @@ export default {
   summary: '타일 뒤 숨은 숫자 순간 포착',
   defaultMode: HIDE_SEEK_SETUP_MODE,
   modeLabel: hideSeekModeLabel,
-  canonicalMode: canonicalHideSeekMode,
+  canonicalMode: (mode) => canonicalHideSeekMode(replaceRetiredDifficulty(mode)),
   cardArt: `<div class="game-card__tile-art" aria-hidden="true">
       ${[['H', '092'], ['Q', ''], ['A', '160'], ['F', '']]
         .map(([letter, num]) => `<span class="tile-preview"><i>${num}</i><b>${letter}</b></span>`)

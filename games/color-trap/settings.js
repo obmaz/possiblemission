@@ -1,5 +1,5 @@
 /**
- * 컬러 트랩 (COLOR TRAP / Stroop) settings: 5 presets plus solo/party mode plus custom values.
+ * 컬러 트랩 (COLOR TRAP / Stroop) settings: 3 presets plus solo/party mode plus custom values.
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
 import { QUESTION_COUNTS, createModeCodec } from '../../js/core/mode-codec.js';
@@ -13,6 +13,7 @@ export const COLOR_TRAP_RULES = [
   { label: '3×3 타일 중심', gridSize: 3, gridEvery: 2 },
   { label: '4×4 타일 포함', gridSize: 4, gridEvery: 3 },
   { label: '4×4 타일 중심', gridSize: 4, gridEvery: 2 },
+  { label: '3×3·4×4 타일 포함', gridSize: 3, gridEvery: 3, alternateGridSize: 4 },
 ];
 
 export const COLOR_TRAP_FIELDS = [
@@ -29,9 +30,7 @@ export const COLOR_TRAP_FIELDS = [
 export const COLOR_TRAP_PRESETS = [
   { id: 'easy', label: 'EASY', ko: '쉬움', rounds: 8, timeSec: 60, modeMix: 0 },
   { id: 'medium', label: 'MEDIUM', ko: '보통', rounds: 10, timeSec: 75, modeMix: 1 },
-  { id: 'hard', label: 'HARD', ko: '어려움', rounds: 12, timeSec: 105, modeMix: 2 },
-  { id: 'extreme', label: 'EXTREME', ko: '극한', rounds: 15, timeSec: 130, modeMix: 3 },
-  { id: 'insane', label: 'INSANE', ko: '광기', rounds: 18, timeSec: 155, modeMix: 4 },
+  { id: 'hard', label: 'HARD', ko: '어려움', rounds: 12, timeSec: 105, modeMix: 6 },
 ];
 
 export const COLOR_TRAP_DEFAULT_PRESET = 'easy';

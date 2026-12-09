@@ -1,5 +1,5 @@
 /**
- * 찰나의 카운팅 (FLASH COUNT) settings: 5 presets plus solo/party mode plus custom values.
+ * 찰나의 카운팅 (FLASH COUNT) settings: 3 presets plus solo/party mode plus custom values.
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
 import { QUESTION_COUNTS, createModeCodec } from '../../js/core/mode-codec.js';
@@ -18,8 +18,6 @@ export const FLASH_COUNT_PRESETS = [
   { id: 'easy', label: 'EASY', ko: '쉬움', rounds: 5, flashSec: 2.5, totalIcons: 10, kinds: 2 },
   { id: 'medium', label: 'MEDIUM', ko: '보통', rounds: 6, flashSec: 3, totalIcons: 14, kinds: 3 },
   { id: 'hard', label: 'HARD', ko: '어려움', rounds: 6, flashSec: 3.5, totalIcons: 18, kinds: 4 },
-  { id: 'extreme', label: 'EXTREME', ko: '극한', rounds: 8, flashSec: 4, totalIcons: 22, kinds: 4 },
-  { id: 'insane', label: 'INSANE', ko: '광기', rounds: 8, flashSec: 4, totalIcons: 22, kinds: 5 },
 ];
 
 export const FLASH_COUNT_DEFAULT_PRESET = 'easy';

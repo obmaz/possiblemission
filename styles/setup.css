@@ -125,8 +125,6 @@
 .setup-preset--easy .setup-preset__name { color: var(--neon-emerald); }
 .setup-preset--medium .setup-preset__name { color: var(--neon-cyan); }
 .setup-preset--hard .setup-preset__name { color: var(--neon-gold); }
-.setup-preset--extreme .setup-preset__name { color: #d9692c; }
-.setup-preset--insane .setup-preset__name { color: var(--neon-crimson); }
 .setup-preset--custom .setup-preset__name { color: var(--neon-violet); }
 
 .setup-preset__ko {

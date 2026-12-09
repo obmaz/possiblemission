@@ -9,7 +9,7 @@
 | 플레이 방식 (데이터) | `play` | `0` (혼자) · `1` (다같이) | `fields`의 첫 번째 항목(`key: 'play'`). 설정 화면 기본값은 `1` |
 | 다같이 모드 여부 (코드) | `isParty` | `boolean` (`settings.play === 1`) | CSS 상태 클래스는 `.is-party` |
 | 다같이 모드 (UI 라벨) | `혼자 (...)` / `다같이 (...)` | 예: `혼자 (선택지)` · `다같이 (한 화면)` | `setup-screen.js`의 `playSwitch` 사용 |
-| 난이도 프리셋 ID | `id` | `'easy'` · `'medium'` · `'hard'` (필수) | 확장 시 `'extreme'`, `'insane'`. `'custom'` 카드는 설정 화면이 추가 |
+| 난이도 프리셋 ID | `id` | `'easy'` · `'medium'` · `'hard'` | `'custom'` 카드는 설정 화면이 추가 |
 | 난이도 프리셋 라벨 | `label` / `ko` | `'EASY'`/`'쉬움'`, `'MEDIUM'`/`'보통'`, `'HARD'`/`'어려움'` | 기본 프리셋(`*_DEFAULT_PRESET`)은 `'easy'`, 저장된 선택이 없을 때 적용 |
 | 모드 ID | `mode` | `'setup'` · `'<preset>'` · `'<preset>-party'` · `'custom-...'` | URL `?mode=` 및 `ctx.rng` 시드에 사용 |
 | 마지막 설정 저장 키 | `LAST_MODE_PREF` | `'<camelCase>LastMode'` | `ctx.storage.getPref/setPref` 사용 |

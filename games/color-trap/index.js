@@ -37,11 +37,12 @@ const COLOR_MAP = new Map(TRAP_COLORS.map((c) => [c.id, c]));
 
 /** Generates deterministic Stroop and grid-count questions for a run. */
 export function generateColorTrapRun(rng, settings) {
-  const { gridSize, gridEvery } = COLOR_TRAP_RULES[settings.modeMix];
+  const { gridSize: baseGridSize, gridEvery, alternateGridSize = baseGridSize } = COLOR_TRAP_RULES[settings.modeMix];
   const questions = [];
   for (let i = 0; i < settings.rounds; i += 1) {
     const useGrid = gridEvery > 0 && (i + 1) % gridEvery === 0;
     if (useGrid) {
+      const gridSize = (i + 1) % (2 * gridEvery) === 0 ? alternateGridSize : baseGridSize;
       const targetColor = TRAP_COLORS[Math.floor(rng() * TRAP_COLORS.length)];
       const askByInk = rng() < 0.65;
       const targetCount = gridSize - 1 + Math.floor(rng() * 3);

@@ -1,5 +1,5 @@
 /**
- * 모자이크 줌아웃 (PIXEL REVEAL) settings: 5 presets plus solo/party mode plus custom values.
+ * 모자이크 줌아웃 (PIXEL REVEAL) settings: 3 presets plus solo/party mode plus custom values.
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
 import { QUESTION_COUNTS, createModeCodec } from '../../js/core/mode-codec.js';
@@ -18,8 +18,6 @@ export const PIXEL_REVEAL_PRESETS = [
   { id: 'easy', label: 'EASY', ko: '쉬움', rounds: 4, revealSec: 15, startGrid: 14 },
   { id: 'medium', label: 'MEDIUM', ko: '보통', rounds: 6, revealSec: 15, startGrid: 12 },
   { id: 'hard', label: 'HARD', ko: '어려움', rounds: 6, revealSec: 15, startGrid: 10 },
-  { id: 'extreme', label: 'EXTREME', ko: '극한', rounds: 8, revealSec: 15, startGrid: 8 },
-  { id: 'insane', label: 'INSANE', ko: '광기', rounds: 8, revealSec: 15, startGrid: 6 },
 ];
 
 export const PIXEL_REVEAL_DEFAULT_PRESET = 'easy';

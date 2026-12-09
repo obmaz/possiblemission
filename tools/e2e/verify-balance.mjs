@@ -37,29 +37,30 @@ for (const { id } of DOBBLE_PRESETS) {
 }
 
 for (const preset of COLOR_TRAP_PRESETS) {
-  const { id, rounds, modeMix, timeSec } = preset;
-  const { gridSize, gridEvery } = [
-    { gridSize: 0, gridEvery: 0 }, { gridSize: 0, gridEvery: 0 },
-    { gridSize: 3, gridEvery: 3 }, { gridSize: 3, gridEvery: 2 },
-    { gridSize: 4, gridEvery: 3 }, { gridSize: 4, gridEvery: 2 },
-  ][modeMix];
+  const { id, rounds, timeSec } = preset;
+  const expectedGridSizes = id === 'hard' ? [3, 4, 3, 4] : [];
   const run = generateColorTrapRun(createRng(`BALANCE::color-trap::${id}`), parseColorTrapMode(id));
   const grids = run.filter((question) => question.kind === 'grid');
-  assert.equal(grids.length, gridEvery ? Math.floor(rounds / gridEvery) : 0, `${id} grid frequency`);
-  assert.ok(timeSec >= (rounds - grids.length) * 4 + grids.length * gridSize * 3, `${id} Color Trap time budget`);
+  assert.deepEqual(grids.map(({ gridSize }) => gridSize), expectedGridSizes, `${id} grid mix`);
+  assert.ok(timeSec >= (rounds - grids.length) * 4 + expectedGridSizes.reduce((sum, size) => sum + size * 3, 0), `${id} Color Trap time budget`);
   for (const grid of grids) {
-    assert.equal(grid.tiles.length, gridSize ** 2);
+    assert.equal(grid.tiles.length, grid.gridSize ** 2);
     const matches = grid.tiles.filter((tile) => tile[grid.askByInk ? 'ink' : 'word'].id === grid.targetColor.id);
     assert.equal(String(matches.length), grid.answerId);
     assert.equal(grid.choices.length, 4);
   }
 }
 
-assert.deepEqual(COLOR_TRAP_PRESETS.map((preset) => preset.modeMix), [0, 1, 2, 3, 4]);
+for (const presets of [COLOR_TRAP_PRESETS, DOBBLE_PRESETS, ANZAN_PRESETS, FLASH_COUNT_PRESETS, HIDE_SEEK_PRESETS, PIXEL_REVEAL_PRESETS]) {
+  assert.deepEqual(presets.map(({ id }) => id), ['easy', 'medium', 'hard']);
+}
+assert.equal(parseHideSeekMode('hard').hangul, 1);
+assert.equal(parseHideSeekMode('hard').spiral, 1);
+assert.equal(resolveMode(hideSeek, 'insane-party').id, 'hard-party');
 assert.ok(ANZAN_PRESETS.every(({ digits, intervalSec }) => intervalSec >= (digits === 3 ? 2 : 1.2)));
 assert.ok(FLASH_COUNT_PRESETS.every(({ totalIcons, flashSec }) => flashSec >= totalIcons / 7));
 assert.ok(PIXEL_REVEAL_PRESETS.every(({ startGrid }, i, presets) => i === 0 || startGrid < presets[i - 1].startGrid));
-assert.equal(parsePixelRevealMode('extreme').revealSec, parsePixelRevealMode('insane').revealSec);
+assert.ok(PIXEL_REVEAL_PRESETS.every(({ revealSec }) => revealSec === 15));
 assert.ok(SPOT_DIFFICULTIES.every(({ timeSec }, i, presets) => i === 0 || timeSec >= presets[i - 1].timeSec));
 
 for (const { id, totalIcons } of FLASH_COUNT_PRESETS) {

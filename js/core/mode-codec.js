@@ -11,6 +11,10 @@
 const PARTY_SUFFIX = '-party';
 const SETUP_LABEL = '난이도 설정';
 
+/** Keep old shared links playable at the hardest current preset. */
+export const replaceRetiredDifficulty = (mode) =>
+  typeof mode === 'string' ? mode.replace(/^(extreme|insane)(?=$|-party(?:$|~)|~)/, 'hard') : mode;
+
 /** 문제 수 선택지: 1개씩 조절한다. */
 export const QUESTION_COUNTS = Array.from({ length: 20 }, (_, i) => i + 1);
 

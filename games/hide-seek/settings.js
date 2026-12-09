@@ -1,5 +1,5 @@
 /**
- * 숫자 숨바꼭질 difficulty: 5 presets plus fully custom values (tile count, reveal / hide / peek
+ * 숫자 숨바꼭질 difficulty: 3 presets plus fully custom values (tile count, reveal / hide / peek
  * timing, time limit, Hangul mix, spiral background). Shared by the manifest and the game.
  */
 import { createModeCodec } from '../../js/core/mode-codec.js';
@@ -27,9 +27,7 @@ export const HIDE_SEEK_FIELDS = [
 export const HIDE_SEEK_PRESETS = [
   { id: 'easy', label: 'EASY', ko: '쉬움', tiles: 24, targetCount: 2, revealSec: 4, hideBatch: 2, hideSec: 1.5, peekSec: 2, timeSec: 90, hangul: 0, spiral: 0 },
   { id: 'medium', label: 'MEDIUM', ko: '보통', tiles: 40, targetCount: 3, revealSec: 4, hideBatch: 3, hideSec: 1.8, peekSec: 1.5, timeSec: 75, hangul: 0, spiral: 0 },
-  { id: 'hard', label: 'HARD', ko: '어려움', tiles: 60, targetCount: 3, revealSec: 4, hideBatch: 4, hideSec: 2, peekSec: 1.1, timeSec: 60, hangul: 0, spiral: 0 },
-  { id: 'extreme', label: 'EXTREME', ko: '극한', tiles: 72, targetCount: 4, revealSec: 4, hideBatch: 5, hideSec: 2.2, peekSec: 0.8, timeSec: 75, hangul: 0, spiral: 0 },
-  { id: 'insane', label: 'INSANE', ko: '광기', tiles: 84, targetCount: 4, revealSec: 4, hideBatch: 6, hideSec: 2.5, peekSec: 0.6, timeSec: 90, hangul: 1, spiral: 1 },
+  { id: 'hard', label: 'HARD', ko: '어려움', tiles: 60, targetCount: 3, revealSec: 4, hideBatch: 4, hideSec: 2, peekSec: 1.1, timeSec: 60, hangul: 1, spiral: 1 },
 ];
 
 export const HIDE_SEEK_DEFAULT_PRESET = 'easy';

@@ -8,7 +8,7 @@
  * answers with the LETTER of the tile hiding each number (tap the tile, or type it).
  *
  * Difficulty is fully configurable on an in-game setup screen (mode `setup`): five
- * presets (EASY … INSANE) or custom tile count, reveal time, hide batch/interval, peek time
+ * presets (EASY … HARD) or custom tile count, reveal time, hide batch/interval, peek time
  * and time limit — see ./settings.js. Built for a single screen (e.g. a wall display).
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
@@ -55,7 +55,7 @@ const FX = {
   clearWaveMs: 600,
 };
 
-// Spinning spiral background (INSANE or the custom toggle)
+// Spinning spiral background (HARD or the custom toggle)
 const SPIRAL_SPACING = 110; // distance between two white bands, logical px
 const SPIRAL_SPEED = 0.65; // rad/s
 

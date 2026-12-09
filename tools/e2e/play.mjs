@@ -389,6 +389,7 @@ await page.click('[data-start]');
 await page.waitForSelector('[data-df-canvas]');
 const hsMode = new URL(page.url()).searchParams.get('mode');
 out.hideSeekMode = hsMode;
+out.hideSeekSpiral = await page.locator('[data-df-wrap][data-spiral]').count();
 const plan = await page.evaluate(async ({ seed, mode }) => {
   const { createRng } = await import('/js/core/seed.js');
   const { generateHideSeekRun } = await import('/games/hide-seek/index.js');
@@ -854,8 +855,9 @@ if (out.resultButtons?.labels?.join(',') !== '로비,난이도 변경,재도전'
   failures.push(`resultButtons: ${JSON.stringify(out.resultButtons)}`);
 }
 if (!out.deterministic) failures.push('determinism');
-if (out.hideSeekPresets !== 'easy,medium,hard,extreme,insane,custom') failures.push('hide & seek presets');
-if (!/^custom-0-60-3-50-4-20-11-60-0-0$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
+if (out.hideSeekPresets !== 'easy,medium,hard,custom') failures.push('hide & seek presets');
+if (!/^custom-0-60-3-50-4-20-11-60-1-1$/.test(out.hideSeekMode || '')) failures.push(`hide & seek custom mode: ${out.hideSeekMode}`);
+if (out.hideSeekSpiral !== 1) failures.push('hide & seek HARD spiral');
 if (out.hideSeekWaveInvariant !== 'ok') failures.push(`hide & seek wave invariant: ${out.hideSeekWaveInvariant}`);
 if (!out.hideSeekRestoresCustom) failures.push('hide & seek setup did not reset to EASY');
 if (!cleared(out.colorTrapSolo) || !out.colorTrapParty) failures.push(`color-trap: ${out.colorTrapSolo} / party=${out.colorTrapParty}`);

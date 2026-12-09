@@ -1,4 +1,5 @@
 /** Lobby metadata for 모자이크 줌아웃. */
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
 import { PIXEL_REVEAL_SETUP_MODE, pixelRevealModeLabel } from './settings.js';
 
 export default {
@@ -11,6 +12,7 @@ export default {
   summary: '모자이크 그림 정체 맞히기',
   defaultMode: PIXEL_REVEAL_SETUP_MODE,
   modeLabel: pixelRevealModeLabel,
+  canonicalMode: replaceRetiredDifficulty,
   cardArt: `<div class="game-card__pixel-art" aria-hidden="true">
       <img src="${new URL('./assets/panda.jpg', import.meta.url).href}" alt="" loading="lazy" />
       <div class="pixel-preview__grid"></div>

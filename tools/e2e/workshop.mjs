@@ -17,7 +17,7 @@ async function checkSavedSettings(browser, base) {
     await page.goto(`${base}/?game=flash-anzan&mode=setup`);
     await page.locator('.setup').waitFor();
     assert.deepEqual(await page.$$eval('[data-preset]', (els) => els.map((el) => el.dataset.preset)),
-      ['easy', 'medium', 'hard', 'extreme', 'insane', 'custom']);
+      ['easy', 'medium', 'hard', 'custom']);
     assert.equal(await page.textContent('[data-preset="custom"] .setup-preset__meta'), '1자리 · 라운드별 · 1.2초');
     await page.click('[data-playmode="0"]');
     await page.click('[data-preset="medium"]');

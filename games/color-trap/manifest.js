@@ -1,4 +1,5 @@
 /** Lobby metadata for 컬러 트랩. */
+import { replaceRetiredDifficulty } from '../../js/core/mode-codec.js';
 import { COLOR_TRAP_SETUP_MODE, canonicalColorTrapMode, colorTrapModeLabel } from './settings.js';
 
 export default {
@@ -12,7 +13,7 @@ export default {
   summary: '글자 색깔과 뜻 함정',
   defaultMode: COLOR_TRAP_SETUP_MODE,
   modeLabel: colorTrapModeLabel,
-  canonicalMode: canonicalColorTrapMode,
+  canonicalMode: (mode) => canonicalColorTrapMode(replaceRetiredDifficulty(mode)),
   cardArt: `<div class="game-card__colortrap-art" aria-hidden="true">
       <span class="colortrap-preview__rule">글자의 색깔은?</span>
       <span class="colortrap-preview__word">노랑</span>
