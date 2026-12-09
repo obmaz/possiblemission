@@ -751,6 +751,33 @@ out.photoQuizParty = partyHint === 1 && unblurred
   && (await page.locator('.pq-slot[data-state="blank"], .pq-slot[data-state="hint"]').count()) === 0
   && (await page.isVisible('[data-pq-banner]'));
 
+/* ---------- 사진 주관식 퀴즈: pick a subset, pin order, reload setup and replay the shared link ---------- */
+await page.goto(`${base}/?seed=${SEED}&game=photo-quiz&mode=setup`);
+await page.click('[data-preset="custom"]');
+await page.click('[data-image-pick-open]');
+await page.click('[data-pick-card="hanvit1"]');
+await page.click('[data-pick-card="stone2"]');
+await page.keyboard.press('Escape');
+await page.selectOption('[data-image-pick-pos][data-pick-id="stone2"]', '1');
+await page.reload();
+await page.waitForSelector('[data-image-pick-open]');
+const quizPickRestored = await page.inputValue('[data-image-pick-pos][data-pick-id="stone2"]') === '1'
+  && await page.locator('[data-image-pick-list] li').count() === 2;
+await page.click('[data-start]');
+await page.waitForSelector('.pq-slide img');
+const quizPickUrl = page.url();
+await page.goto(quizPickUrl);
+await page.waitForSelector('[data-pq-reveal]:not([disabled])');
+await afterCountdown();
+const quizPickedFirst = (await page.getAttribute('.pq-slide img', 'src')).endsWith('/stone2.jpg')
+  && (await page.textContent('[data-pq-round]')).trim() === '1 / 2';
+await page.click('[data-pq-reveal]');
+await page.click('[data-pq-next]');
+await page.waitForFunction(() => document.querySelector('[data-pq-round]').textContent.trim() === '2 / 2');
+out.photoQuizPicks = quizPickRestored && quizPickedFirst
+  && new URL(quizPickUrl).searchParams.get('mode').endsWith('~pick-hanvit1:0,stone2:1')
+  && (await page.getAttribute('.pq-slide img', 'src')).endsWith('/hanvit1_1.jpg');
+
 /* ---------- Shared chrome: no timer/score in the top bar, fullscreen toggle, hide / show layout ---------- */
 await page.goto(`${base}/?seed=${SEED}&game=dobble&mode=easy`);
 await page.waitForSelector('.db-card');
@@ -878,6 +905,7 @@ if (out.pixelRevealPool?.count !== 113 || out.pixelRevealPool?.uniqueIds !== 113
 if (!out.photoQuizRules || !cleared(out.photoQuizSolo) || !out.photoQuizParty) {
   failures.push(`photo-quiz: rules=${out.photoQuizRules} solo=${out.photoQuizSolo} party=${out.photoQuizParty}`);
 }
+if (!out.photoQuizPicks) failures.push('photo-quiz custom photo selection');
 if (!cleared(out.flashCountSolo)) failures.push(`flash-count: ${out.flashCountSolo}`);
 if (!out.flashCountMax) failures.push('flash-count largest board: icons overlap or Enter skipped the prompt');
 if (!out.chrome?.hudMatchesStageWidth || !out.chrome?.noSharedTimerOrScore || !out.chrome?.gameOwnsTimer) failures.push(`game owns timer/score or width mismatch: ${JSON.stringify(out.chrome)}`);

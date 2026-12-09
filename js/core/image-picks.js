@@ -3,7 +3,7 @@
  * normal mode id, so a shared link reproduces the same run without becoming a difficulty axis.
  * `position` is 1-based (a specific round) or 0 for "somewhere, at random".
  */
-import { shuffleSeeded } from '../../js/core/seed.js';
+import { shuffleSeeded } from './seed.js';
 
 const PICK_SUFFIX_RE = /~pick-(.+)$/;
 
@@ -39,7 +39,7 @@ export function placePicks(rng, total, picks, items) {
   const floating = [];
   for (const p of valid) {
     const idx = p.position - 1;
-    if (idx >= 0 && idx < total && !slots[idx]) slots[idx] = byId.get(p.id);
+    if (Number.isInteger(idx) && idx >= 0 && idx < total && !slots[idx]) slots[idx] = byId.get(p.id);
     else floating.push(p);
   }
 

@@ -44,8 +44,8 @@ const formatValue = (field, value) =>
  * @param {(values: object) => object} [cfg.normalize]  fix up values after every change
  * @param {(field: object, step: number, values: object) => boolean} [cfg.canStep]  extra veto per step
  * @param {(field: object, values: object, isCustom: boolean) => string | null} [cfg.disabledText]  text when a field is inactive
- * @param {(values: object) => void} [cfg.onChange]  called after every render with the live values
- * @returns {{ idle: true, optionsEl: HTMLElement, markCustom: () => void, unmount: () => void }}
+ * @param {(values: object, isCustom: boolean) => void} [cfg.onChange]  called after every render with the live values
+ * @returns {{ idle: true, optionsEl: HTMLElement, markCustom: () => void, refresh: () => void, unmount: () => void }}
  *          `optionsEl` is the "세부 설정" `<details>` panel, exposed so a game can append its own
  *          extra controls into it without reaching into this module's internal markup. Such a
  *          control calls `markCustom()` after the player changes it.
@@ -168,7 +168,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     }
     const name = selected === CUSTOM_ID ? '커스텀' : presets.find((p) => p.id === selected).label;
     root.querySelector('[data-summary]').textContent = `${name} · ${cfg.describe(values, selected === CUSTOM_ID)}`;
-    cfg.onChange?.(values);
+    cfg.onChange?.(values, selected === CUSTOM_ID);
   }
 
   const commit = () => {
@@ -235,6 +235,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     idle: true,
     optionsEl: root.querySelector('.setup-options'),
     markCustom,
+    refresh: render,
     unmount() {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onRadioKey);

@@ -318,3 +318,126 @@
   font-size: 0.82rem;
 }
 
+
+/* === Setup: pin specific images into the round list === */
+
+.setup .pick__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setup .pick__count {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+}
+
+.setup .pick__open {
+  width: auto;
+  align-self: flex-start;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+
+.setup .pick__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup .pick__remove {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* === Pick picker modal (thumbnail grid) === */
+
+.image-pick-modal-dialog {
+  width: min(640px, 92vw);
+  max-width: 640px;
+}
+
+.image-pick-modal__count {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-family: var(--font-mono);
+}
+
+.image-pick-modal__group + .image-pick-modal__group {
+  margin-top: 16px;
+}
+
+.image-pick-modal__group-title {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.image-pick-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.image-pick-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-deep);
+  text-align: center;
+}
+
+.image-pick-card:disabled {
+  opacity: 0.35;
+}
+
+.image-pick-card__thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.image-pick-card__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.image-pick-card__check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--setup-accent, var(--btn-primary));
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 20px;
+  opacity: 0;
+}
+
+.image-pick-card[aria-pressed='true'] {
+  border-color: var(--setup-accent, var(--btn-primary));
+}
+
+.image-pick-card[aria-pressed='true'] .image-pick-card__check {
+  opacity: 1;
+}

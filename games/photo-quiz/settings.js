@@ -2,6 +2,7 @@
  * 사진 주관식 퀴즈 settings: EASY / MEDIUM / HARD presets plus solo/party & custom values.
  * Shared by the manifest (mode labels) and the game (setup screen).
  */
+import { encodePicks, splitPicks } from '../../js/core/image-picks.js';
 import { createModeCodec } from '../../js/core/mode-codec.js';
 
 export const PHOTO_QUIZ_SETUP_MODE = 'setup';
@@ -26,8 +27,18 @@ const codec = createModeCodec({
   partyDefaults: { timeSec: 90 },
 });
 
-export const matchPhotoQuizPreset = codec.matchPreset;
 export const photoQuizModeId = codec.modeId;
-export const parsePhotoQuizMode = codec.parse;
-export const photoQuizModeLabel = codec.label;
-export const canonicalPhotoQuizMode = codec.canonicalMode;
+export const parsePhotoQuizMode = (mode) => codec.parse(splitPicks(mode).core);
+
+export function photoQuizModeLabel(mode) {
+  const { core, picks } = splitPicks(mode);
+  const label = codec.label(core);
+  const settings = picks.length && codec.parse(core);
+  if (!settings) return label;
+  return `커스텀 사진${settings.play === 1 ? ' · 다같이' : ''}`;
+}
+
+export function canonicalPhotoQuizMode(mode) {
+  const { core, picks } = splitPicks(mode);
+  return encodePicks(codec.canonicalMode(core), picks);
+}

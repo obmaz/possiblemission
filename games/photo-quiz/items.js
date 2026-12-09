@@ -7,6 +7,7 @@
 const RAW_ITEMS = [
   {
     id: 'hanvit1',
+    label: '한빛 차량',
     answer: '[한빛]',
     images: [
       { name: 'hanvit1_1', blur: [[28.3, 57, 12.5, 3.2], [66.8, 70.6, 7.3, 2.2]] },
@@ -15,6 +16,7 @@ const RAW_ITEMS = [
   },
   {
     id: 'stone1',
+    label: '철도기술 표어 비석',
     answer: '더 [빠른] 더 [안전한]\n인간과 함께하는 철도기술',
     images: [
       { name: 'stone1_1', blur: [[60, 43, 16, 3.9]] },
@@ -23,16 +25,19 @@ const RAW_ITEMS = [
   },
   {
     id: 'stone2',
+    label: '연구원 표어 비석',
     answer: '[선도]하는 연구원\n[봉사]하는 연구원\n[변화]하는 연구원',
     images: [{ name: 'stone2', blur: [[44.5, 44.5, 8.6, 21.5]] }],
   },
   {
     id: 'krri-park',
+    label: '공원 안내판',
     answer: '[R&D] 파크',
     images: [{ name: 'krri_park', blur: [[64.9, 23.4, 6, 3.6]] }],
   },
   {
     id: 'solhyang',
+    label: '쉼터 안내판',
     answer: '[솔향쉼터]',
     images: [{ name: 'solhyang', blur: [[41.4, 70.8, 8.6, 2.8]] }],
   },

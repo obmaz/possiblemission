@@ -3,7 +3,7 @@
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
 import { QUESTION_COUNTS, createModeCodec } from '../../js/core/mode-codec.js';
-import { splitPicks } from './picks.js';
+import { splitPicks } from '../../js/core/image-picks.js';
 
 export const PIXEL_REVEAL_SETUP_MODE = 'setup';
 
@@ -31,6 +31,6 @@ const codec = createModeCodec({
 export const matchPixelRevealPreset = codec.matchPreset;
 export const pixelRevealModeId = codec.modeId;
 
-// Picked images ride on the mode id (./picks.js); parsing and labels ignore them.
+// Picked images ride on the mode id; parsing and labels ignore them.
 export const parsePixelRevealMode = (mode) => codec.parse(splitPicks(mode).core);
 export const pixelRevealModeLabel = (mode) => codec.label(splitPicks(mode).core);

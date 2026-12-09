@@ -8,6 +8,8 @@
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
+import { mountImagePicker } from '../../js/core/image-picker.js';
+import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
@@ -17,12 +19,13 @@ import {
   PHOTO_QUIZ_DEFAULT_PRESET,
   PHOTO_QUIZ_FIELDS,
   PHOTO_QUIZ_PRESETS,
-  matchPhotoQuizPreset,
   parsePhotoQuizMode,
   photoQuizModeId,
+  photoQuizModeLabel,
 } from './settings.js';
 
 const LAST_MODE_PREF = 'photoQuizLastMode';
+const PICKS_PREF = 'photoQuizPicks';
 const SLIDE_MS = 3000;
 const FEEDBACK_MS = 2200;
 const BASE_POINTS = 200;
@@ -33,8 +36,10 @@ const MIN_POINTS = 50;
 const ZOOM_SCALE = 3;
 
 /** 같은 시드면 같은 출제 순서. */
-export function generatePhotoQuizRun(rng) {
-  return shuffleSeeded(rng, QUIZ_ITEMS);
+export function generatePhotoQuizRun(rng, picks = []) {
+  const selected = QUIZ_ITEMS.filter(({ id }) => picks.some((pick) => pick.id === id));
+  if (!selected.length) return shuffleSeeded(rng, QUIZ_ITEMS);
+  return placePicks(rng, selected.length, picks, selected);
 }
 
 export function mount(container, ctx) {
@@ -43,30 +48,64 @@ export function mount(container, ctx) {
 }
 
 function mountSetup(container, ctx) {
-  return mountSetupScreen(container, ctx, {
+  let picker;
+  let wasCustom = false;
+  const roundCount = (isCustom) => (isCustom && picker?.count()) || QUIZ_ITEMS.length;
+  const setup = mountSetupScreen(container, ctx, {
     gameId: 'photo-quiz',
     title: '사진 주관식 퀴즈 · 난이도',
     intro: '사진을 보고 <b>정답 단어나 문장</b>을 맞히세요.',
     fields: PHOTO_QUIZ_FIELDS,
     presets: PHOTO_QUIZ_PRESETS,
     defaultPreset: PHOTO_QUIZ_DEFAULT_PRESET,
-    presetMeta: (p, v) => (v.play === 1 ? `${QUIZ_ITEMS.length}문제` : `${QUIZ_ITEMS.length}문제 · ${p.timeSec}초`),
-    describe: (v) =>
-      v.play === 1 ? `다같이 한 화면 진행 · ${QUIZ_ITEMS.length}문제` : `혼자 주관식 · ${QUIZ_ITEMS.length}문제 · 문제당 ${v.timeSec}초`,
+    presetMeta: (p, v) => {
+      const rounds = roundCount(p.id === 'custom');
+      return v.play === 1 ? `${rounds}문제` : `${rounds}문제 · ${p.timeSec}초`;
+    },
+    describe: (v, isCustom) => {
+      const rounds = roundCount(isCustom);
+      return v.play === 1 ? `다같이 한 화면 진행 · ${rounds}문제` : `혼자 주관식 · ${rounds}문제 · 문제당 ${v.timeSec}초`;
+    },
     parseMode: parsePhotoQuizMode,
-    modeId: photoQuizModeId,
+    modeId: (v, isCustom) => isCustom ? picker.modeId(photoQuizModeId(v)) : photoQuizModeId(v),
     disabledText: (f, v) => (f.key === 'timeSec' && v.play === 1 ? '제한 없음' : null),
     prefKey: LAST_MODE_PREF,
     playSwitch: { label: '혼자 (주관식)', desc: '정답을 직접 입력' },
+    onChange: (_values, isCustom) => {
+      if (!picker) return;
+      if (isCustom && !wasCustom) setup.optionsEl.open = true;
+      wasCustom = isCustom;
+      picker.setVisible(isCustom);
+      picker.render();
+    },
   });
+
+  const previousPicks = splitPicks(ctx.previousMode).picks;
+  picker = mountImagePicker(ctx, setup, {
+    items: QUIZ_ITEMS.map((item) => ({ ...item, src: item.images[0].src })),
+    prefKey: PICKS_PREF,
+    capacity: () => QUIZ_ITEMS.length,
+    roundCount: (count) => count,
+    title: '출제할 사진',
+    restoreFrom: previousPicks.length ? ctx.previousMode : ctx.storage.getPref(PICKS_PREF, ''),
+  });
+  if (previousPicks.length && picker.count()) setup.markCustom();
+  else setup.refresh();
+
+  return {
+    idle: true,
+    unmount() {
+      picker.unmount();
+      setup.unmount();
+    },
+  };
 }
 
 function mountGame(container, ctx, settings) {
   const isParty = settings.play === 1;
-  const rounds = generatePhotoQuizRun(ctx.rng);
+  const rounds = generatePhotoQuizRun(ctx.rng, splitPicks(ctx.mode).picks);
   const totalRounds = rounds.length;
-  const modeLabel =
-    (matchPhotoQuizPreset(settings)?.label || `커스텀 ${settings.timeSec}초`) + (isParty ? ' · 다같이' : '');
+  const modeLabel = photoQuizModeLabel(ctx.mode);
 
   let unmounted = false;
   let isPaused = false;

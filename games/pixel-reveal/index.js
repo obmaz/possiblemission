@@ -9,11 +9,11 @@
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
-import { encodePicks, placePicks, splitPicks } from './picks.js';
+import { mountImagePicker } from '../../js/core/image-picker.js';
+import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { mountSetupScreen } from '../../js/core/setup-screen.js';
-import { closeModal, openModal } from '../../js/core/ui.js';
 import { REVEAL_ITEMS } from './items.js';
 import {
   PIXEL_REVEAL_DEFAULT_PRESET,
@@ -33,7 +33,7 @@ const ANSWER_WINDOW_SEC = 3;
 const CANVAS_W = 800;
 const CANVAS_H = 600;
 
-/** Pinned images first (see ./picks.js), the rest a seeded random draw. */
+/** Pinned images first, the rest a seeded random draw. */
 function pickRoundItems(rng, settings) {
   const slots = placePicks(rng, settings.rounds, settings.picks, REVEAL_ITEMS);
   const used = new Set(slots.filter(Boolean).map((it) => it.id));
@@ -79,11 +79,8 @@ const CATEGORY_LABEL = { animal: '동물', food: '음식', landmark: '랜드마�
  * suffix (see settings.js) so they survive a shared link without becoming a difficulty axis.
  */
 function mountSetup(container, ctx) {
-  const validIds = new Set(REVEAL_ITEMS.map((it) => it.id));
-  const restoreFrom = ctx.previousMode ?? ctx.storage.getPref(PICKS_PREF, '');
-  let picks = splitPicks(restoreFrom).picks.filter((p) => validIds.has(p.id));
-  let currentRounds = (PIXEL_REVEAL_PRESETS.find((p) => p.id === PIXEL_REVEAL_DEFAULT_PRESET) ?? PIXEL_REVEAL_PRESETS[0]).rounds;
-  let renderPicker = () => {};
+  let currentRounds;
+  let picker;
 
   const setup = mountSetupScreen(container, ctx, {
     gameId: 'pixel-reveal',
@@ -93,157 +90,29 @@ function mountSetup(container, ctx) {
     presets: PIXEL_REVEAL_PRESETS,
     defaultPreset: PIXEL_REVEAL_DEFAULT_PRESET,
     presetMeta: (p) => `${p.rounds}문제 · ${p.revealSec}초 · ${p.startGrid}칸`,
-    describe: (values) => describe(values) + (picks.length ? ` · 지정 이미지 ${picks.length}개` : ''),
+    describe: (values) => describe(values) + (picker?.count() ? ` · 지정 이미지 ${picker.count()}개` : ''),
     parseMode: parsePixelRevealMode,
-    modeId: (values) => encodePicks(pixelRevealModeId(values), picks),
+    modeId: (values) => picker.modeId(pixelRevealModeId(values)),
     prefKey: LAST_MODE_PREF,
     playSwitch: true,
     onChange: (values) => {
       currentRounds = values.rounds;
-      renderPicker();
+      picker?.render();
     },
   });
 
-  const pickerEl = document.createElement('div');
-  pickerEl.className = 'setup-extra';
-  pickerEl.innerHTML = `
-    <div class="pr-pick__head">
-      <span class="setup-field__label">정답으로 꼭 넣을 이미지</span>
-      <span class="pr-pick__count" data-pr-pick-count></span>
-    </div>
-    <button type="button" class="setup-stepper__btn pr-pick__open" data-pr-pick-open>+ 이미지 선택</button>
-    <ul class="setup-list" data-pr-pick-list></ul>
-  `;
-  setup.optionsEl.appendChild(pickerEl);
-
-  const listEl = pickerEl.querySelector('[data-pr-pick-list]');
-  const countEl = pickerEl.querySelector('[data-pr-pick-count]');
-  const pickCountText = () => `${picks.length} / ${currentRounds}개 지정됨`;
-
-  function positionOptionsHtml(selected) {
-    const options = ['<option value="0">랜덤</option>'];
-    for (let n = 1; n <= currentRounds; n += 1) options.push(`<option value="${n}"${selected === n ? ' selected' : ''}>${n}번째</option>`);
-    return options.join('');
-  }
-
-  // Rebuilds the grid's checked state in place, so toggling inside the modal doesn't reopen it.
-  function syncGridChecks(gridEl) {
-    const pickedIds = new Set(picks.map((p) => p.id));
-    const isFull = picks.length >= currentRounds;
-    for (const card of gridEl.querySelectorAll('[data-pick-card]')) {
-      const checked = pickedIds.has(card.dataset.pickCard);
-      card.setAttribute('aria-pressed', String(checked));
-      card.disabled = !checked && isFull;
-    }
-  }
-
-  function openPickerModal() {
-    const grid = document.createElement('div');
-    grid.className = 'pr-pick-modal';
-    const countLine = document.createElement('p');
-    countLine.className = 'pr-pick-modal__count';
-    grid.appendChild(countLine);
-    const groups = new Map();
-    for (const item of REVEAL_ITEMS) {
-      if (!groups.has(item.category)) groups.set(item.category, []);
-      groups.get(item.category).push(item);
-    }
-    grid.insertAdjacentHTML('beforeend', [...groups.entries()]
-      .map(
-        ([cat, items]) => `
-      <section class="pr-pick-modal__group">
-        <h3 class="pr-pick-modal__group-title">${CATEGORY_LABEL[cat] || cat}</h3>
-        <div class="pr-pick-modal__grid">
-          ${items
-            .map(
-              (it) => `
-            <button type="button" class="pr-pick-card" data-pick-card="${it.id}" aria-pressed="false">
-              <img class="pr-pick-card__thumb" src="${it.src}" alt="" loading="lazy" decoding="async" />
-              <span class="pr-pick-card__label">${it.label}</span>
-              <span class="pr-pick-card__check" aria-hidden="true">✓</span>
-            </button>`
-            )
-            .join('')}
-        </div>
-      </section>`
-      )
-      .join(''));
-    const refresh = () => {
-      syncGridChecks(grid);
-      countLine.textContent = pickCountText();
-    };
-    refresh();
-
-    grid.addEventListener('click', (e) => {
-      const card = e.target.closest('[data-pick-card]');
-      if (!card || card.disabled) return;
-      const id = card.dataset.pickCard;
-      const already = picks.some((p) => p.id === id);
-      picks = already ? picks.filter((p) => p.id !== id) : [...picks, { id, position: 0 }];
-      ctx.audio.playClick();
-      setup.markCustom();
-      refresh();
-    });
-
-    openModal({ title: '정답으로 꼭 넣을 이미지 선택', contentEl: grid, className: 'pr-pick-modal-dialog' });
-  }
-
-  renderPicker = () => {
-    for (const p of picks) if (p.position > currentRounds) p.position = 0;
-
-    listEl.innerHTML = picks
-      .map((p) => {
-        const item = REVEAL_ITEMS.find((it) => it.id === p.id);
-        return `
-          <li class="setup-list__item" data-pick-id="${item.id}">
-            <span class="setup-list__label pr-pick__label">${item.label}</span>
-            <select class="setup-select" data-pr-pick-pos data-pick-id="${item.id}" aria-label="${item.label} 등장 순서">${positionOptionsHtml(p.position)}</select>
-            <button type="button" class="pr-pick__remove" data-pr-pick-remove data-pick-id="${item.id}" aria-label="${item.label} 제거">✕</button>
-          </li>`;
-      })
-      .join('');
-
-    countEl.textContent = pickCountText();
-    ctx.storage.setPref(PICKS_PREF, encodePicks('', picks));
-  };
-  renderPicker();
-
-  const onPickClick = (e) => {
-    if (e.target.closest('[data-pr-pick-open]')) {
-      ctx.audio.playClick();
-      openPickerModal();
-      return;
-    }
-    const removeBtn = e.target.closest('[data-pr-pick-remove]');
-    if (removeBtn) {
-      picks = picks.filter((p) => p.id !== removeBtn.dataset.pickId);
-      ctx.audio.playClick();
-      setup.markCustom();
-    }
-  };
-  const onPickChange = (e) => {
-    const posSelect = e.target.closest('[data-pr-pick-pos]');
-    if (!posSelect) return;
-    const mine = picks.find((p) => p.id === posSelect.dataset.pickId);
-    if (!mine) return;
-    const newPos = Number(posSelect.value);
-    // Two picks can't share a round: swap positions with whoever already holds it.
-    if (newPos !== 0) {
-      const clash = picks.find((p) => p !== mine && p.position === newPos);
-      if (clash) clash.position = mine.position;
-    }
-    mine.position = newPos;
-    setup.markCustom();
-  };
-  pickerEl.addEventListener('click', onPickClick);
-  pickerEl.addEventListener('change', onPickChange);
+  picker = mountImagePicker(ctx, setup, {
+    items: REVEAL_ITEMS,
+    prefKey: PICKS_PREF,
+    capacity: () => currentRounds,
+    categoryLabels: CATEGORY_LABEL,
+  });
+  setup.refresh();
 
   return {
     idle: true,
     unmount() {
-      pickerEl.removeEventListener('click', onPickClick);
-      pickerEl.removeEventListener('change', onPickChange);
-      closeModal(true);
+      picker.unmount();
       setup.unmount();
     },
   };
