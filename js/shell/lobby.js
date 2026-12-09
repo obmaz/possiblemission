@@ -3,8 +3,9 @@ import * as audio from '../core/audio.js';
 import * as storage from '../core/storage.js';
 import { escapeHtml } from '../core/dom.js';
 import { syncFullscreenButtons } from './screen-mode.js';
-import { openBannerTitleModal, openMcGuideModal, openQrModal, openSeedModal } from './host-modals.js';
+import { openBannerTitleModal, openMcGuideModal, openQrModal, openSeedModal, openServerSettingsModal } from './host-modals.js';
 import { getSeed, onSeedChange } from './room.js';
+import { SERVER_SETTINGS_AVAILABLE } from '../core/server-settings.js';
 import { ICON_SOUND_ON, syncMuteButtons, toggleMute } from './sound.js';
 
 const DEFAULT_HERO_TITLE = { lead: '미니게임으로', accent: '스트레스 해소!' };
@@ -80,6 +81,8 @@ function renderHero(root) {
             <button class="workshop-tool-btn" type="button" data-open="qr">📱 QR 코드</button>
             <button class="workshop-tool-btn workshop-tool-btn--mc" type="button" data-open="mc">🎙️ MC 가이드</button>
             <button class="workshop-tool-btn" type="button" data-open="banner-title">✏️ 배너 타이틀</button>
+            <button class="workshop-tool-btn" type="button" data-open="settings-load">☁️ 설정 불러오기</button>
+            <button class="workshop-tool-btn" type="button" data-open="settings-save">☁️ 설정 저장하기</button>
           </div>
         </div>
       </details>
@@ -201,6 +204,18 @@ export function createLobby({ mounts, games, onLaunch }) {
       },
     });
   });
+  for (const mode of ['load', 'save']) {
+    const button = mounts.hero.querySelector(`[data-open="settings-${mode}"]`);
+    if (!SERVER_SETTINGS_AVAILABLE) {
+      button.disabled = true;
+      button.title = '이 주소에서는 서버 설정을 사용할 수 없습니다 (Firebase 주소에서 사용)';
+    }
+    button.addEventListener('click', () => {
+      audio.playClick();
+      mounts.hero.querySelector('.workshop-more').open = false;
+      openServerSettingsModal(mode);
+    });
+  }
   mounts.hero.querySelector('#lobby-mute-btn').addEventListener('click', toggleMute);
 
   /* --- game cards --- */

@@ -129,3 +129,37 @@ export const setMutedFlag = (muted) => writeRaw(KEYS.muted, muted ? '1' : '0');
 export const getPref = (key, fallback = '') => readRaw(`${PREFIX}pref_${key}`) ?? fallback;
 
 export const setPref = (key, value) => writeRaw(`${PREFIX}pref_${key}`, String(value));
+
+const PREF_PREFIX = `${PREFIX}pref_`;
+
+function prefKeys() {
+  const keys = new Set([...memoryFallback.keys()].filter((key) => key.startsWith(PREF_PREFIX)));
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key.startsWith(PREF_PREFIX)) keys.add(key);
+    }
+  } catch {
+    // localStorage unavailable: the in-memory copy is all there is
+  }
+  return [...keys];
+}
+
+/** Every per-device preference (game setups, banner title …) as `{ name: value }`. */
+export function exportPrefs() {
+  return Object.fromEntries(prefKeys().map((key) => [key.slice(PREF_PREFIX.length), readRaw(key)]));
+}
+
+/** Replaces all preferences with the given `{ name: value }` map. */
+export function replacePrefs(prefs) {
+  for (const key of prefKeys()) {
+    memoryFallback.delete(key);
+    pendingWrites.delete(key);
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // nothing to remove from
+    }
+  }
+  for (const [name, value] of Object.entries(plainObject(prefs))) setPref(name, value);
+}

@@ -319,6 +319,12 @@
   transform: translateY(-1px);
 }
 
+.workshop-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .workshop-tool-btn--accent {
   border-color: rgba(34, 211, 238, 0.42);
   background: rgba(34, 211, 238, 0.12);

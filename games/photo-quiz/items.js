@@ -26,6 +26,16 @@ const RAW_ITEMS = [
     answer: '[선도]하는 연구원\n[봉사]하는 연구원\n[변화]하는 연구원',
     images: [{ name: 'stone2', blur: [[44.5, 44.5, 8.6, 21.5]] }],
   },
+  {
+    id: 'krri-park',
+    answer: '[R&D] 파크',
+    images: [{ name: 'krri_park', blur: [[64.9, 23.4, 6, 3.6]] }],
+  },
+  {
+    id: 'solhyang',
+    answer: '[솔향쉼터]',
+    images: [{ name: 'solhyang', blur: [[41.4, 70.8, 8.6, 2.8]] }],
+  },
 ];
 
 export const QUIZ_ITEMS = RAW_ITEMS.map((item) => ({

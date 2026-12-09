@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 누구나 읽을 수 있고, 쓰기는 같은 요청에 올바른 비밀번호가 담긴 auth/pw가 함께 있어야 합니다.
+    match /settings/shared {
+      allow read: if true;
+      allow write: if request.resource.data.keys().hasOnly(['data', 'nonce', 'savedAt'])
+        && request.resource.data.data.size() < 200000
+        && getAfter(/databases/$(database)/documents/auth/pw).data.pw == '7758'
+        && getAfter(/databases/$(database)/documents/auth/pw).data.nonce == request.resource.data.nonce;
+    }
+    match /auth/pw {
+      allow read: if false;
+      allow write: if request.resource.data.keys().hasOnly(['pw', 'nonce']);
+    }
+  }
+}

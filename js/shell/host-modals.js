@@ -5,6 +5,7 @@ import { escapeHtml } from '../core/dom.js';
 import { dateSeed, getSeedHistory } from '../core/storage.js';
 import { getSeed, randomSeed, setSeed } from './room.js';
 import { renderQrCode } from '../core/qr.js';
+import { loadServerSettings, saveServerSettings } from '../core/server-settings.js';
 
 export function openSeedModal() {
   const form = document.createElement('form');
@@ -166,5 +167,48 @@ export function openBannerTitleModal({ current, defaults, onSave, onReset }) {
     subtitle: 'HERO BANNER TITLE',
     contentEl: form,
     initialFocus: form.querySelector('#banner-title-lead-input'),
+  });
+}
+
+/** 서버 설정 저장(비밀번호 필요) / 불러오기. 불러오면 새 설정이 적용되도록 페이지를 새로 고칩니다. */
+export function openServerSettingsModal(mode) {
+  const saving = mode === 'save';
+  const form = document.createElement('form');
+  form.style.cssText = 'display: flex; flex-direction: column; gap: 14px;';
+  form.innerHTML = `
+    <p style="margin: 0; color: var(--text-secondary); font-size: 0.9rem;">
+      ${saving ? '이 기기의 모든 게임 설정을 <b>현재 상태 그대로</b> 서버에 저장합니다. 서버의 기존 설정은 덮어씌워집니다.'
+        : '서버에 저장된 설정으로 <b>이 기기의 설정을 교체</b>합니다. 적용을 위해 화면이 새로 고쳐집니다.'}
+    </p>
+    ${saving ? '<label class="workshop-field"><span class="workshop-field__label">비밀번호</span><input class="arcade-input" type="password" inputmode="numeric" autocomplete="off" required /></label>' : ''}
+    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+      <button class="btn-neon-primary" type="submit">${saving ? '설정 저장하기' : '설정 불러오기'}</button>
+    </div>`;
+  const input = form.querySelector('input');
+  const submit = form.querySelector('button[type="submit"]');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    audio.playClick();
+    submit.disabled = true;
+    try {
+      if (saving) await saveServerSettings(input.value.trim());
+      else await loadServerSettings();
+    } catch (error) {
+      submit.disabled = false;
+      ui.showToast(error.message, 'error');
+      return;
+    }
+    ui.closeModal(true);
+    if (saving) {
+      ui.showToast('서버에 설정을 저장했습니다.', 'success', 1800);
+    } else {
+      window.location.reload();
+    }
+  });
+  ui.openModal({
+    title: saving ? '설정 저장하기' : '설정 불러오기',
+    subtitle: 'SERVER SETTINGS',
+    contentEl: form,
+    initialFocus: input ?? submit,
   });
 }

@@ -108,6 +108,12 @@ npm test                 # 난이도·시드 검증 + verify:spot + 전체 플�
 
 `main` 브랜치 루트(`/`)를 GitHub Pages로 서빙합니다(`.nojekyll` 포함). 모든 경로는 상대 경로이므로 서브패스(`https://<user>.github.io/<repo>/`)에서도 동작합니다.
 
+### Firebase (설정 서버 저장)
+
+배포는 GitHub Pages와 Firebase Hosting 두 곳에 모두 합니다. GitHub Pages에는 DB가 없어 설정 저장·불러오기 버튼이 흐리게(비활성) 보입니다.
+
+로비 ⚙️ 메뉴의 `설정 저장하기`/`설정 불러오기`는 Firestore(`settings/shared`)를 씁니다. 저장은 비밀번호가 필요하며 `firestore.rules`가 검증합니다. 프로젝트 `possible-mission`에 Firestore를 만들고 웹 앱의 `apiKey`를 `js/core/firebase-config.js`에 넣은 뒤 `firebase deploy`로 규칙·호스팅을 올립니다(DB 위치 `asia-northeast3`).
+
 ## 개발 규칙
 
 - 새 게임·스타일은 폴더 안에서 끝낸다. 공통 코드(`js/`, `styles/`)에는 게임 이름이 나오지 않는다.
