@@ -139,6 +139,7 @@ async function checkPendingLaunch(page, base) {
 }
 
 async function checkCachedPhotoModules(page, base) {
+  const viewport = page.viewportSize();
   const oldSetupUrl = (url) => url.pathname.endsWith('/js/core/setup-screen.js') && !url.search;
   const photoModules = (url) => !url.search && /\/games\/(photo-quiz|pixel-reveal)\/(index|manifest|settings)\.js$/.test(url.pathname);
   await page.route(oldSetupUrl, async (route) => {
@@ -148,12 +149,22 @@ async function checkCachedPhotoModules(page, base) {
   });
   await page.route(photoModules, (route) => route.abort());
   try {
+    await page.setViewportSize({ width: 320, height: 700 });
     for (const [game, photo] of [['pixel-reveal', '.pr-canvas'], ['photo-quiz', '.pq-slide img']]) {
       await page.goto(`${base}/?seed=CACHECHECK`);
       await launchCard(page, game);
       await page.locator(`.game-${game}.setup`).waitFor({ timeout: 5000 });
+      await page.click(game === 'photo-quiz' ? '[data-preset="custom"]' : '.setup-options > summary');
+      const labelFits = await page.locator('[data-image-pick-open]').evaluate((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const label = range.getBoundingClientRect();
+        const bounds = button.getBoundingClientRect();
+        return label.top >= bounds.top && label.bottom <= bounds.bottom
+          && label.left >= bounds.left && label.right <= bounds.right;
+      });
+      assert.ok(labelFits, `${game} keeps the image picker label inside the button on a narrow screen`);
       if (game === 'photo-quiz') {
-        await page.click('[data-preset="custom"]');
         await page.click('[data-image-pick-open]');
         await page.click('[data-pick-card="stone2"]');
         await page.keyboard.press('Escape');
@@ -165,6 +176,7 @@ async function checkCachedPhotoModules(page, base) {
   } finally {
     await page.unroute(oldSetupUrl);
     await page.unroute(photoModules);
+    await page.setViewportSize(viewport);
   }
 }
 

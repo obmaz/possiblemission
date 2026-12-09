@@ -321,33 +321,34 @@
 
 /* === Setup: pin specific images into the round list === */
 
-.setup .pick__head {
+.setup .image-pick__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.setup .pick__count {
+.setup .image-pick__count {
   color: var(--text-muted);
   font-size: 0.8rem;
   font-family: var(--font-mono);
 }
 
-.setup .pick__open {
+.setup .image-pick__open {
   width: auto;
   align-self: flex-start;
   padding: 0 14px;
   font-size: 0.85rem;
+  white-space: nowrap;
 }
 
-.setup .pick__label {
+.setup .image-pick__label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.setup .pick__remove {
+.setup .image-pick__remove {
   flex-shrink: 0;
   width: 26px;
   height: 26px;
