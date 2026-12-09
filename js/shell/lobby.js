@@ -1,7 +1,6 @@
 /** Lobby screen: hero banner, room seed and the game cards built from the registry. */
 import * as audio from '../core/audio.js';
 import * as storage from '../core/storage.js';
-import * as ui from '../core/ui.js';
 import { escapeHtml } from '../core/dom.js';
 import { syncFullscreenButtons } from './screen-mode.js';
 import { openBannerTitleModal, openMcGuideModal, openQrModal, openSeedModal } from './host-modals.js';

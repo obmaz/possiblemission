@@ -1,5 +1,5 @@
 /** Lobby metadata for 틀린그림찾기. Kept free of heavy imports so the lobby loads fast. */
-import { SPOT_PICK_MODE, parseSpotMode, spotAsset, spotModeId, spotModeLabel } from './stages.js';
+import { SPOT_SETUP_MODE, parseSpotMode, spotAsset, spotModeId, spotModeLabel } from './stages.js';
 
 export default {
   id: 'spot-difference',
@@ -10,7 +10,7 @@ export default {
   players: 'both',
   timeHint: '90~120초',
   summary: '카페 20장 조합·캠프 2종',
-  defaultMode: SPOT_PICK_MODE,
+  defaultMode: SPOT_SETUP_MODE,
   modeLabel: spotModeLabel,
   canonicalMode(mode) {
     const values = parseSpotMode(mode);

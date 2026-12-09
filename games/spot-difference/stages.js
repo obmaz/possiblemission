@@ -5,9 +5,8 @@
  */
 
 export const SPOT_SETUP_MODE = 'setup';
-export const SPOT_PICK_MODE = SPOT_SETUP_MODE;
-export const SPOT_MEMORIZE_DEFAULT_SEC = 60;
-export const SPOT_MEMORIZE_OPTIONS = [15, 30, 45, 60, 90];
+const SPOT_MEMORIZE_DEFAULT_SEC = 60;
+const SPOT_MEMORIZE_OPTIONS = [15, 30, 45, 60, 90];
 
 /** Every picture is authored at this size; anomaly coordinates are normalized to it. */
 export const BASE_W = 1200;
@@ -46,7 +45,7 @@ function matchSpotPreset(values) {
   return SPOT_DIFFICULTIES.find((p) => p.count === values.count && (values.play === 1 || p.timeSec === values.timeSec)) || null;
 }
 
-export function spotModeIdFromValues(values) {
+function spotModeIdFromValues(values) {
   const stageKey = stageByIndex(values.stageIdx)?.id ?? 'rand';
   const preset = matchSpotPreset(values);
   if (preset) {
@@ -64,7 +63,7 @@ export function spotModeId(stageIdOrValues, difficultyId, memorizeSec = 0) {
 /** Parses a mode id into setup values + resolved stage/difficulty, or null for `setup`/`pick`/unknown. */
 export function parseSpotMode(mode) {
   const raw = String(mode || '');
-  if (!raw || raw === SPOT_PICK_MODE || raw === 'pick') return null;
+  if (!raw || raw === SPOT_SETUP_MODE || raw === 'pick') return null;
 
   if (raw.startsWith('custom-')) {
     if (!/^custom(?:-\d+){5}$/.test(raw)) return null;
@@ -115,7 +114,7 @@ export function parseSpotMode(mode) {
 
 /** Label for a mode id, or '' when unknown. */
 export function spotModeLabel(mode) {
-  if (mode === SPOT_PICK_MODE || mode === 'pick') return '난이도 선택';
+  if (mode === SPOT_SETUP_MODE || mode === 'pick') return '난이도 선택';
   const parsed = parseSpotMode(mode);
   if (!parsed) return '';
   const stageName = parsed.stage ? parsed.stage.shortKo : '랜덤';
