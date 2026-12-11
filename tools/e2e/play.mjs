@@ -352,10 +352,10 @@ await page.waitForSelector('.arcade-modal', { timeout: 8000 }).catch(() => {});
 const flashed = await page.evaluate(() => window.flashed.slice(0, 3).map((f) => f.shown));
 // 문장도 표시 간격(1.2초)만큼만 머문다
 const questionMs = await page.evaluate(() => window.flashed[1].at - window.flashed[0].at);
-// 빈칸이 여러 곳인 문제의 값은 각 칸의 합: [5]동 [1]층 [5]명홀 → 11
+// 5동 1층 [5]명홀에서 대괄호 안의 숫자만 합계에 더한다.
 const hallTotal = await page.evaluate(async () => (await import('/games/flash-anzan/questions.js')).ANZAN_QUESTIONS
   .find((q) => q.id === 'hall')?.total);
-out.anzanCustom = hallTotal === 11 && Math.abs(questionMs - 1200) < 300 && customRun.map((r) => r.shape).join('|') === `${first.id},n,${second.id}|n,n,n,n,n,${third.id}`
+out.anzanCustom = hallTotal === 5 && Math.abs(questionMs - 1200) < 300 && customRun.map((r) => r.shape).join('|') === `${first.id},n,${second.id}|n,n,n,n,n,${third.id}`
   && flashed.join('|') === `${first.label}|n|${second.label}`
   && /^성공/.test((await resultStatus()) || '');
 // Presets stay pure sums even while a CUSTOM layout is saved

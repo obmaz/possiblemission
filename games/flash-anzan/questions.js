@@ -5,14 +5,12 @@
  * CUSTOM의 세부 설정에서 라운드와 순서를 정해 넣습니다.
  */
 const RAW_QUESTIONS = [
-  ['founded', '연구원 설립년도 199[6]'],
+  ['founded', '철도연 설립년도는 199[6]'],
   ['anniversary', '올해는 창립 [3]0 주년'],
-  ['directors', '10대 원장 [4]공명'],
-  ['sagong', '사공명 제[1]0대 원장'],
-  ['office-floor', '[0]장실은 [1]동 [4]층'],
-  ['hall', '[5]동 [1]층 [5]명홀'],
-  ['here-address', '여기는 철도 박물관로 17[6]'],
-  ['branch', '우리 분원 위치는 [5]송읍 정중연제로'],
+  ['sagong', '사공명 원장님은 제[1]0대 원장'],
+  ['office-floor', '원장실은 1동 [4]층'],
+  ['hall', '여기는 5동 1층 [5]명홀'],
+  ['here-address', '여기는 의왕시 철도 박물관로 17[6]'],
 ];
 
 export const ANZAN_QUESTIONS = RAW_QUESTIONS.map(([id, text]) => {
