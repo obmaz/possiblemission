@@ -347,7 +347,7 @@ function mountGame(container, ctx, settings) {
     renderBottom();
   }
 
-  function finishGame() {
+  function finishGame(resultDelayMs = 0) {
     if (finished || unmounted) return;
     finished = true;
     roundState = 'ended';
@@ -365,6 +365,7 @@ function mountGame(container, ctx, settings) {
         ];
     ctx.completeGame({
       ranked: !isParty,
+      resultDelayMs,
       score: computeTotalScore(),
       timeMs: Math.round(activePlayMs),
       cleared,
@@ -386,6 +387,7 @@ function mountGame(container, ctx, settings) {
     }
     renderBottom();
     syncStatus();
+    if (roundIndex + 1 === totalRounds) finishGame(FEEDBACK_MS);
   }
 
   function handleSoloPick(label) {
@@ -522,8 +524,7 @@ function mountGame(container, ctx, settings) {
         feedbackElapsedMs += dtMs;
         if (feedbackElapsedMs >= FEEDBACK_MS) {
           roundIndex += 1;
-          if (roundIndex >= totalRounds) finishGame();
-          else startRound();
+          startRound();
         }
       }
     }

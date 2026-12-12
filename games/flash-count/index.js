@@ -328,7 +328,7 @@ function mountGame(container, ctx, settings) {
     setScore(score);
   }
 
-  function finishGame() {
+  function finishGame(resultDelayMs = 0) {
     if (finished || unmounted) return;
     finished = true;
     phase = 'ended';
@@ -346,6 +346,7 @@ function mountGame(container, ctx, settings) {
         ];
     ctx.completeGame({
       ranked: !isParty,
+      resultDelayMs,
       score: computeTotalScore(),
       timeMs: Math.round(activePlayMs),
       cleared,
@@ -375,6 +376,7 @@ function mountGame(container, ctx, settings) {
     }
 
     enterPhase('feedback');
+    if (roundIndex + 1 === totalRounds) finishGame(FEEDBACK_SEC * 1000);
   }
 
   function revealPartyAnswer() {
@@ -466,8 +468,7 @@ function mountGame(container, ctx, settings) {
         }
       } else if (phase === 'feedback' && phaseClock >= FEEDBACK_SEC) {
         roundIndex += 1;
-        if (roundIndex >= totalRounds) finishGame();
-        else enterPhase('ready');
+        enterPhase('ready');
       }
     }
     rafId = requestAnimationFrame(frame);

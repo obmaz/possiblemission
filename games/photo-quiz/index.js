@@ -317,15 +317,17 @@ function mountGame(container, ctx, settings) {
     showBanner(correct ? 'success' : 'error', text);
     syncControls();
     syncStatus();
+    if (roundIndex + 1 === totalRounds) finishGame(FEEDBACK_MS);
   }
 
-  function finishGame() {
+  function finishGame(resultDelayMs = 0) {
     if (finished || unmounted) return;
     finished = true;
     roundState = 'ended';
     const time = { value: `⏱ ${(activePlayMs / 1000).toFixed(1)}초` };
     ctx.completeGame({
       ranked: !isParty,
+      resultDelayMs,
       score,
       timeMs: Math.round(activePlayMs),
       cleared: isParty || correctCount >= Math.ceil(totalRounds * 0.5),

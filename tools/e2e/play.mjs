@@ -1,4 +1,4 @@
-import { launchCard } from './helpers.mjs';
+import { assertFinalAnswerSaved, launchCard } from './helpers.mjs';
 // Full-play E2E: plays every game to completion using the same seeded generators the
 // games use, so any hitbox / determinism / flow regression fails loudly.
 // Usage (from tools/e2e):  npm install && npx playwright install chromium && npm test
@@ -296,6 +296,7 @@ for (const total of sums) {
   await page.keyboard.press('Enter');
   await page.waitForSelector('.number-entry', { state: 'hidden' });
 }
+await assertFinalAnswerSaved(page);
 await page.waitForSelector('.arcade-modal', { timeout: 8000 }).catch(() => {});
 out.anzan = `${await resultStatus()} · ${(await page.$$eval('.result-stat-box', (els) => els.map((e) => e.textContent.trim()))).join(' / ')}`;
 
@@ -660,6 +661,7 @@ for (const [round, label] of prAnswers.entries()) {
     await correct.click();
   }
 }
+await assertFinalAnswerSaved(page);
 await page.waitForSelector('.arcade-modal', { timeout: 5000 }).catch(() => {});
 out.pixelRevealSolo = `${await resultStatus()} · ${prAnswers.length}q`;
 
@@ -685,6 +687,7 @@ for (const cnt of fcAnswers) {
   await page.waitForSelector(`[data-count="${cnt}"]`, { timeout: 8000 });
   await page.click(`[data-count="${cnt}"]`);
 }
+await assertFinalAnswerSaved(page);
 await page.waitForSelector('.arcade-modal', { timeout: 5000 }).catch(() => {});
 out.flashCountSolo = `${await resultStatus()} · ${fcAnswers.length}q`;
 
@@ -734,6 +737,7 @@ for (const [index, { answer, photos }] of quiz.run.entries()) {
   await page.fill('[data-pq-input]', answer);
   await page.press('[data-pq-input]', 'Enter');
 }
+await assertFinalAnswerSaved(page);
 await page.waitForSelector('.arcade-modal', { timeout: 6000 }).catch(() => {});
 out.photoQuizSolo = `${await resultStatus()} · ${quiz.run.length}q`;
 

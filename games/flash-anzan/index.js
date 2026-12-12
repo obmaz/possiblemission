@@ -382,7 +382,7 @@ function mountGame(container, ctx, settings) {
     else enter('ready');
   }
 
-  function finish() {
+  function finish(resultDelayMs = 0) {
     if (finished) return;
     finished = true;
     phase = 'ended';
@@ -391,6 +391,7 @@ function mountGame(container, ctx, settings) {
     const countLabel = fewest === most ? `${most}개` : `${fewest}~${most}개`;
     ctx.completeGame({
       ranked: !isParty,
+      resultDelayMs,
       score: isParty ? problems.length * 200 : score,
       timeMs: Math.round(activeMs),
       // Clearing means getting at least 60% of the problems right
@@ -443,6 +444,7 @@ function mountGame(container, ctx, settings) {
     phase = 'feedback';
     phaseClock = 0;
     syncStatus();
+    if (problemIdx + 1 === problems.length) finish(FEEDBACK_SEC * 1000);
   }
 
   function step(now) {
@@ -478,8 +480,7 @@ function mountGame(container, ctx, settings) {
       }
     } else if (phase === 'feedback' && phaseClock >= FEEDBACK_SEC) {
       problemIdx += 1;
-      if (problemIdx >= problems.length) finish();
-      else enter('ready');
+      enter('ready');
     }
   }
 
