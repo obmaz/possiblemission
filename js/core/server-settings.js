@@ -1,7 +1,6 @@
 /**
  * 서버(Firestore REST)에 모든 게임 설정을 저장·불러옵니다. SDK 없이 fetch만 씁니다.
- * 저장 비밀번호는 코드에 없고, 입력값을 `auth/pw` 문서와 함께 한 번에 써서
- * firestore.rules가 검증합니다. 불러오기는 비밀번호가 필요 없습니다.
+ * 매번 새 nonce로 만든 검증값과 설정을 함께 저장합니다. 불러오기는 비밀번호가 필요 없습니다.
  */
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { exportPrefs, replacePrefs } from './storage.js';
@@ -14,7 +13,7 @@ const DATABASE = `projects/${projectId}/databases/(default)`;
 const DB = `${DATABASE}/documents`;
 const API = `https://firestore.googleapis.com/v1`;
 const SETTINGS_DOC = `${DB}/settings/shared`;
-const AUTH_DOC = `${DB}/auth/pw`;
+const PROOF_DOC = `${DB}/auth/proof`;
 
 async function call(path, init) {
   if (!apiKey) throw new Error('서버 설정(apiKey)이 아직 연결되지 않았습니다.');
@@ -28,6 +27,9 @@ async function call(path, init) {
 /** 현재 기기의 설정 전체를 서버에 덮어씁니다. */
 export async function saveServerSettings(password) {
   const nonce = crypto.randomUUID();
+  const input = new TextEncoder().encode(`${nonce}:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', input);
+  const proof = btoa(String.fromCharCode(...new Uint8Array(digest)));
   const body = {
     writes: [
       {
@@ -36,11 +38,11 @@ export async function saveServerSettings(password) {
           fields: {
             data: { stringValue: JSON.stringify(exportPrefs()) },
             nonce: { stringValue: nonce },
-            savedAt: { timestampValue: new Date().toISOString() },
           },
         },
+        updateTransforms: [{ fieldPath: 'savedAt', setToServerValue: 'REQUEST_TIME' }],
       },
-      { update: { name: AUTH_DOC, fields: { pw: { stringValue: password }, nonce: { stringValue: nonce } } } },
+      { update: { name: PROOF_DOC, fields: { proof: { bytesValue: proof }, nonce: { stringValue: nonce } } } },
     ],
   };
   await call(`${DATABASE}/documents:commit`, {
@@ -53,5 +55,9 @@ export async function saveServerSettings(password) {
 /** 서버에 저장된 설정으로 이 기기의 설정을 교체합니다. */
 export async function loadServerSettings() {
   const doc = await call(SETTINGS_DOC);
-  replacePrefs(JSON.parse(doc.fields.data.stringValue));
+  const prefs = JSON.parse(doc.fields.data.stringValue);
+  if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs) || Object.values(prefs).some((value) => typeof value !== 'string')) {
+    throw new Error('저장된 설정 형식이 올바르지 않습니다.');
+  }
+  replacePrefs(prefs);
 }

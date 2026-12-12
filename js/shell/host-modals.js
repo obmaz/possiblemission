@@ -5,7 +5,7 @@ import { escapeHtml } from '../core/dom.js';
 import { dateSeed, getSeedHistory } from '../core/storage.js';
 import { getSeed, randomSeed, setSeed } from './room.js';
 import { renderQrCode } from '../core/qr.js';
-import { loadServerSettings, saveServerSettings } from '../core/server-settings.js';
+import { loadServerSettings, saveServerSettings } from '../core/server-settings.js?v=6';
 
 export function openSeedModal() {
   const form = document.createElement('form');

@@ -3,9 +3,9 @@ import * as audio from '../core/audio.js';
 import * as storage from '../core/storage.js';
 import { escapeHtml } from '../core/dom.js';
 import { syncFullscreenButtons } from './screen-mode.js';
-import { openBannerTitleModal, openMcGuideModal, openQrModal, openSeedModal, openServerSettingsModal } from './host-modals.js';
+import { openBannerTitleModal, openMcGuideModal, openQrModal, openSeedModal, openServerSettingsModal } from './host-modals.js?v=6';
 import { getSeed, onSeedChange } from './room.js';
-import { SERVER_SETTINGS_AVAILABLE } from '../core/server-settings.js';
+import { SERVER_SETTINGS_AVAILABLE } from '../core/server-settings.js?v=6';
 import { ICON_SOUND_ON, syncMuteButtons, toggleMute } from './sound.js';
 
 const DEFAULT_HERO_TITLE = { lead: '미니게임으로', accent: '스트레스 해소!' };
