@@ -87,16 +87,16 @@ function mountSetup(container, ctx) {
     },
   });
 
-  const previousPicks = splitPicks(ctx.previousMode).picks;
+  const previous = parsePhotoQuizMode(ctx.previousMode);
+  const resumeCustom = previous?.presetId === null;
   picker = mountImagePicker(ctx, setup, {
     items: QUIZ_ITEMS.map((item) => ({ ...item, src: item.images[0].src })),
     prefKey: PICKS_PREF,
     capacity: () => currentRounds,
     title: '출제할 사진',
-    restoreFrom: previousPicks.length ? ctx.previousMode : ctx.storage.getPref(PICKS_PREF, ''),
+    restoreFrom: resumeCustom ? ctx.previousMode : ctx.storage.getPref(PICKS_PREF, ''),
   });
-  const previous = parsePhotoQuizMode(ctx.previousMode);
-  if (previous?.presetId === null) setup.markCustom({ ...previous, rounds: Math.max(previous.rounds, picker.count()) });
+  if (resumeCustom) setup.markCustom({ ...previous, rounds: Math.max(previous.rounds, picker.count()) });
   else setup.refresh();
 
   return {

@@ -13,7 +13,7 @@ import { mountImagePicker } from '../../js/core/image-picker.js';
 import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js?v=2';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=6';
 import { REVEAL_ITEMS } from './items.js';
 import {
   PIXEL_REVEAL_DEFAULT_PRESET,
@@ -81,6 +81,7 @@ const CATEGORY_LABEL = { animal: '동물', food: '음식', landmark: '랜드마�
 function mountSetup(container, ctx) {
   let currentRounds;
   let picker;
+  const pickedCount = () => picker?.count() ?? 0;
 
   const setup = mountSetupScreen(container, ctx, {
     gameId: 'pixel-reveal',
@@ -90,7 +91,11 @@ function mountSetup(container, ctx) {
     presets: PIXEL_REVEAL_PRESETS,
     defaultPreset: PIXEL_REVEAL_DEFAULT_PRESET,
     presetMeta: (p) => `${p.rounds}문제 · ${p.revealSec}초 · ${p.startGrid}칸`,
-    describe: (values) => describe(values) + (picker?.count() ? ` · 지정 이미지 ${picker.count()}개` : ''),
+    describe: (values) => describe(values) + (pickedCount() ? ` · 지정 이미지 ${pickedCount()}개` : ''),
+    canStep: (field, step, values) => field.key !== 'rounds' || step > 0 || values.rounds > pickedCount(),
+    startError: (values) => values.rounds < pickedCount()
+      ? `이미지 ${pickedCount()}개를 지정했습니다. 문제 수를 늘리거나 이미지를 해제하세요.`
+      : null,
     parseMode: parsePixelRevealMode,
     modeId: (values) => picker.modeId(pixelRevealModeId(values)),
     prefKey: LAST_MODE_PREF,
@@ -107,7 +112,9 @@ function mountSetup(container, ctx) {
     capacity: () => currentRounds,
     categoryLabels: CATEGORY_LABEL,
   });
-  setup.refresh();
+  const previous = parsePixelRevealMode(ctx.previousMode);
+  if (previous && (!previous.presetId || pickedCount())) setup.markCustom(previous);
+  else setup.refresh();
 
   return {
     idle: true,

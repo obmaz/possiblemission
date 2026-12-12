@@ -181,6 +181,38 @@ async function checkCachedPhotoModules(page, base) {
   }
 }
 
+async function checkImageSelections(page, base) {
+  await page.goto(`${base}/?game=pixel-reveal&mode=setup`);
+  await page.click('[data-preset="medium"]');
+  await page.click('.setup-options > summary');
+  await page.click('[data-image-pick-open]');
+  const ids = ['panda', 'lion', 'tiger', 'krri', 'zebra'];
+  for (const id of ids) await page.click(`[data-pick-card="${id}"]`);
+  await page.keyboard.press('Escape');
+  const down = page.locator('[data-field="rounds"] [data-step="-1"]');
+  await down.click();
+  assert.ok(await down.isDisabled(), 'a chosen picture needs a round');
+  await page.click('[data-preset="easy"]');
+  await page.click('[data-start]');
+  await page.locator('.arcade-toast--warn').waitFor({ timeout: 2000 });
+  assert.equal(new URL(page.url()).searchParams.get('mode'), 'setup', 'a shorter preset must not discard pictures');
+  await page.click('[data-field="rounds"] [data-step="1"]');
+  await page.click('[data-start]');
+  await page.locator('[data-pr-canvas]').waitFor();
+  assert.equal(await page.textContent('[data-pr-round]'), '1 / 5');
+  const mode = new URL(page.url()).searchParams.get('mode');
+  assert.ok(mode.endsWith(`~pick-${ids.map((id) => `${id}:0`).join(',')}`));
+
+  // A shared, all-random CUSTOM run must not inherit another run's pinned photos.
+  await page.evaluate(() => localStorage.setItem('pm_arcade_v1_pref_photoQuizPicks', '~pick-hanvit1:1,stone2:2'));
+  await page.goto(`${base}/?game=photo-quiz&mode=custom-1-90-1`);
+  await page.click('[data-pq-next]:enabled');
+  await page.click('#result-change-btn');
+  await page.locator('[data-image-pick-open]').waitFor();
+  assert.equal(await page.textContent('[data-field="rounds"] [data-value]'), '1문제');
+  assert.equal(await page.locator('[data-image-pick-list] li').count(), 0);
+}
+
 async function checkStorage(page) {
   const values = await page.evaluate(async () => {
     const storage = await import('/js/core/storage.js');
@@ -213,6 +245,7 @@ export async function verifyRegressionPaths(browser, base) {
     await checkPendingLaunch(page, base);
     await checkImageRecovery(page, base);
     await checkCachedPhotoModules(page, base);
+    await checkImageSelections(page, base);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
