@@ -5,6 +5,9 @@ import { DOBBLE_PRESETS, parseDobbleMode } from '../../games/dobble/settings.js'
 import { generateColorTrapRun } from '../../games/color-trap/index.js';
 import { COLOR_TRAP_PRESETS, parseColorTrapMode } from '../../games/color-trap/settings.js';
 import { ANZAN_PRESETS, parseAnzanMode } from '../../games/flash-anzan/settings.js';
+import { placeQuestions, splitLayout } from '../../games/flash-anzan/layout.js';
+import { ANZAN_QUESTIONS } from '../../games/flash-anzan/questions.js';
+import anzan from '../../games/flash-anzan/manifest.js';
 import { generateFlashCountRun } from '../../games/flash-count/index.js';
 import { FLASH_COUNT_PRESETS, parseFlashCountMode } from '../../games/flash-count/settings.js';
 import { generateHideSeekRun, tilePeekAt } from '../../games/hide-seek/index.js';
@@ -100,6 +103,23 @@ for (const { id } of HIDE_SEEK_PRESETS) {
 
 assert.equal(parseColorTrapMode('custom-0-20-45-2').timeSec, 45);
 assert.equal(parseAnzanMode('custom-0-3-15-3-5').intervalSec, 0.3);
+assert.equal(resolveMode(anzan, 'setup~lay-1_hall:1:1').id, 'setup');
+const anzanSlots = (suffix, seed) => {
+  const mode = `custom-1-1-5-12-2~lay-${suffix}`;
+  const settings = { ...parseAnzanMode(mode), layout: splitLayout(mode).layout };
+  const rng = createRng(`${seed}::flash-anzan::${mode}`);
+  return placeQuestions(rng, settings, ANZAN_QUESTIONS).map((slots) => slots.map((q) => q?.id ?? null));
+};
+for (const order of ['2.5', '16', 'Infinity']) {
+  assert.deepEqual(anzanSlots(`1.1_hall:1:${order}`, 'BOUNDS'), [['hall'], [null]]);
+}
+for (let i = 0; i < 100; i += 1) {
+  // Only the first round has a second slot. A random placement there must be movable.
+  const slots = anzanSlots('2.1_founded:1:0,hall:0:2', `CHECK${i}`);
+  assert.deepEqual(slots, [['founded', 'hall'], [null]]);
+}
+const flexible = '2.2_hall:0:0,founded:2:0';
+assert.deepEqual(anzanSlots(flexible, 'REPLAY'), anzanSlots(flexible, 'REPLAY'));
 assert.equal(parseFlashCountMode('custom-0-10-10-26-5').flashSec, 1);
 assert.equal(parsePixelRevealMode('custom-0-8-8-6').revealSec, 8);
 assert.equal(parseSpotMode('custom-0-1-9-75-60').timeSec, 75);

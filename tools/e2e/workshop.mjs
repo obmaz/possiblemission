@@ -31,6 +31,8 @@ async function checkSavedSettings(browser, base) {
     await page.click('[data-field="problems"] [data-step="1"]');
     assert.equal(await value('problems'), '6문제', 'question count moves one at a time');
     await page.check('[data-fa-pick="founded"]');
+    await page.selectOption('[data-fa-round="founded"]', '6');
+    await page.selectOption('[data-fa-order="founded"]', '8');
     await page.reload();
     await page.locator('.setup').waitFor();
     await page.click('.setup-options > summary');
@@ -43,6 +45,15 @@ async function checkSavedSettings(browser, base) {
     assert.equal(await value('count'), '5개');
     await page.click('[data-preset="custom"]');
     assert.equal(await page.textContent('[data-fa-size-value="1"]'), '10개', 'CUSTOM keeps its own values');
+    assert.equal(await page.inputValue('[data-fa-round="founded"]'), '6');
+    assert.equal(await page.inputValue('[data-fa-order="founded"]'), '8');
+    await page.check('[data-fa-pick="hall"]');
+    assert.equal(await page.locator('[data-fa-order="hall"] option:last-child').getAttribute('value'), '10');
+    await page.click('[data-fa-size="6"][data-delta="1"]');
+    for (const id of ['founded', 'hall']) await page.selectOption(`[data-fa-order="${id}"]`, '11');
+    await page.click('[data-start]');
+    await page.locator('.arcade-toast--warn').waitFor({ timeout: 2000 });
+    assert.equal(new URL(page.url()).searchParams.get('mode'), 'setup', 'two questions cannot occupy the only eleventh slot');
 
     await page.goto(base);
     await page.click('.workshop-more summary');

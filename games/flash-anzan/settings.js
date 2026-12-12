@@ -3,7 +3,7 @@
  * Shared by the manifest (mode labels) and the game (setup screen, run generation).
  */
 import { QUESTION_COUNTS, createModeCodec } from '../../js/core/mode-codec.js';
-import { splitLayout } from './layout.js';
+import { splitLayout } from './layout.js?v=6';
 
 export const ANZAN_SETUP_MODE = 'setup';
 
@@ -34,7 +34,8 @@ export const anzanModeId = codec.modeId;
 export const parseAnzanMode = (mode) => codec.parse(splitLayout(mode).core);
 export function anzanModeLabel(mode) {
   const { core } = splitLayout(mode);
-  const label = codec.label(core);
-  if (!label || core === mode) return label;
-  return `커스텀 구성${codec.parse(core).play === 1 ? ' · 다같이' : ''}`;
+  if (core === mode) return codec.label(core);
+  const settings = codec.parse(core);
+  if (!settings) return '';
+  return `커스텀 구성${settings.play === 1 ? ' · 다같이' : ''}`;
 }

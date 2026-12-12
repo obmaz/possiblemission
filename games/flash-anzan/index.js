@@ -12,13 +12,13 @@
  * (see ./settings.js). All timing runs on the game clock, so the
  * shell's pause (and its start countdown) freezes everything.
  */
-import { ANZAN_DEFAULT_PRESET, ANZAN_FIELDS, ANZAN_PRESETS, anzanModeId, parseAnzanMode } from './settings.js';
+import { ANZAN_DEFAULT_PRESET, ANZAN_FIELDS, ANZAN_PRESETS, anzanModeId, parseAnzanMode } from './settings.js?v=6';
 import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { createNumberEntry } from '../../js/core/number-entry.js';
 import { isGameShortcut } from '../../js/core/dom.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
-import { ROUND_ITEM_COUNTS, encodeLayout, hasLayout, placeQuestions, splitLayout } from './layout.js';
-import { ANZAN_QUESTIONS } from './questions.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=6';
+import { ROUND_ITEM_COUNTS, encodeLayout, hasLayout, placeQuestions, splitLayout } from './layout.js?v=6';
+import { ANZAN_QUESTIONS } from './questions.js?v=6';
 
 const READY_SEC = 1.1; // "문제 2 / 5" card before each problem
 const FLASH_ON_RATIO = 0.72; // share of each interval the number is visible (rest is blank)
@@ -70,15 +70,13 @@ export function mount(container, ctx) {
   return settings ? mountGame(container, ctx, { ...settings, layout: splitLayout(ctx.mode).layout }) : mountSetup(container, ctx);
 }
 
-function restoreLayout(ctx) {
-  const fromRun = splitLayout(ctx.previousMode).layout;
-  const layout = hasLayout(fromRun) ? fromRun : splitLayout(ctx.storage.getPref(LAYOUT_PREF, '')).layout;
-  const ids = new Set(ANZAN_QUESTIONS.map((q) => q.id));
-  return { counts: layout.counts, picks: layout.picks.filter((p) => ids.has(p.id)) };
-}
-
 function mountSetup(container, ctx) {
-  const layout = restoreLayout(ctx);
+  const previous = parseAnzanMode(ctx.previousMode);
+  const fromRun = splitLayout(ctx.previousMode).layout;
+  const resumeCustom = previous && (!previous.presetId || hasLayout(fromRun));
+  const layout = resumeCustom ? fromRun : splitLayout(ctx.storage.getPref(LAYOUT_PREF, '')).layout;
+  const availableIds = new Set(ANZAN_QUESTIONS.map((q) => q.id));
+  layout.picks = layout.picks.filter(({ id }) => availableIds.delete(id));
   let current = { problems: 0, count: 0 };
   let renderLayout = () => {};
 
@@ -94,12 +92,20 @@ function mountSetup(container, ctx) {
     // CUSTOM의 개수는 아래 "라운드별 항목 수"가 정한다.
     disabledText: (field, values, isCustom) => (isCustom && field.key === 'count' ? '라운드별 설정' : null),
     parseMode: parseAnzanMode,
+    startError: (values, isCustom) => {
+      if (!isCustom || !layout.picks.length) return null;
+      const rounds = placeQuestions(ctx.rng, { ...values, layout }, ANZAN_QUESTIONS);
+      if (rounds.some((slots, i) => slots.length > roundSize(i + 1)) || rounds.flat().filter(Boolean).length < layout.picks.length) {
+        return '커스텀 문제를 모두 넣을 수 없습니다. 라운드별 항목 수를 늘리거나 순서를 조정하세요.';
+      }
+      return null;
+    },
     modeId: (values, isCustom) => (isCustom ? encodeLayout(anzanModeId(values), layout) : anzanModeId(values)),
     prefKey: LAST_MODE_PREF,
     playSwitch: { label: ANZAN_FIELDS[0].valueLabels[0], desc: '직접 합계를 입력해 맞히기' },
-    onChange: (values) => {
+    onChange: (values, isCustom) => {
       current = values;
-      renderLayout();
+      renderLayout(isCustom);
     },
   });
 
@@ -126,8 +132,8 @@ function mountSetup(container, ctx) {
     `<option value="0">랜덤</option>${Array.from({ length }, (_, i) => `<option value="${i + 1}">${i + 1}${unit}</option>`).join('')}`;
 
   /** "커스텀 문장 → 숫자 → …" 로 한 라운드의 순서를 미리 보여준다. */
-  function previewOf(round) {
-    const mine = layout.picks.filter((p) => p.round === round);
+  function previewOf(round, picks) {
+    const mine = picks.filter((p) => p.round === round);
     const slots = new Array(roundSize(round)).fill('숫자');
     for (const pick of mine) {
       if (pick.order) slots[pick.order - 1] = ANZAN_QUESTIONS.find((q) => q.id === pick.id).label;
@@ -136,12 +142,17 @@ function mountSetup(container, ctx) {
     return slots.join(' → ') + (floating ? ` (순서 랜덤 커스텀 ${floating}개)` : '');
   }
 
-  renderLayout = () => {
-    // 라운드 수나 항목 수가 줄면 범위를 벗어난 지정은 랜덤으로 돌린다.
-    for (const pick of layout.picks) {
-      if (pick.round > current.problems) pick.round = 0;
-      const limit = pick.round ? roundSize(pick.round) : ROUND_ITEM_COUNTS.length;
-      if (pick.order > limit) pick.order = 0;
+  renderLayout = (isCustom) => {
+    // 프리셋 미리보기가 더 긴 CUSTOM 구성의 라운드·순서를 지우지 않도록 한다.
+    const maxSize = Math.max(...Array.from({ length: current.problems }, (_, i) => roundSize(i + 1)));
+    const picks = layout.picks.map(({ id, round, order }) => {
+      if (round > current.problems) round = 0;
+      if (order > (round ? roundSize(round) : maxSize)) order = 0;
+      return { id, round, order };
+    });
+    if (isCustom) {
+      layout.picks = picks;
+      ctx.storage.setPref(LAYOUT_PREF, encodeLayout('', layout));
     }
     el.querySelector('[data-fa-rounds]').innerHTML = Array.from({ length: current.problems }, (_, i) => {
       const round = i + 1;
@@ -154,25 +165,25 @@ function mountSetup(container, ctx) {
             <output class="setup-stepper__value" data-fa-size-value="${round}">${size}개</output>
             <button type="button" class="setup-stepper__btn" data-fa-size="${round}" data-delta="1" aria-label="${round}번째 문제 항목 늘리기" ${size >= ROUND_ITEM_COUNTS.length ? 'disabled' : ''}>+</button>
           </div>
-          <span class="fa-layout__preview">${previewOf(round)}</span>
+          <span class="fa-layout__preview">${previewOf(round, picks)}</span>
         </li>`;
     }).join('');
 
     for (const q of ANZAN_QUESTIONS) {
-      const pick = layout.picks.find((p) => p.id === q.id);
+      const pick = picks.find((p) => p.id === q.id);
       el.querySelector(`[data-fa-pick="${q.id}"]`).checked = Boolean(pick);
       const roundSelect = el.querySelector(`[data-fa-round="${q.id}"]`);
       roundSelect.innerHTML = options(current.problems, '번째 문제');
       roundSelect.value = String(pick?.round ?? 0);
       roundSelect.disabled = !pick;
       const orderSelect = el.querySelector(`[data-fa-order="${q.id}"]`);
-      orderSelect.innerHTML = options(pick?.round ? roundSize(pick.round) : ROUND_ITEM_COUNTS.length, '번');
+      orderSelect.innerHTML = options(pick?.round ? roundSize(pick.round) : maxSize, '번');
       orderSelect.value = String(pick?.order ?? 0);
       orderSelect.disabled = !pick;
     }
-    ctx.storage.setPref(LAYOUT_PREF, encodeLayout('', layout));
   };
-  renderLayout();
+  if (resumeCustom) setup.markCustom(previous);
+  else setup.refresh();
 
   const commit = () => {
     ctx.audio.playClick();

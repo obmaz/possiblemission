@@ -3,6 +3,7 @@
  * 공유 링크가 같은 판을 재현하도록 `~lay-<개수.개수>_<id>:<라운드>:<순서>,...`로 모드 id에 붙습니다.
  * 개수 0은 "숫자 개수" 설정을 따르고, 라운드·순서 0은 랜덤입니다.
  */
+import { QUESTION_COUNTS } from '../../js/core/mode-codec.js';
 import { pickSeeded } from '../../js/core/seed.js';
 
 export const ROUND_ITEM_COUNTS = Array.from({ length: 15 }, (_, i) => i + 1);
@@ -10,6 +11,7 @@ export const ROUND_ITEM_COUNTS = Array.from({ length: 15 }, (_, i) => i + 1);
 const LAYOUT_RE = /~lay-([\d.]*)_(.*)$/;
 
 const emptyLayout = () => ({ counts: [], picks: [] });
+const optionOrRandom = (raw, options) => options.includes(Number(raw)) ? Number(raw) : 0;
 
 export const hasLayout = (layout) => Boolean(layout?.picks.length || layout?.counts.some(Boolean));
 
@@ -19,13 +21,13 @@ export function splitLayout(mode) {
   if (!match) return { core: raw, layout: emptyLayout() };
   const counts = match[1]
     .split('.')
-    .map((n) => (ROUND_ITEM_COUNTS.includes(Number(n)) ? Number(n) : 0));
+    .map((n) => optionOrRandom(n, ROUND_ITEM_COUNTS));
   const picks = match[2]
     .split(',')
     .filter(Boolean)
     .map((entry) => {
       const [id, round, order] = entry.split(':');
-      return { id, round: Number(round) || 0, order: Number(order) || 0 };
+      return { id, round: optionOrRandom(round, QUESTION_COUNTS), order: optionOrRandom(order, ROUND_ITEM_COUNTS) };
     });
   return { core: raw.slice(0, match.index), layout: { counts, picks } };
 }
@@ -53,19 +55,30 @@ export function placeQuestions(rng, settings, questions) {
     return new Array(size).fill(null);
   });
 
-  // 지정이 구체적인 것부터 자리를 잡는다: 라운드+순서 → 라운드만 → 순서만 → 완전 랜덤.
-  const rank = (p) => (p.round ? 0 : 2) + (p.order ? 0 : 1);
-  for (const pick of [...valid].sort((a, b) => rank(a) - rank(b))) {
+  // 빈칸이 없을 때만 앞서 배치한 문제를 다른 허용 칸으로 옮긴다.
+  // 예를 들어 한 라운드에만 6번째 칸이 있다면 순서가 랜덤인 문제가 그 칸을 양보할 수 있다.
+  function place(pick, visited = new Set()) {
+    if (visited.has(pick)) return false;
+    visited.add(pick);
     const open = [];
+    const occupied = [];
     rounds.forEach((slots, r) => {
       if (pick.round && pick.round !== r + 1) return;
       slots.forEach((slot, i) => {
-        if (!slot && (!pick.order || pick.order === i + 1)) open.push([r, i]);
+        if (pick.order && pick.order !== i + 1) return;
+        (slot ? occupied : open).push([r, i]);
       });
     });
-    if (open.length === 0) continue;
-    const [r, i] = pickSeeded(rng, open, 1)[0];
-    rounds[r][i] = byId.get(pick.id);
+    const target = open.length
+      ? pickSeeded(rng, open, 1)[0]
+      : occupied.find(([r, i]) => place(rounds[r][i], visited));
+    if (!target) return false;
+    const [round, index] = target;
+    rounds[round][index] = pick;
+    return true;
   }
-  return rounds;
+
+  const rank = (p) => (p.round ? 0 : 2) + (p.order ? 0 : 1);
+  for (const pick of valid.sort((a, b) => rank(a) - rank(b))) place(pick);
+  return rounds.map((slots) => slots.map((pick) => pick ? byId.get(pick.id) : null));
 }

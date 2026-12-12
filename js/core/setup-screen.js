@@ -38,6 +38,7 @@ const formatValue = (field, value) =>
  * @param {(values: object, isCustom: boolean) => string} cfg.describe  summary shown below the fields
  * @param {(mode: string) => object | null} cfg.parseMode
  * @param {(values: object, isCustom: boolean) => string} cfg.modeId
+ * @param {(values: object, isCustom: boolean) => string | null} [cfg.startError]  explain incompatible choices before launching
  * @param {string} cfg.prefKey         prefix of the storage key for the saved choices
  * @param {boolean | { label?: string, desc?: string, partyLabel?: string, partyDesc?: string }} [cfg.playSwitch]
  *        show the play-mode switch, optionally overriding either mode's label and description
@@ -207,7 +208,14 @@ export function mountSetupScreen(container, ctx, cfg) {
       }
     } else if (e.target.closest('[data-start]')) {
       ctx.audio.playClick();
-      ctx.switchMode(cfg.modeId(values, selected === CUSTOM_ID));
+      const isCustom = selected === CUSTOM_ID;
+      const error = cfg.startError?.(values, isCustom);
+      if (error) {
+        root.querySelector('.setup-options').open = true;
+        ctx.ui.showToast(error, 'warn', 4000);
+        return;
+      }
+      ctx.switchMode(cfg.modeId(values, isCustom));
     }
   };
 
