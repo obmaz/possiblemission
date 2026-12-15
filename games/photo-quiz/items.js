@@ -7,8 +7,8 @@
 const RAW_ITEMS = [
   {
     id: 'hanvit1',
-    label: '한빛 차량',
-    answer: '[한빛]',
+    label: '한빛 쉼터',
+    answer: '[한빛]쉼터',
     images: [
       { name: 'hanvit1_1', blur: [[28.3, 57, 12.5, 3.2], [66.8, 70.6, 7.3, 2.2]] },
       { name: 'hanvit1_2', blur: [[10.6, 28.2, 12, 4.4], [80.2, 44, 10.2, 2.8]] },
@@ -38,7 +38,7 @@ const RAW_ITEMS = [
   {
     id: 'solhyang',
     label: '쉼터 안내판',
-    answer: '[솔향쉼터]',
+    answer: '[솔향]쉼터',
     images: [{ name: 'solhyang', blur: [[41.4, 70.8, 8.6, 2.8]] }],
   },
 ];
