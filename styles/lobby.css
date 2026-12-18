@@ -26,12 +26,27 @@
   min-height: clamp(210px, 26vw, 300px);
   display: flex;
   align-items: flex-end;
-  background-color: var(--bg-obsidian-elevated);
+  background-color: #f3fff8;
+  --hero-ink: #104839;
+  --hero-accent: #ca2039;
+  --hero-cycle: 10s ease-in-out infinite;
+  animation: hero-colors var(--hero-cycle);
+}
+
+@keyframes hero-colors {
+  0%, 40%, 100% { background-color: #f3fff8; --hero-ink: #104839; --hero-accent: #ca2039; }
+  50%, 90% { background-color: #270955; --hero-ink: #fff; --hero-accent: #ffd476; }
+}
+
+@keyframes hero-night {
+  0%, 40%, 100% { opacity: 0; }
+  50%, 90% { opacity: 1; }
 }
 
 .hero-banner__media {
   position: absolute;
   inset: 0;
+  mask-image: linear-gradient(90deg, transparent 45%, black 65%);
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
@@ -43,6 +58,11 @@
   left: clamp(20px, 3.8vw, 40px);
   z-index: 3;
   max-width: calc(100% - 190px);
+  width: 204px;
+  overflow: hidden;
+  padding: 4px;
+  background: #fffffff5;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -50,9 +70,9 @@
 
 .hero-banner__logo {
   display: block;
-  height: clamp(32px, 3.6vw, 42px);
+  height: 36px;
   width: auto;
-  max-width: 100%;
+  max-width: none;
   object-fit: contain;
   object-position: left center;
 }
@@ -86,26 +106,22 @@
 
 .hero-banner__bg {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  right: 0;
+  width: 56%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
-  transform: scale(1.01);
-  filter: saturate(1.02) contrast(1);
+  object-position: center 39%;
 }
 
-.hero-banner__scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.9) 42%, rgba(255, 255, 255, 0.25) 78%, rgba(255, 255, 255, 0) 100%);
+.hero-banner__night {
+  opacity: 0;
+  animation: hero-night var(--hero-cycle);
 }
 
 .hero-banner__content {
   position: relative;
   z-index: 2;
-  width: 100%;
+  width: 59%;
   padding: 64px clamp(20px, 3.8vw, 40px) clamp(20px, 3.8vw, 40px);
   display: flex;
   flex-direction: column;
@@ -114,22 +130,19 @@
 
 .hero-banner__title {
   font-family: var(--font-display);
-  font-size: var(--text-hero);
+  font-size: min(var(--text-hero), 4vw);
   font-weight: 900;
   line-height: 1.12;
   letter-spacing: -0.025em;
-  color: var(--text-primary);
+  color: var(--hero-ink);
 }
 
 .hero-banner__title-accent {
-  background: linear-gradient(90deg, var(--neon-cyan) 0%, #93c5fd 45%, var(--neon-magenta) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--hero-accent);
 }
 
 .hero-banner__desc {
-  color: var(--text-secondary);
+  color: var(--hero-ink);
   font-size: clamp(0.9rem, 0.5vw + 0.8rem, 1.05rem);
   max-width: 58ch;
 }
@@ -141,7 +154,11 @@
   margin-top: 4px;
 }
 
-/* The seed stays at the trailing edge of the banner, including on narrow screens. */
+.hero-banner__actions .btn-neon-primary {
+  background: #c61d3b;
+  box-shadow: 0 4px 12px #0002;
+}
+
 .hero-banner__seed {
   min-width: 0;
   display: inline-flex;
@@ -167,7 +184,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-inline-start: auto;
   max-width: 100%;
 }
 .hero-banner__library button { white-space: nowrap; }
@@ -569,6 +585,29 @@
 
 /* === Lobby responsive === */
 
+@media (max-width: 959px) {
+  .hero-banner__media {
+    height: clamp(210px, 46vw, 300px);
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+  .hero-banner__bg { width: 100%; }
+  .hero-banner__content {
+    width: 100%;
+    padding-top: clamp(210px, 46vw, 300px);
+  }
+  .hero-banner__title { font-size: var(--text-hero); }
+}
+
+@media (max-width: 540px) {
+  .hero-banner__brand { left: 10px; top: 10px; width: calc(30vw + 10px); max-width: calc(100% - 144px); }
+  .hero-banner__logo { height: min(6vw, 30px); }
+  .hero-banner__tools { right: 10px; top: 10px; gap: 4px; }
+  .hero-icon-btn { width: 36px; height: 36px; }
+  .hero-banner__media { top: 50px; height: 45vw; mask-image: linear-gradient(transparent, black 10%, black 82%, transparent); }
+  .hero-banner__content { padding-top: calc(50px + 45vw); gap: 10px; }
+  .hero-banner__title { font-size: 6.8vw; }
+}
+
 @media (max-width: 1199px) {
   .game-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -592,6 +631,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-banner, .hero-banner__night { animation: none; }
   .game-card,
   .game-card__img {
     transition: none !important;

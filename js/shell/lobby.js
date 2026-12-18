@@ -64,9 +64,9 @@ function renderPlayerIcons(players) {
 
 function renderHero(root) {
   root.innerHTML = `
-    <div class="hero-banner__media">
-      <img class="hero-banner__bg" src="./assets/hero-arcade.jpg" alt="Possible Mission 배너" />
-      <div class="hero-banner__scrim" aria-hidden="true"></div>
+    <div class="hero-banner__media" aria-hidden="true">
+      <img class="hero-banner__bg" src="./assets/hero-village.webp" alt="" />
+      <img class="hero-banner__bg hero-banner__night" src="./assets/hero-sleigh.webp" alt="" />
     </div>
     <div class="hero-banner__brand">
       <img class="hero-banner__logo" src="./assets/brand-logo.svg" alt="Possible Mission" />

@@ -718,7 +718,7 @@ const quiz = await page.evaluate(async ({ seed }) => {
     .map((line) => line.map((w) => w.map((s) => s.text || '□').join('')).join(' ')).join(' / ');
   const [hanvit, stone1, stone2] = QUIZ_ITEMS;
   return {
-    rules: render(hanvit, 0) === '□□' && render(hanvit, 1) === 'ㅎ□' && render(hanvit, 2) === 'ㅎㅂ'
+    rules: render(hanvit, 0) === '□□쉼터' && render(hanvit, 1) === 'ㅎ□쉼터' && render(hanvit, 2) === 'ㅎㅂ쉼터'
       && render(stone1, 0) === '더 □□ 더 □□□ / 인간과 함께하는 철도기술'
       && render(stone1, 3) === '더 ㅃㄹ 더 ㅇ□□ / 인간과 함께하는 철도기술' && hiddenCount(stone1) === 5
       && render(stone2, 0) === '□□하는 연구원 / □□하는 연구원 / □□하는 연구원'

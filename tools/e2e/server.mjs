@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 export const root = await realpath(fileURLToPath(new URL('../../', import.meta.url)));
 const types = {
+  '.webp': 'image/webp',
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
 };
