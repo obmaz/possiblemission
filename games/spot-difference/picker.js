@@ -3,7 +3,7 @@
  * Supports solo (side-by-side) and party (memorize 1 image, then find on the changed image),
  * EASY / MEDIUM / HARD presets, picture selection, and custom steppers.
  */
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=7';
 import {
   SPOT_DEFAULT_PRESET,
   SPOT_DIFFICULTIES,

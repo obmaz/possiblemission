@@ -758,6 +758,7 @@ out.photoQuizParty = partyHint === 1 && unblurred
 /* ---------- 사진 주관식 퀴즈: set total, pin two photos, fill a third and replay the shared link ---------- */
 await page.goto(`${base}/?seed=${SEED}&game=photo-quiz&mode=setup`);
 await page.click('[data-preset="custom"]');
+await page.click('.setup-options > summary');
 const quizRoundsDown = page.locator('[data-field="rounds"] [data-step="-1"]');
 await quizRoundsDown.click();
 await quizRoundsDown.click();
@@ -771,8 +772,9 @@ await page.click('[data-field="rounds"] [data-step="1"]');
 await page.selectOption('[data-image-pick-pos][data-pick-id="stone2"]', '1');
 await page.selectOption('[data-image-pick-pos][data-pick-id="hanvit1"]', '3');
 await page.reload();
-await page.waitForSelector('[data-image-pick-open]');
-const quizPickRestored = await page.inputValue('[data-image-pick-pos][data-pick-id="stone2"]') === '1'
+await page.waitForSelector('[data-preset="custom"][aria-checked="true"]');
+const quizPickRestored = !(await page.isVisible('[data-image-pick-open]'))
+  && await page.inputValue('[data-image-pick-pos][data-pick-id="stone2"]') === '1'
   && await page.locator('[data-image-pick-list] li').count() === 2
   && (await page.textContent('[data-field="rounds"] [data-value]')).trim() === '3문제';
 await page.click('[data-start]');

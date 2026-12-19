@@ -11,7 +11,7 @@ import { createNumberEntry } from '../../js/core/number-entry.js';
 import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=7';
 import {
   FLASH_COUNT_DEFAULT_PRESET,
   FLASH_COUNT_FIELDS,

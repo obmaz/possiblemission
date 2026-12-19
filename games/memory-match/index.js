@@ -5,7 +5,7 @@
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { isGameShortcut } from '../../js/core/dom.js';
 import { pickSeeded, shuffleSeeded } from '../../js/core/seed.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=7';
 import {
   MEMORY_DEFAULT_PRESET,
   MEMORY_FIELDS,

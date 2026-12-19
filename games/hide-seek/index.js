@@ -13,7 +13,7 @@
  */
 import { bindClock, bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=7';
 import { TOUCH_HIT_SLOP, WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import {
   HIDE_SEEK_DEFAULT_PRESET,

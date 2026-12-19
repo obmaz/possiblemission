@@ -154,7 +154,8 @@ async function checkCachedPhotoModules(page, base) {
       await page.goto(`${base}/?seed=CACHECHECK`);
       await launchCard(page, game);
       await page.locator(`.game-${game}.setup`).waitFor({ timeout: 5000 });
-      await page.click(game === 'photo-quiz' ? '[data-preset="custom"]' : '.setup-options > summary');
+      if (game === 'photo-quiz') await page.click('[data-preset="custom"]');
+      await page.click('.setup-options > summary');
       const labelFits = await page.locator('[data-image-pick-open]').evaluate((button) => {
         const range = document.createRange();
         range.selectNodeContents(button);
@@ -193,9 +194,12 @@ async function checkImageSelections(page, base) {
   await down.click();
   assert.ok(await down.isDisabled(), 'a chosen picture needs a round');
   await page.click('[data-preset="easy"]');
+  await page.click('.setup-options > summary');
   await page.click('[data-start]');
   await page.locator('.arcade-toast--warn').waitFor({ timeout: 2000 });
   assert.equal(new URL(page.url()).searchParams.get('mode'), 'setup', 'a shorter preset must not discard pictures');
+  assert.equal(await page.getAttribute('.setup-options', 'open'), null, 'a warning leaves details collapsed');
+  await page.click('.setup-options > summary');
   await page.click('[data-field="rounds"] [data-step="1"]');
   await page.click('[data-start]');
   await page.locator('[data-pr-canvas]').waitFor();
@@ -208,6 +212,8 @@ async function checkImageSelections(page, base) {
   await page.goto(`${base}/?game=photo-quiz&mode=custom-1-90-1`);
   await page.click('[data-pq-next]:enabled');
   await page.click('#result-change-btn');
+  assert.equal(await page.getAttribute('.setup-options', 'open'), null, 'returning from a custom round keeps details collapsed');
+  await page.click('.setup-options > summary');
   await page.locator('[data-image-pick-open]').waitFor();
   assert.equal(await page.textContent('[data-field="rounds"] [data-value]'), '1문제');
   assert.equal(await page.locator('[data-image-pick-list] li').count(), 0);

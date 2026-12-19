@@ -7,7 +7,7 @@ import { createRng } from '../core/seed.js';
 import * as audio from '../core/audio.js';
 import * as storage from '../core/storage.js';
 import * as ui from '../core/ui.js';
-import { importGameModule, resolveMode } from './registry.js?v=6';
+import { importGameModule, resolveMode } from './registry.js?v=7';
 import { openResultModal } from './result-modal.js';
 
 const COUNTDOWN_FROM = 3;

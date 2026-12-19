@@ -16,7 +16,7 @@ import { ANZAN_DEFAULT_PRESET, ANZAN_FIELDS, ANZAN_PRESETS, anzanModeId, parseAn
 import { bindScore, frameDeltaMs } from '../../js/core/clock.js';
 import { createNumberEntry } from '../../js/core/number-entry.js';
 import { isGameShortcut } from '../../js/core/dom.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js?v=6';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=7';
 import { ROUND_ITEM_COUNTS, encodeLayout, hasLayout, placeQuestions, splitLayout } from './layout.js?v=6';
 import { ANZAN_QUESTIONS } from './questions.js?v=6';
 

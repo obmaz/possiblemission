@@ -44,6 +44,8 @@ async function checkSavedSettings(browser, base) {
     await page.click('[data-preset="easy"]');
     assert.equal(await value('count'), '5개');
     await page.click('[data-preset="custom"]');
+    assert.equal(await page.getAttribute('.setup-options', 'open'), null, 'choosing CUSTOM closes previously opened details');
+    await page.click('.setup-options > summary');
     assert.equal(await page.textContent('[data-fa-size-value="1"]'), '10개', 'CUSTOM keeps its own values');
     assert.equal(await page.inputValue('[data-fa-round="founded"]'), '6');
     assert.equal(await page.inputValue('[data-fa-order="founded"]'), '8');
@@ -110,6 +112,9 @@ async function checkLobbyAndDefaults(page, base) {
     }
     const start = await page.locator('[data-start]').boundingBox();
     assert.ok(start.y >= 0 && start.y + start.height <= 667, `${id} has a visible quick start`);
+    await page.click('[data-preset="custom"]');
+    assert.equal(await page.getAttribute('.setup-options', 'open'), null, `${id} keeps CUSTOM details collapsed`);
+    await page.click('[data-preset="easy"]');
     if (id === 'spot-difference') {
       await page.click('[data-playmode="1"]');
       assert.match(await page.locator('[data-preset="easy"]').textContent(), /5곳 · 60초 외우기/);

@@ -17,7 +17,7 @@ import {
   drawMirrorCrosshair,
 } from './overlay.js';
 import { COLOR, syncPaletteFromTokens } from './palette.js';
-import { mountPicker } from './picker.js';
+import { mountPicker } from './picker.js?v=7';
 import { hitTestSpot, parseModeConfig, resolveRoundData } from './round.js';
 import { BASE_H, BASE_W } from './stages.js';
 

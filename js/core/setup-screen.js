@@ -136,6 +136,7 @@ export function mountSetupScreen(container, ctx, cfg) {
     </details>
   `;
   container.appendChild(root);
+  const optionsEl = root.querySelector('.setup-options');
 
   const setChecked = (btn, on) => {
     btn.classList.toggle('is-active', on);
@@ -196,7 +197,9 @@ export function mountSetupScreen(container, ctx, cfg) {
     const stepBtn = e.target.closest('[data-step]');
     if (playBtn) {
       update({ play: Number(playBtn.dataset.playmode) });
-    } else if (presetBtn && presetBtn.getAttribute('aria-checked') !== 'true') {
+    } else if (presetBtn) {
+      if (presetBtn.dataset.preset === CUSTOM_ID) optionsEl.open = false;
+      if (presetBtn.getAttribute('aria-checked') === 'true') return;
       selected = presetBtn.dataset.preset;
       update(selected === CUSTOM_ID ? custom : settingsOf(presets.find((p) => p.id === selected)));
     } else if (stepBtn) {
@@ -211,7 +214,6 @@ export function mountSetupScreen(container, ctx, cfg) {
       const isCustom = selected === CUSTOM_ID;
       const error = cfg.startError?.(values, isCustom);
       if (error) {
-        root.querySelector('.setup-options').open = true;
         ctx.ui.showToast(error, 'warn', 4000);
         return;
       }
@@ -242,7 +244,7 @@ export function mountSetupScreen(container, ctx, cfg) {
 
   return {
     idle: true,
-    optionsEl: root.querySelector('.setup-options'),
+    optionsEl,
     markCustom,
     refresh: render,
     unmount() {

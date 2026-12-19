@@ -12,7 +12,7 @@ import { mountImagePicker } from '../../js/core/image-picker.js';
 import { placePicks, splitPicks } from '../../js/core/image-picks.js';
 import { WRONG_INPUT_COOLDOWN_MS } from '../../js/core/rules.js';
 import { shuffleSeeded } from '../../js/core/seed.js';
-import { mountSetupScreen } from '../../js/core/setup-screen.js?v=6';
+import { mountSetupScreen } from '../../js/core/setup-screen.js?v=7';
 import { answerSlots, hiddenCount, isCorrectAnswer, plainAnswer } from './answer.js';
 import { QUIZ_ITEMS } from './items.js?v=3';
 import {
@@ -55,7 +55,6 @@ export function mount(container, ctx) {
 
 function mountSetup(container, ctx) {
   let picker;
-  let wasCustom = false;
   let currentRounds;
   const pickedCount = () => picker?.count() ?? 0;
   const setup = mountSetupScreen(container, ctx, {
@@ -79,11 +78,8 @@ function mountSetup(container, ctx) {
     playSwitch: { label: '혼자 (주관식)', desc: '정답을 직접 입력' },
     onChange: (values, isCustom) => {
       currentRounds = values.rounds;
-      if (!picker) return;
-      if (isCustom && !wasCustom) setup.optionsEl.open = true;
-      wasCustom = isCustom;
-      picker.setVisible(isCustom);
-      picker.render();
+      picker?.setVisible(isCustom);
+      picker?.render();
     },
   });
 

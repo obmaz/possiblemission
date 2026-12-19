@@ -5,7 +5,7 @@
 import { GAME_IDS } from '../../games/registry.js';
 
 const gamesById = new Map();
-const GAME_MODULE_VERSION = 6;
+const GAME_MODULE_VERSION = 7;
 
 /** Appends a stylesheet and resolves once it has loaded (or failed, so the lobby never blocks). */
 function loadStyle(href) {
